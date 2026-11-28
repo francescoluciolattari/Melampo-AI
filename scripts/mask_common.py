@@ -1,7 +1,7 @@
 """What Melampo's masks share (27 November 2026): one look and one reader of an uploaded form.
 
 The masks (``sources_mask.py``, ``review_mask.py``) are pages on this computer only (127.0.0.1), with nothing to
-install beyond Python.
+install beyond Python; ``docs/en/ARCHITECTURE.md``, "The masks", lists what each one does.
 """
 
 from __future__ import annotations

@@ -51,6 +51,7 @@ flowchart TD
   rapid --> diff
   rapid -->|proposals| cg
   cg <-->|"lateral part: salience, waves,<br/>energy, hypotheses to exclude"| lateral["intuition engine,<br/>lateral part"]
+  base[("confirmed cases, pseudonymised<br/>(FalkorDB, melampo_cases)")] -->|"MAC/FAC: similar cases,<br/>what to look for"| lateral
   ingest --> nexus["nexus branch: graph candidates, mechanisms,<br/>counterfactuals (closed: promotes nothing)"]
   nexus --> diff["DifferentialEngine (October path):<br/>comparison only until December 2026"]
   cg -->|"the result (28 November 2026)"| res["DiagnosticResult"]
@@ -90,6 +91,7 @@ retrieval (the router computes it, nothing executes it) and training (DPO, LoRA:
 | Discordances of the case | `reasoning/case_discordances.py` | working (28 November 2026): what the reading sends to a person, counted by kind (card, reference, image, document, unread, term). They decide the extended dual path (`model_router.pick_mode`) and escalate in the result gate and the rails; they never withhold a result |
 | Signals of the case | `reasoning/case_signals.py`, `reasoning/policy_stack.py` | working (28 November 2026): explicit rules, no weights. Escalate to a person: discordances in the reading, a document read by no interpreter, a severity declared `high`. Flags on the result: no evidence in the memory, no provenance. Nothing withholds a result; a placeholder position (`candidate_N`) is never the result (`no_candidate_found`). They replace the hand-weighted risk and uncertainty and the gates at 0.35, 0.65 and 0.75 |
 | Intuition engine, rapid part | `reasoning/intuition_engine.py` | working (28 November 2026): the candidates of `rank_differential` (information content of the shared findings), in its order, to the differential and to `case_diagnosis` as proposals; the lateral part is `reasoning/lateral_intuition.py` (below, "The intuition engine") |
+| Confirmed cases, analogy | `memory/case_base.py`, `memory/case_anonymisation.py`, `reasoning/case_analogy.py`, `scripts/case_base.py` | working (28 November 2026), **not yet measured**: the graph of each case whose diagnosis a source independent of Melampo confirmed (proposed in the review mask, confirmed by a second person), pseudonymised, in FalkorDB (graph `melampo_cases`); what leaves the controller goes only through the anonymisation procedure; MAC/FAC on the explicit facts (concepts, sites, laboratory directions, drugs, what the imaging interpreter measured of a lesion); the diagnoses of the similar cases go to the lateral part's guard, the rest is reported (what to look for, differences) |
 | Nexus branch, differential | `training/nexus_*`, `reasoning/differential_engine.py` | working; the nexus chain is closed: it proposes and promotes nothing until the lateral part has criteria measured on published cases |
 | Removed: coherence between areas | was `reasoning/area_coherence.py`, `reasoning/neuro_dynamics.py`, `models/quantum_belief_layer.py`, `evaluation/quantum_gate.py`, `models/quantum_research.py` | removed on 28 November 2026 with their tests: a lexical overlap between the areas' summaries and twenty metrics with hand-set weights, never measured, without a bibliographic basis for their formulas; they decided the router, the result gate (pi_score < 0.35, mismatch > 0.7), the rails, the three modes of the intuition engine and the nexus promotion. The concrete signals replace them |
 | Graph of the case | `clinical/case_graph.py`, `clinical/case_graph_builder.py`, `clinical/manifestation_state.py` | working: built in the ingestion of every case; four states of a manifestation |
@@ -100,7 +102,7 @@ retrieval (the router computes it, nothing executes it) and training (DPO, LoRA:
 | Confirmed-case store | `training/confirmed_case_store.py` | encrypted, anonymised (HMAC-SHA256) |
 | Review feedback | `evaluation/review_feedback.py`, `data/deidentify.py`, `scripts/reading_confirmations.py` | built (27 November 2026), not used yet: the doubt of a card answered in the review mask with a closed answer is a proposal; a second person confirms it, a third adjudicates it when it is none of the interpreters' readings; the sentence is kept as written and de-identified, and trains only when both interpreters read it to the confirmed card; one case in five only measures. The archive stays on this computer |
 | Training | `training/dpo_config.py` | never run; declared in the plan of predetermined changes ([COMPLIANCE_RISK](COMPLIANCE_RISK.md) §5): one archive of confirmations, one procedure, one adapter per model; the LoRA of the word roles (`lora_roles.py`, `model_profiles.py`) removed on 27 November 2026 |
-| Input and review mask | `scripts/review_mask.py`, `data/case_review.py`, `scripts/mask_common.py` | built, not validated (27 November 2026): a page on this computer to open a case, add its documents, say which are used, read the case and answer its questions. Another patient's document is discarded and cannot be changed; a document without identifiers is part of the patient's file, used unless a person says no; a document in doubt or of no recognised kind is asked. What the system read is shown only after the answer. The cards' doubts are listed, without closed answers yet |
+| Input and review mask | `scripts/review_mask.py`, `data/case_review.py`, `scripts/mask_common.py` | built, not validated (27 November 2026): a page on this computer to open a case, add its documents, say which are used, read the case and answer its questions. Another patient's document is discarded and cannot be changed; a document without identifiers is part of the patient's file, used unless a person says no; a document in doubt or of no recognised kind is asked. What the system read is shown only after the answer. The cards' doubts have closed answers, a second person's confirmation and a third's adjudication; the confirmed diagnosis goes, pseudonymised, into the archive of the confirmed cases (28 November 2026). All the masks: section 6 |
 
 ### Local readers of the reports
 
@@ -406,16 +408,37 @@ replaces the profiles added for having two manifestations present and one unexpl
    accounting for a salient observation the best explanation leaves, not dominated by another proposal; a pair
    better than each of its diseases alone and than the best single.
 
+5. *The confirmed cases.* The case is compared with the cases whose diagnosis a source independent of Melampo
+   confirmed (histopathology, outcome, reference standard, a review blind to the suggestion), proposed in the
+   review mask by one person and confirmed by a second. They are in FalkorDB (`memory/case_base.py`, graph
+   `melampo_cases`, `MELAMPO_CASE_BASE`), written as every case graph is, **pseudonymised**: the key is an HMAC of
+   the case id with the controller's secret (`DB_PASSWORD`; EDPB Guidelines 01/2025), the words de-identified, the
+   dates moved by days drawn from the same secret, the offsets, ids, image digests, the scanner's frame and the
+   coordinates left out, Melampo's own candidates not stored; a server over the network needs TLS. For the
+   controller they stay personal data (EDPB draft Guidelines 02/2026 on anonymisation: identifiability is assessed
+   from each entity's means, the controller included); what leaves the controller goes only through the
+   anonymisation procedure (`memory/case_anonymisation.py`: generalisation, classes of at least 12 cases on the
+   diseases and drugs, the re-identification threshold 0.09 of EMA Policy 0070, and the report of the three
+   criteria). One case in five measures and is never retrieved. The comparison is MAC/FAC
+   (`reasoning/case_analogy.py`; Forbus, Gentner & Law 1995): a content vector of the facts, cosine, the best and
+   those within 10%; then the structural match, one to one (the same concept or one below it in HPO, the same
+   polarity, a compatible site; the same analyte in the same direction; the same drug), each correspondence
+   counted, with what the imaging interpreter measured of the lesion (composition, density relative to the
+   surroundings, contour, sharpness, zone, host, flags, structures involved; the overlap of the density bands, the
+   difference of the shape descriptors, the ratio of the volumes) and normalised by the self-scores; again the
+   best and those within 10%. The diagnoses of the cases chosen are hypotheses like the others, through the same
+   energy and guard; one without a profile is reported. What those cases had that this one neither affirms nor
+   denies is reported as what to look for, and what this case denies as a difference. No learned latent space,
+   JEPA or other (decision `imaging-vector-model`, closed 28 November 2026 in `melampo-assets.yaml`).
+
 The ranking of the diagnostic path weighs the case the same way: since 28 November 2026 each observation a disease
 does not account for weighs as LIRICAL's no match, which the ranking had ignored. Not yet built, with the data each
-needs: the comparison of the case's lesions with other reports, confirmed cases and the literature through what
-the imaging interpreter measures (shape, density, margins, involvement) and the words of the reports, in two stages
-as MAC/FAC (a cheap content vector, then the structural match of the graphs), with no learned latent space (JEPA or
-other, verified 28 November 2026); the relations between
-manifestations (from validated clinical scores and from opposite qualities in HPO's logical definitions), the
-evolution in time (the onset of each manifestation), and what a drug can hide, read from its label by the
-interpreters (`DrugProfile.masks`, weighed when present). To measure in December: the published multilocus
-benchmarks ("Finding One, Missing Another", NeurIPS 2026) with single-diagnosis controls.
+needs: the image descriptors in the cards of the publications (to compare a lesion with the descriptions of a
+profile, not only with the confirmed cases); the relations between manifestations (from validated clinical scores
+and from opposite qualities in HPO's logical definitions), the evolution in time (the onset of each manifestation),
+and what a drug can hide, read from its label by the interpreters (`DrugProfile.masks`, weighed when present). To
+measure in December: the published multilocus benchmarks ("Finding One, Missing Another", NeurIPS 2026) with
+single-diagnosis controls, and the comparison with the confirmed cases on the part that measures.
 
 ## 5. Data boundaries
 
@@ -425,6 +448,7 @@ benchmarks ("Finding One, Missing Another", NeurIPS 2026) with single-diagnosis 
 | Publications read for the disease profiles | OpenRouter (the interpreters and judges); the Release: readings, verdicts and the short sentences cited with their source | the Release: the texts read (they belong to their authors and publishers) | `knowledge_publish.LOGS` without `texts.jsonl` |
 | Public corpora (PARROT, IU X-ray, MedMentions, E3C) | OpenRouter, in probes, with `--public-data` | the repository (texts are not committed: labels only) | `check_endpoint`; test `test_an_external_endpoint_needs_public_texts` |
 | Confirmed cases | encrypted store, anonymised with HMAC-SHA256 | training without a declared clinical basis | `ConfirmedCaseStore`, `case_confirmation` |
+| The confirmed cases (their graphs, pseudonymised) | FalkorDB under the controller (`MELAMPO_CASE_BASE`: FalkorDBLite on this computer, or a server with TLS) | the repository, the Release, any recipient outside the controller except through the anonymisation procedure | `CaseBase.from_env` refuses a server without TLS over the network; `pseudonymise`; `confirmation_problems` refuses a dependent confirmation; `case_anonymisation.anonymise`; tests in `test_case_analogy.py` |
 | Review answers | review feedback | training before a second person confirms | `review_feedback`; test `test_text_that_is_not_pseudonymised_is_refused` |
 | Secrets (`DB_PASSWORD`, `OPENROUTER_API_KEY`, `HF_TOKEN`) | environment and GitHub secrets | code, logs, documents | review; never in a commit |
 
@@ -441,6 +465,29 @@ A person decides wherever the readers do not agree; nothing is removed or promot
 - **Hypotheses from the nexus branch:** `PromotionPolicy` gives `needs_review`, never an automatic promotion.
 - **Training data:** only confirmed cases with a clinical basis, and review answers confirmed by a second person
   (by a third when no interpreter was right), de-identified and read again to the same card.
+- **Confirmed diagnoses:** written by one person with the source that confirms them, confirmed by a second,
+  before the case enters the archive of the confirmed cases.
+
+### The masks
+
+Every place where a person acts on Melampo is a mask: a page on this computer (127.0.0.1 only), in Italian, with
+nothing to install beyond Python and one look (`scripts/mask_common.py`). The system's own reading is shown only
+after a person has answered, and an answer that teaches Melampo becomes a confirmation only when a second person
+confirms it.
+
+| Mask | Start | What a person does there | Where it writes |
+|---|---|---|---|
+| Sources index (8 November 2026) | `python scripts/sources_mask.py` → `http://localhost:8765` | sees the sources Melampo reads (literature, textbooks, guidelines, terminologies) with how each is reached and its licence; adds, edits or removes a source; switches a source on or off for the disease profiles, with its connector and documents per disease; adds a document by its link (PMID, PMCID, DOI, address) for the diseases it names; adds a PDF; accepts or rejects the documents the periodic search found | `data/reference/sources.yml` (through the checks of `memory/sources_index.py`); open PDFs in `data/reference/documents` (versioned), any other PDF in `data/private/pdfs` (never committed) |
+| Review (27 November 2026), page of the cases | `python scripts/review_mask.py` → `http://localhost:8766` | lists the cases and whether each is read; opens a case with its identifiers (surname, name, fiscal code, date of birth) | `data/private/cases/<case>/patient.json` |
+| Review, documents of a case | the case's page | adds a document (PDF, image, DICOM); sees the identifier check of each; says whether a document is used (yes given when it has no identifiers or the patient's), whose it is (identifiers in contrast) or what it is (no recognised kind); another patient's document is discarded and locked | `documents/`, `review.json` |
+| Review, reading | the case's page | reads the case with the documents used and an optional note of the physician | `reading.json`, `graph.json` |
+| Review, doubts of the cards | the case's page | answers the doubt of a card (two interpreters read a field differently, only one read the finding, the heading contradicts the part) with a closed answer; then sees what each interpreter read; a second person confirms, a third adjudicates an answer that is none of the interpreters' | `review.json`; the confirmed answers go, de-identified, to the archive of the reading confirmations (`scripts/reading_confirmations.py collect`, `data/private`) |
+| Review, questions of the reading | the case's page | answers the questions the reading sends (a term, a structure), with closed answers | `review.json` |
+| Review, confirmed diagnosis (28 November 2026) | the case's page | writes the diagnosis (one or two, with the MONDO code when known, proposed from the knowledge by its name) and what confirms it (histopathology, outcome, reference standard, a review blind to Melampo's suggestion; an accepted suggestion is refused); a second person confirms; puts the case into the archive of the confirmed cases, or takes it out | `review.json`; the case's graph, pseudonymised, into FalkorDB (`memory/case_base.py`) |
+
+The command line does the same for whoever has no browser: `scripts/case_base.py` (archive of the confirmed
+cases: add, list, similar, remove, anonymised export), `scripts/reading_confirmations.py` (archive of the reading
+confirmations), `scripts/sources_index.py` (sources).
 
 ## 7. Decisions
 

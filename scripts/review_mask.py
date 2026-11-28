@@ -17,8 +17,15 @@ The doubts of the cards (a field the two interpreters read differently, a findin
 contradicts) and the questions of the reading show their closed answers first; what each interpreter read is shown
 only after the answer (a suggestion seen first steers the reading). An answer is a proposal until a second person
 confirms it, and a third adjudicates it when it is none of the interpreters' readings; only then does it enter the
-archive of the confirmations, de-identified (``review_feedback``, ``data/deidentify.py``). Everything stays on this computer, under
-``data/private/cases`` (never committed); it listens on 127.0.0.1 only and needs nothing beyond Python.
+archive of the confirmations, de-identified (``review_feedback``, ``data/deidentify.py``).
+
+The confirmed diagnosis (28 November 2026): one person writes the diagnosis (one or more) and the source that
+confirms it -- histopathology, the clinical outcome, a reference standard, or a review that did not see Melampo's
+suggestion; a diagnosis accepted from Melampo's screen is refused. A second person confirms it. Then the case goes,
+pseudonymised, into the archive of the confirmed cases in the database (``memory.case_base``,
+``MELAMPO_CASE_BASE``, the secret ``DB_PASSWORD``), where the diagnostic path compares new cases with it; it can
+be removed from there. The case folders stay on this computer, under ``data/private/cases`` (never committed); the
+mask listens on 127.0.0.1 only and needs nothing beyond Python.
 """
 
 from __future__ import annotations
@@ -47,6 +54,12 @@ COMPARED_LABEL = {"fiscal_code_matches": "codice fiscale uguale", "fiscal_code_d
                   "name_matches": "nome uguale", "name_differs": "nome diverso", "sex_differs": "sesso diverso"}
 QUESTION_LABEL = {"use": "Usare questo documento nel caso?", "whose": "Di chi è questo documento?",
                   "what": "Che cosa è questo documento?"}
+# the sources of a confirmation (governance.confirmation_registry), in the words of the mask
+BASIS_LABEL = {"histopathology": "esame istologico o citologico",
+               "clinical_outcome": "esito clinico (decorso, risposta alla terapia)",
+               "reference_standard": "standard di riferimento (criteri diagnostici, esame definitivo)",
+               "independent_review": "revisione indipendente, senza aver visto il suggerimento di Melampo"}
+DIAGNOSES_IN_FORM = 2
 e = html.escape
 
 
@@ -150,7 +163,58 @@ def _card_question(case: CaseFolder, q: dict, answered: dict | None) -> str:
     return head + body + "</details>"
 
 
-def case_page(case: CaseFolder, message: str = "", bad: bool = False) -> str:
+def _diagnosis_section(case: CaseFolder, base_note: str = "") -> str:
+    """The confirmed diagnosis: proposed by one person with its source, confirmed by a second, then into the
+    archive of the confirmed cases (pseudonymised), from which it can be removed."""
+    hidden = f'<input type="hidden" name="id" value="{e(case.id)}">'
+    title = "<h2>Diagnosi confermata</h2>"
+    d = case.diagnosis()
+    if not d:
+        rows = []
+        for i in range(DIAGNOSES_IN_FORM):
+            label = "Diagnosi" if i == 0 else "Seconda diagnosi, se c'è"
+            required = " required" if i == 0 else ""
+            rows.append(f'<label>{label}<input name="words{i}"{required}></label>'
+                        f'<label>Codice MONDO (facoltativo)<input name="concept{i}" placeholder="MONDO:0005061">'
+                        f'</label>')
+        basis = "".join(f'<option value="{k}">{e(v)}</option>' for k, v in BASIS_LABEL.items())
+        return title + (
+            f'<form class="edit" method="post" action="/diagnosis-propose">{hidden}{"".join(rows)}'
+            f'<label class="wide">Che cosa la conferma<select name="basis" required>{basis}</select></label>'
+            '<label class="check wide"><input type="checkbox" name="blinded" value="1">Chi ha rivisto il caso non '
+            'aveva visto il suggerimento di Melampo (necessario per la revisione indipendente)</label>'
+            '<label class="wide">Nota (facoltativa)<input name="note"></label>'
+            '<label>Chi la scrive<input name="by" required></label>'
+            '<div class="wide"><button type="submit">Proponi</button> <small>Una diagnosi accettata dallo schermo '
+            "di Melampo non è una conferma e non entra nell'archivio.</small></div></form>")
+    items = []
+    for x in d["diagnoses"]:
+        code = f' <small>{e(x["concept"])}</small>' if x.get("concept") else ""
+        items.append(f'<li>{e(x["words"] or x["concept"])}{code}</li>')
+    blind = " — revisore cieco al suggerimento" if d.get("blinded") else ""
+    note = f' — {e(d["note"])}' if d.get("note") else ""
+    body = (f'<ul>{"".join(items)}</ul><p>Conferma: {e(BASIS_LABEL.get(d["basis"], d["basis"]))}{blind}</p>'
+            f'<p><small>proposta da {e(d["by"])}, {e(d["at"])}{note}</small></p>')
+    if not d.get("confirmed_by"):
+        body += (f'<form method="post" action="/diagnosis-confirm">{hidden}<label>Conferma di una seconda persona'
+                 '<input name="by" required></label><button type="submit">Confermo</button></form>')
+    elif not d.get("archived"):
+        body += (f'<p>Confermata da {e(d["confirmed_by"])}, {e(d["confirmed_at"])}</p>'
+                 f'<form method="post" action="/diagnosis-archive">{hidden}<button type="submit">Metti il caso '
+                 "nell'archivio dei casi confermati</button> <small>pseudonimizzato: senza nomi, identificativi, "
+                 f"date vere, coordinate dello scanner. {e(base_note)}</small></form>")
+    else:
+        a = d["archived"]
+        part = ("misura: non viene mai proposto come caso simile" if a["part"] == "measure"
+                else "viene confrontato con i casi nuovi")
+        body += (f'<p>Confermata da {e(d["confirmed_by"])}. <b>Nell\'archivio dei casi confermati</b> con la '
+                 f'chiave {e(a["case"])} ({part}), {e(a.get("where", ""))}, {e(a["at"])}</p>'
+                 f'<form method="post" action="/diagnosis-remove">{hidden}<button type="submit">'
+                 "Togli dall'archivio</button></form>")
+    return title + body
+
+
+def case_page(case: CaseFolder, message: str = "", bad: bool = False, base_note: str = "") -> str:
     rows = case.rows()
     used = sum(r.decision == USE for r in rows)
     table = ("<table><tr><th>Documento</th><th>Identificativi</th><th>Nel caso</th><th>Revisione</th></tr>"
@@ -182,7 +246,7 @@ def case_page(case: CaseFolder, message: str = "", bad: bool = False) -> str:
 <label class="wide">Nota del medico (facoltativa)<textarea name="report_text"></textarea></label>
 <div class="wide"><button type="submit">Leggi il caso con i documenti usati</button>
 <small>con i lettori locali configurati su questo computer</small></div></form>
-{read}</main></body></html>"""
+{read}{_diagnosis_section(case, base_note)}</main></body></html>"""
 
 
 def read_case(case: CaseFolder, report_text: str) -> str:
@@ -192,11 +256,49 @@ def read_case(case: CaseFolder, report_text: str) -> str:
     context = ClinicalIngestionPipeline().from_payload(case.payload(report_text))
     reading = dict((context.provenance or {}).get("report_reading") or {})
     case.save_reading(reading)
+    case.save_graph((context.provenance or {}).get("case_graph"))
     return f"letto: {len(reading.get('texts', []))} testi, {len(case.questions())} domande, {len(case.doubts())} dubbi"
 
 
 class Handler(BaseHTTPRequestHandler):
     root: Path = CASES
+    _base: object = None
+    _base_note: str = ""
+    _library: object = None
+
+    @classmethod
+    def case_base(cls):
+        """The archive of the confirmed cases (``MELAMPO_CASE_BASE``), opened once; None and why when it is not."""
+        if cls._base is None and not cls._base_note:
+            from melampo.memory.case_base import SECRET_ENV, CaseBase
+
+            try:
+                cls._base = CaseBase.from_env()
+                if cls._base is None:
+                    cls._base_note = "Archivio non configurato: MELAMPO_CASE_BASE (falkordb, o un file .db)."
+                elif not cls._base.secret:
+                    cls._base, cls._base_note = None, f"Archivio non utilizzabile: manca {SECRET_ENV}."
+                else:
+                    cls._base_note = f"Archivio: {cls._base.where}."
+            except Exception as error:  # noqa: BLE001 -- shown in the mask
+                cls._base_note = f"Archivio non raggiungibile: {error}"
+        return cls._base
+
+    @classmethod
+    def concept_of(cls, words: str) -> str:
+        """The disease's concept from its name in the knowledge (``MELAMPO_DISEASE_PROFILES``), when one profile
+        has that name; "" otherwise (the code stays the person's to write)."""
+        if cls._library is None:
+            try:
+                from melampo.memory.profile_library import ProfileLibrary
+
+                cls._library = ProfileLibrary.from_env() or False
+            except Exception:  # noqa: BLE001 -- no knowledge: no code proposed
+                cls._library = False
+        if not cls._library or not words:
+            return ""
+        profile, _ = cls._library.find(words=words)
+        return profile.concept.curie if profile is not None and profile.concept is not None else ""
 
     def _send(self, body: str, code: int = 200) -> None:
         data = body.encode("utf-8")
@@ -223,7 +325,8 @@ class Handler(BaseHTTPRequestHandler):
         if case is None:
             self._send("non trovato", 404)
             return
-        self._send(case_page(case))
+        self.case_base()
+        self._send(case_page(case, base_note=self._base_note))
 
     def do_POST(self) -> None:
         u = urlparse(self.path)
@@ -267,6 +370,25 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(case_page(case, "conferma salvata"))
             elif u.path == "/read":
                 self._send(case_page(case, read_case(case, f.get("report_text", ""))))
+            elif u.path == "/diagnosis-propose":
+                diagnoses = []
+                for i in range(DIAGNOSES_IN_FORM):
+                    words = f.get(f"words{i}", "")
+                    if words or f.get(f"concept{i}"):
+                        diagnoses.append({"words": words, "concept": f.get(f"concept{i}", "") or self.concept_of(words)})
+                case.propose_diagnosis(diagnoses, f.get("basis", ""), f.get("by", ""),
+                                       blinded=True if f.get("blinded") else None, note=f.get("note", ""))
+                self._send(case_page(case, "diagnosi proposta: serve la conferma di una seconda persona"))
+            elif u.path == "/diagnosis-confirm":
+                case.confirm_diagnosis(f.get("by", ""))
+                self._send(case_page(case, "diagnosi confermata", base_note=self._base_note))
+            elif u.path == "/diagnosis-archive":
+                done = case.archive_diagnosis(self.case_base())
+                self._send(case_page(case, f"nell'archivio dei casi confermati: {done['case']}",
+                                     base_note=self._base_note))
+            elif u.path == "/diagnosis-remove":
+                case.unarchive_diagnosis(self.case_base())
+                self._send(case_page(case, "tolto dall'archivio dei casi confermati", base_note=self._base_note))
             else:
                 self._send("non trovato", 404)
         except PermissionError as error:

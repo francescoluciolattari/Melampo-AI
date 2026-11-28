@@ -51,6 +51,7 @@ flowchart TD
   rapid --> diff
   rapid -->|proposte| cg
   cg <-->|"parte laterale: salienza, onde,<br/>energia, ipotesi da escludere"| lateral["intuition engine,<br/>parte laterale"]
+  base[("casi confermati, pseudonimizzati<br/>(FalkorDB, melampo_cases)")] -->|"MAC/FAC: casi simili,<br/>cosa cercare"| lateral
   ingest --> nexus["ramo nexus: candidati dal grafo, meccanismi,<br/>controfattuali (chiuso: non promuove nulla)"]
   nexus --> diff["DifferentialEngine (percorso di ottobre):<br/>solo confronto fino a dicembre 2026"]
   cg -->|"il risultato (28 novembre 2026)"| res["DiagnosticResult"]
@@ -91,6 +92,7 @@ etichetta confermata).
 | Discordanze del caso | `reasoning/case_discordances.py` | funziona (28 novembre 2026): ciò che la lettura manda a una persona, contato per tipo (scheda, riferimento, immagine, documento, non letto, termine). Decidono il doppio percorso esteso (`model_router.pick_mode`) e fanno escalation nel cancello del risultato e nei freni; non trattengono mai un risultato |
 | Segnali del caso | `reasoning/case_signals.py`, `reasoning/policy_stack.py` | funziona (28 novembre 2026): regole esplicite, nessun peso. Escalation a una persona: discordanze nella lettura, un documento che nessun interprete ha letto, una gravità dichiarata `high`. Segnalazioni sul risultato: nessuna prova nella memoria, nessuna provenienza. Niente trattiene un risultato; una posizione segnaposto (`candidate_N`) non è mai il risultato (`no_candidate_found`). Sostituiscono rischio e incertezza pesati a mano e i cancelli a 0,35, 0,65 e 0,75 |
 | Intuition engine, parte rapida | `reasoning/intuition_engine.py` | funziona (28 novembre 2026): i candidati di `rank_differential` (contenuto informativo dei reperti condivisi), nel suo ordine, al differenziale e a `case_diagnosis` come proposte; la parte laterale è `reasoning/lateral_intuition.py` (sotto, "L'intuition engine") |
+| Casi confermati, analogia | `memory/case_base.py`, `memory/case_anonymisation.py`, `reasoning/case_analogy.py`, `scripts/case_base.py` | funziona (28 novembre 2026), **non ancora misurato**: il grafo di ogni caso la cui diagnosi è confermata da una fonte indipendente da Melampo (proposta nella maschera di revisione, confermata da una seconda persona), pseudonimizzato, in FalkorDB (grafo `melampo_cases`); ciò che esce dal titolare passa solo per la procedura di anonimizzazione; MAC/FAC sui fatti espliciti (concetti, sedi, direzioni del laboratorio, farmaci, ciò che l'interprete delle immagini ha misurato di una lesione); le diagnosi dei casi simili vanno alla guardia della parte laterale, il resto è riportato (cosa cercare, differenze) |
 | Ramo nexus, differenziale | `training/nexus_*`, `reasoning/differential_engine.py` | funziona; la catena nexus è chiusa: propone e non promuove nulla finché la parte laterale non ha criteri misurati su casi pubblicati |
 | Tolta: coerenza tra aree | erano `reasoning/area_coherence.py`, `reasoning/neuro_dynamics.py`, `models/quantum_belief_layer.py`, `evaluation/quantum_gate.py`, `models/quantum_research.py` | tolte il 28 novembre 2026 con i loro test: una sovrapposizione lessicale tra i riassunti delle aree e venti metriche con pesi scritti a mano, mai misurate, senza fondamento bibliografico per le formule; decidevano il router, il cancello del risultato (pi_score < 0,35, mismatch > 0,7), i freni, i tre modi dell'intuition engine e la promozione nexus. Le sostituiscono i segnali concreti |
 | Grafo del caso | `clinical/case_graph.py`, `clinical/case_graph_builder.py`, `clinical/manifestation_state.py` | funziona: costruito nell'ingestione di ogni caso; quattro stati di una manifestazione |
@@ -101,7 +103,7 @@ etichetta confermata).
 | Archivio dei casi confermati | `training/confirmed_case_store.py` | cifrato, anonimizzato (HMAC-SHA256) |
 | Feedback delle revisioni | `evaluation/review_feedback.py`, `data/deidentify.py`, `scripts/reading_confirmations.py` | costruito (27 novembre 2026), non ancora usato: il dubbio di una scheda risolto nella maschera di revisione con una risposta chiusa è una proposta; una seconda persona la conferma, una terza la decide quando non è la lettura di nessun interprete; la frase resta com'è scritta, de-identificata, e addestra solo se entrambi gli interpreti la leggono nella scheda confermata; un caso su cinque misura soltanto. L'archivio resta su questo computer |
 | Addestramento | `training/dpo_config.py` | mai eseguito; dichiarato nel piano delle modifiche predeterminate ([COMPLIANCE_RISK](COMPLIANCE_RISK.md) §5): un archivio delle conferme, una procedura, un adattatore per modello; il LoRA dei ruoli delle parole (`lora_roles.py`, `model_profiles.py`) tolto il 27 novembre 2026 |
-| Maschera di immissione e revisione | `scripts/review_mask.py`, `data/case_review.py`, `scripts/mask_common.py` | costruita, non validata (27 novembre 2026): una pagina su questo computer per aprire un caso, aggiungerne i documenti, dire quali si usano, leggere il caso e rispondere alle sue domande. Il documento di un altro paziente è scartato e non si può cambiare; un documento senza identificativi fa parte del fascicolo del paziente, usato salvo che una persona dica no; un documento in dubbio o di nessun tipo riconosciuto viene chiesto. Ciò che il sistema ha letto si vede solo dopo la risposta. I dubbi delle schede sono elencati, ancora senza risposte chiuse |
+| Maschera di immissione e revisione | `scripts/review_mask.py`, `data/case_review.py`, `scripts/mask_common.py` | costruita, non validata (27 novembre 2026): una pagina su questo computer per aprire un caso, aggiungerne i documenti, dire quali si usano, leggere il caso e rispondere alle sue domande. Il documento di un altro paziente è scartato e non si può cambiare; un documento senza identificativi fa parte del fascicolo del paziente, usato salvo che una persona dica no; un documento in dubbio o di nessun tipo riconosciuto viene chiesto. Ciò che il sistema ha letto si vede solo dopo la risposta. I dubbi delle schede hanno risposte chiuse, la conferma di una seconda persona e la decisione di una terza; la diagnosi confermata va, pseudonimizzata, nell'archivio dei casi confermati (28 novembre 2026). Tutte le maschere: sezione 6 |
 
 ### Lettori locali dei referti
 
@@ -426,16 +428,40 @@ mano):
    spiega un'osservazione saliente lasciata dalla migliore spiegazione, non dominata da un'altra proposta; una
    coppia migliore di ciascuna delle sue malattie da sola e della migliore singola.
 
+5. *I casi confermati.* Il caso è confrontato con i casi la cui diagnosi è confermata da una fonte indipendente da
+   Melampo (istologia, esito clinico, standard di riferimento, una revisione cieca al suggerimento), proposta nella
+   maschera di revisione da una persona e confermata da una seconda. Stanno in FalkorDB (`memory/case_base.py`,
+   grafo `melampo_cases`, `MELAMPO_CASE_BASE`), scritti come ogni grafo di un caso, **pseudonimizzati**: la chiave è
+   un HMAC dell'id del caso con il segreto del titolare (`DB_PASSWORD`; Linee guida EDPB 01/2025), le parole
+   de-identificate, le date spostate di giorni tratti dallo stesso segreto, tolti gli offset, gli id, le impronte
+   delle immagini, il sistema di riferimento dello scanner e le coordinate, non conservati i candidati proposti da
+   Melampo; un server raggiunto in rete richiede TLS. Per il titolare restano dati personali (bozza delle Linee
+   guida EDPB 02/2026 sull'anonimizzazione: l'identificabilità si valuta dai mezzi di ciascun soggetto, titolare
+   compreso); ciò che esce dal titolare passa solo per la procedura di anonimizzazione
+   (`memory/case_anonymisation.py`: generalizzazione, classi di almeno 12 casi su malattie e farmaci, la soglia di
+   rischio di reidentificazione 0,09 della Policy 0070 dell'EMA, e il resoconto dei tre criteri). Un caso su cinque
+   misura e non viene mai richiamato. Il confronto è MAC/FAC (`reasoning/case_analogy.py`; Forbus, Gentner & Law
+   1995): un vettore di contenuto dei fatti, coseno, il migliore e quelli entro il 10%; poi il confronto
+   strutturale, uno a uno (lo stesso concetto o uno sotto di esso in HPO, la stessa polarità, una sede compatibile;
+   lo stesso analita nella stessa direzione; lo stesso farmaco), ogni corrispondenza contata, con ciò che
+   l'interprete delle immagini ha misurato della lesione (composizione, densità rispetto ai tessuti intorno,
+   contorno, nettezza, zona, struttura ospite, segnali, strutture coinvolte; la sovrapposizione delle bande di
+   densità, la differenza dei descrittori di forma, il rapporto dei volumi) e normalizzato con i punteggi di
+   ciascun caso con se stesso; di nuovo il migliore e quelli entro il 10%. Le diagnosi dei casi scelti sono ipotesi
+   come le altre, con la stessa energia e la stessa guardia; una senza profilo è riportata. Ciò che quei casi
+   avevano e che questo né afferma né nega è riportato come cosa da cercare, ciò che questo nega come differenza.
+   Nessuno spazio latente appreso, JEPA o altro (decisione `imaging-vector-model`, chiusa il 28 novembre 2026 in
+   `melampo-assets.yaml`).
+
 L'ordine del percorso diagnostico pesa il caso allo stesso modo: dal 28 novembre 2026 ogni osservazione che una
 malattia non spiega pesa come la "nessuna corrispondenza" di LIRICAL, che l'ordine ignorava. Non ancora costruiti,
-con i dati che ciascuno richiede: il confronto delle lesioni del caso con altri referti, casi confermati e
-letteratura attraverso ciò che l'interprete delle immagini misura (forma, densità, margini, strutture coinvolte) e
-le parole dei referti, in due tempi come MAC/FAC (un vettore di contenuto economico, poi il confronto strutturale
-dei grafi), senza spazio latente appreso (JEPA o altro, verificato il 28 novembre 2026); le
-relazioni tra manifestazioni (da punteggi clinici validati e da qualità opposte nelle definizioni logiche di HPO),
-l'evoluzione nel tempo (l'esordio di ogni manifestazione), e ciò che un farmaco può nascondere, letto dalla sua
-scheda dagli interpreti (`DrugProfile.masks`, pesato quando c'è). Da misurare a dicembre: i benchmark multilocus
-pubblicati ("Finding One, Missing Another", NeurIPS 2026) con controlli a diagnosi singola.
+con i dati che ciascuno richiede: i descrittori d'immagine nelle schede delle pubblicazioni (per confrontare una
+lesione con le descrizioni di un profilo, non solo con i casi confermati); le relazioni tra manifestazioni (da
+punteggi clinici validati e da qualità opposte nelle definizioni logiche di HPO), l'evoluzione nel tempo
+(l'esordio di ogni manifestazione), e ciò che un farmaco può nascondere, letto dalla sua scheda dagli interpreti
+(`DrugProfile.masks`, pesato quando c'è). Da misurare a dicembre: i benchmark multilocus pubblicati ("Finding One,
+Missing Another", NeurIPS 2026) con controlli a diagnosi singola, e il confronto con i casi confermati sulla parte
+che misura.
 
 ## 5. Confini dei dati
 
@@ -445,6 +471,7 @@ pubblicati ("Finding One, Missing Another", NeurIPS 2026) con controlli a diagno
 | Pubblicazioni lette per i profili delle malattie | OpenRouter (gli interpreti e i giudici); la Release: letture, verdetti e le brevi frasi citate con la loro fonte | la Release: i testi letti (appartengono ai loro autori ed editori) | `knowledge_publish.LOGS` senza `texts.jsonl` |
 | Corpora pubblici (PARROT, IU X-ray, MedMentions, E3C) | OpenRouter, nelle probe, con `--public-data` | il repository (i testi non si committano: solo le etichette) | `check_endpoint`; test `test_an_external_endpoint_needs_public_texts` |
 | Casi confermati | archivio cifrato, anonimizzato con HMAC-SHA256 | l'addestramento senza una base clinica dichiarata | `ConfirmedCaseStore`, `case_confirmation` |
+| I casi confermati (i loro grafi, pseudonimizzati) | FalkorDB sotto il titolare (`MELAMPO_CASE_BASE`: FalkorDBLite su questo computer, o un server con TLS) | il repository, la Release, qualsiasi destinatario fuori dal titolare se non attraverso la procedura di anonimizzazione | `CaseBase.from_env` rifiuta un server senza TLS raggiunto in rete; `pseudonymise`; `confirmation_problems` rifiuta una conferma dipendente; `case_anonymisation.anonymise`; test in `test_case_analogy.py` |
 | Risposte delle revisioni | feedback delle revisioni | l'addestramento prima della conferma di una seconda persona | `review_feedback`; test `test_text_that_is_not_pseudonymised_is_refused` |
 | Segreti (`DB_PASSWORD`, `OPENROUTER_API_KEY`, `HF_TOKEN`) | ambiente e segreti di GitHub | codice, log, documenti | revisione; mai in un commit |
 
@@ -461,6 +488,29 @@ Una persona decide ovunque i lettori non siano d'accordo; nulla viene tolto o pr
 - **Ipotesi del ramo nexus:** `PromotionPolicy` dà `needs_review`, mai una promozione automatica.
 - **Dati di addestramento:** solo casi confermati con una base clinica, e risposte alle revisioni confermate da
   una seconda persona (da una terza quando nessun interprete aveva ragione), de-identificate e rilette nella stessa scheda.
+- **Diagnosi confermate:** scritte da una persona con la fonte che le conferma, confermate da una seconda, prima
+  che il caso entri nell'archivio dei casi confermati.
+
+### Le maschere
+
+Ogni punto in cui una persona agisce su Melampo è una maschera: una pagina su questo computer (solo 127.0.0.1), in
+italiano, senza nulla da installare oltre a Python e con un unico aspetto (`scripts/mask_common.py`). La lettura
+del sistema si mostra solo dopo che una persona ha risposto, e una risposta che insegna a Melampo diventa una
+conferma solo quando una seconda persona la conferma.
+
+| Maschera | Avvio | Che cosa vi fa una persona | Dove scrive |
+|---|---|---|---|
+| Indice delle fonti (8 novembre 2026) | `python scripts/sources_mask.py` → `http://localhost:8765` | vede le fonti che Melampo legge (letteratura, trattati, linee guida, terminologie) con come si raggiunge ciascuna e la sua licenza; aggiunge, modifica o toglie una fonte; accende o spegne una fonte per i profili delle malattie, con il suo connettore e i documenti per malattia; aggiunge un documento dal suo collegamento (PMID, PMCID, DOI, indirizzo) per le malattie che nomina; aggiunge un PDF; accetta o scarta i documenti trovati dalla ricerca periodica | `data/reference/sources.yml` (attraverso i controlli di `memory/sources_index.py`); i PDF aperti in `data/reference/documents` (versionati), ogni altro PDF in `data/private/pdfs` (mai nel repository) |
+| Revisione (27 novembre 2026), pagina dei casi | `python scripts/review_mask.py` → `http://localhost:8766` | elenca i casi e se ciascuno è letto; apre un caso con i suoi identificativi (cognome, nome, codice fiscale, data di nascita) | `data/private/cases/<caso>/patient.json` |
+| Revisione, documenti di un caso | la pagina del caso | aggiunge un documento (PDF, immagine, DICOM); vede il controllo degli identificativi di ciascuno; dice se un documento si usa (sì già dato quando non ha identificativi o ha quelli del paziente), di chi è (identificativi in contrasto) o che cosa è (nessun tipo riconosciuto); il documento di un altro paziente è scartato e bloccato | `documents/`, `review.json` |
+| Revisione, lettura | la pagina del caso | legge il caso con i documenti usati e una nota facoltativa del medico | `reading.json`, `graph.json` |
+| Revisione, dubbi delle schede | la pagina del caso | risponde al dubbio di una scheda (due interpreti leggono un campo in modo diverso, uno solo legge il reperto, l'intestazione contraddice la parte) con una risposta chiusa; poi vede che cosa ha letto ogni interprete; una seconda persona conferma, una terza decide una risposta che non è quella di nessun interprete | `review.json`; le risposte confermate vanno, de-identificate, nell'archivio delle conferme di lettura (`scripts/reading_confirmations.py collect`, `data/private`) |
+| Revisione, domande della lettura | la pagina del caso | risponde alle domande della lettura (un termine, una struttura), con risposte chiuse | `review.json` |
+| Revisione, diagnosi confermata (28 novembre 2026) | la pagina del caso | scrive la diagnosi (una o due, con il codice MONDO quando è noto, proposto dalla conoscenza dal suo nome) e che cosa la conferma (istologia, esito clinico, standard di riferimento, una revisione cieca al suggerimento di Melampo; un suggerimento accettato è rifiutato); una seconda persona conferma; mette il caso nell'archivio dei casi confermati, o lo toglie | `review.json`; il grafo del caso, pseudonimizzato, in FalkorDB (`memory/case_base.py`) |
+
+La riga di comando fa lo stesso per chi non ha un browser: `scripts/case_base.py` (archivio dei casi confermati:
+aggiungere, elencare, simili, togliere, esportazione anonimizzata), `scripts/reading_confirmations.py` (archivio
+delle conferme di lettura), `scripts/sources_index.py` (fonti).
 
 ## 7. Decisioni
 

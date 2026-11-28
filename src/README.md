@@ -172,7 +172,12 @@ the hand-weighted risk and uncertainty (`_derive_governance_scores`) and their g
 `models/risk_gate`, `reasoning/escalation`, the orchestrator's 0.75): explicit rules in `reasoning/case_signals`.
 The result comes from `reasoning/case_diagnosis` since 28 November 2026; the October path (`DifferentialEngine`,
 support/contradiction, critique, nexus) stays as `october_path` for comparison, and after the December 2026
-evaluation its complete removal, with every reference and file, is to be evaluated.
+evaluation its complete removal, with every reference and file, is to be evaluated. Inside `case_diagnosis` the
+lateral part of the intuition engine (`reasoning/lateral_intuition`) weighs every profile that accounts for an
+observation, pairs when the case is unclear, and the diagnoses of the most similar confirmed cases
+(`reasoning/case_analogy`, MAC/FAC on the explicit facts; the confirmed cases in FalkorDB, pseudonymised,
+`memory/case_base`, `MELAMPO_CASE_BASE`, entered in the review mask or with `scripts/case_base.py`; what leaves the
+controller only through `memory/case_anonymisation`).
 
 The reader before the one procedure (`MELAMPO_REPORT_READER=anatomy`: `finding_owner`, the claims, the Kintsch
 reader) stays until the bench of December 2026 has measured the one procedure against it on the same sample.

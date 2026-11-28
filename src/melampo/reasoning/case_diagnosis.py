@@ -14,7 +14,8 @@ the order of "Il grafo del caso":
      profile;
    * the lateral part (``reasoning.lateral_intuition``, 28 November 2026): every profile that accounts for an
      observation, and pairs when the best single leaves salient observations unexplained, weighed against the
-     whole case; only what the guard lets through, as a hypothesis to exclude. It replaces the profiles that had
+     whole case, with the diagnoses of the most similar confirmed cases (``reasoning.case_analogy``); only what
+     the guard lets through, as a hypothesis to exclude. It replaces the profiles that had
      at least two manifestations present and one unexplained (``MIN_PRESENT``, ``MAX_CANDIDATES``: numbers chosen
      by hand, removed).
 3. **The states.** Every manifestation of every disease is present, absent (stated, measured, silent in a covering
@@ -124,7 +125,8 @@ def add_lateral(graph: cg.CaseGraph, library: ProfileLibrary, lateral: dict[str,
             graph.add_candidate(_candidate(profile, {
                 "proposed_by": li.LATERAL, "kind": item["kind"], "from": item["from"],
                 "together_with": [d for d in item["diseases"] if d != pid],
-                "explains_salient": item["explains_salient"], "energy": item["energy"],
+                "explains_salient": item["explains_salient"], "similar_cases": item.get("similar_cases", []),
+                "energy": item["energy"],
                 "delta_energy": item["delta_energy"], "insight": item["insight"], "status": item["status"]}))
             in_graph = _ids_in_graph(graph) | {pid}
 
@@ -144,12 +146,16 @@ def _exams(disease: cg.Disease, ranked: lr.Ranked) -> list[dict[str, Any]]:
 
 
 def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterable[dict[str, Any]] = (),
-             below: Callable[[str, str], bool] | None = None) -> dict[str, Any]:
-    """The diagnostic path on one case's graph; the graph is completed in place (profiles, candidates, states)."""
+             below: Callable[[str, str], bool] | None = None, case_base: Any = None) -> dict[str, Any]:
+    """The diagnostic path on one case's graph; the graph is completed in place (profiles, candidates, states).
+    ``case_base``: the confirmed cases (``memory.case_base.CaseBase``) the case is compared with, or None."""
+    from . import case_analogy as ca
+
     graph.snapshot.sources["disease_profiles"] = library.version
     found = attach_profiles(graph, library)
     notes = add_proposed(graph, library, proposals)
-    lateral = li.lateral_cycle(graph, library, below=below)
+    analogy = ca.similar(graph, case_base, below=below)
+    lateral = li.lateral_cycle(graph, library, below=below, analogy=analogy)
     add_lateral(graph, library, lateral)
     counts = ms.assess_case(graph, below=below)
     ranked_branches = (cg.HYPOTHESIZED_DISEASES, cg.CANDIDATE_DISEASES)

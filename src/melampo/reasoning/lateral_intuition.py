@@ -35,16 +35,18 @@ Why pairs: phenotype-driven systems recover both diagnoses of a dual-diagnosis c
 4.9-9.7% of synthetic and 0-4.2% of literature cases ("Finding One, Missing Another", NeurIPS 2026); the phenotype of
 two diagnoses can be discrete, synergistic or antagonistic (AJHG 2024, 111:2382).
 
-Not yet here, and why (no branch without its data): the comparison of the case's lesions with other reports,
-confirmed cases and the literature through what the imaging interpreter already measures (``imaging.findings``:
-shape, density from core to border, margins, the structures involved) and the words of the reports, in two stages
-as MAC/FAC (Forbus, Gentner & Law, Cognitive Science 1995): a cheap content vector first, then the structural match
-of the graphs. No learned latent space, JEPA or other (verified 28 November 2026: it cannot be matched to the words
-of the literature or to a certain source, and it is weakest on CT and MR volumes); the relations between
-manifestations (reinforcing, attenuating, exclusive:
-from validated clinical scores and from opposite qualities in the logical definitions of HPO), the evolution in
-time (the onset of each manifestation), and what a drug can hide, read from its label by the interpreters
-(``DrugProfile.masks``: weighed here when present, not yet filled).
+The confirmed cases (28 November 2026): the cases most similar to this one, among those confirmed by a source
+independent of Melampo (``memory.case_base``), are found by MAC/FAC on what the interpreters read and measured
+(``reasoning.case_analogy``: the findings, the laboratory values, the drugs, and of a lesion its shape, its density
+from core to border, its margins, the structures it involves): their diagnoses are hypotheses like the others,
+weighed against the whole case and through the same guard, and what those cases had that this one does not say is
+reported as what to look for. No learned latent space, JEPA or other (verified 28 November 2026: it cannot be
+matched to the words of the literature or to a certain source, and it is weakest on CT and MR volumes).
+
+Not yet here, and why (no branch without its data): the relations between manifestations (reinforcing,
+attenuating, exclusive: from validated clinical scores and from opposite qualities in the logical definitions of
+HPO), the evolution in time (the onset of each manifestation), and what a drug can hide, read from its label by the
+interpreters (``DrugProfile.masks``: weighed here when present, not yet filled).
 """
 
 from __future__ import annotations
@@ -214,10 +216,12 @@ def _concept_ids(graph: cg.CaseGraph) -> set[str]:
 
 
 def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
-                  below: Callable[[str, str], bool] | None = None, n_waves: int = WAVES) -> dict[str, Any]:
+                  below: Callable[[str, str], bool] | None = None, n_waves: int = WAVES,
+                  analogy: dict[str, Any] | None = None) -> dict[str, Any]:
     """The lateral part of the intuition engine on one case's graph. Returns what it saw, what it proposes (as
     hypotheses to exclude, with the profiles to add as candidates) and what the ranking must weigh (``observed``,
-    ``masked``). The graph is not changed here."""
+    ``masked``). ``analogy``: the confirmed cases most similar to this one (``reasoning.case_analogy.similar``),
+    whose diagnoses are weighed like the other hypotheses. The graph is not changed here."""
     states = _States(graph, below)
     bg = _index(library)["background"]
     obs = observations(graph)
@@ -272,6 +276,33 @@ def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
         h = score((states.view(p),), "every_reachable_profile")
         if h.ranked.explains and set(h.ranked.explains) & set(by_id):
             singles.append(h)
+    # the diagnoses of the confirmed cases most similar to this one: weighed like any other hypothesis, through the
+    # same guard; one without a profile, or that accounts for no observation of the case, is reported, not weighed
+    analogy = dict(analogy or {"status": "not_run"})
+    support: dict[str, list[dict[str, Any]]] = {}
+    by_single = {h.ids[0]: h for h in singles}
+    for case in analogy.get("chosen", ()):
+        cite = {"case": case["case"], "similarity": case["similarity"], "basis": case["basis"],
+                "origin": case["origin"]}
+        for d in case.get("diagnoses", ()):
+            curie = str(d.get("concept") or "")
+            concept = cg.Concept(curie.partition(":")[0], curie) if curie else None
+            p, how = library.find(concept=concept, words=str(d.get("words") or ""))
+            if p is None:
+                d["weighed"] = how
+                continue
+            if p.disease_id in known or (p.concept is not None and p.concept.curie in known):
+                d["weighed"] = "already_in_the_case"
+                continue
+            if p.disease_id not in by_single:
+                h = score((states.view(p),), "similar_confirmed_case")
+                if not (set(h.ranked.explains) & set(by_id)):
+                    d["weighed"] = "accounts_for_no_observation"
+                    continue
+                by_single[p.disease_id] = h
+                singles.append(h)
+            d["weighed"] = "as_a_hypothesis"
+            support.setdefault(p.disease_id, []).append(cite)
     pool = sorted([*current, *singles], key=lambda h: (h.energy, h.ids))
     eligible = [h for h in singles if h.energy < null.energy and h.explains(target)]
     best_single = min([best0, *eligible], key=lambda h: (h.energy, h.ids))
@@ -368,8 +399,10 @@ def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
             "delta_energy": round(best0.energy - h.energy, 4),
             "insight": h.energy < best0.energy,
             "explains_salient": sorted(h.explains(target)),
+            "similar_cases": [c for i in h.ids for c in support.get(i, ())],
             "status": "hypothesis_to_exclude",
         } for h in front],
+        "analogy": analogy,
         "constants": {"no_match": lr.NO_MATCH, "second_diagnosis": lr.SECOND_DIAGNOSIS, "waves": n_waves},
         # for the ranking of the diagnostic path, which weighs the case the same way
         "observed": observed,

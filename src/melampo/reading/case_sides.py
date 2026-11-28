@@ -253,7 +253,21 @@ def _image_dict(image: Any) -> dict:
             out["involvement"] = [dict(i) for i in image.involvement]
         if image.frame_of_reference:
             out["frame_of_reference"] = image.frame_of_reference
+        # (28 November 2026) what the interpreter measured of the lesion, kept in the case: the density from core to
+        # border, the margins and the position in its structure. Until then they stayed in the image side and the
+        # case had only the measures: the comparison with other cases (``reasoning.case_analogy``) needs them
+        if image.density is not None:
+            out["density"] = _plain(image.density.as_dict())
+        if image.margins is not None:
+            out["margins"] = _plain(image.margins.as_dict())
+        if image.position:
+            out["position"] = _plain(dict(image.position))
     return out
+
+
+def _plain(value: Any) -> Any:
+    """Plain JSON data (numbers from numpy become floats)."""
+    return json.loads(json.dumps(value, default=float))
 
 
 def _seen(card: dict) -> bool:

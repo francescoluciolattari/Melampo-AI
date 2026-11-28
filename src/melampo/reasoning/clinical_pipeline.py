@@ -27,7 +27,6 @@ from ..training.nexus_scheduler import NexusScheduler
 from ..training.nexus_trainer import NexusTrainer
 from ..training.replay_filter import ReplayFilter
 from ..types import CaseContext
-from ..utils.values import safe_float as _safe_float
 from .case_discordances import case_discordances
 from .case_signals import case_signals
 from .diagnostic_orchestrator import MelampoDiagnosticOrchestrator
@@ -937,7 +936,8 @@ class ClinicalInferencePipeline:
 
     def _case_diagnosis(self, case: Any, proposals: list[dict[str, Any]]) -> dict[str, Any]:
         """``reasoning.case_diagnosis`` on the case's graph, with the profiles of ``MELAMPO_DISEASE_PROFILES``
-        (loaded once per pipeline) and HPO's is_a from ``MELAMPO_HPO_OBO``. Without profiles it says so; an error
+        (loaded once per pipeline), HPO's is_a from ``MELAMPO_HPO_OBO`` and the confirmed cases of
+        ``MELAMPO_CASE_BASE``. Without profiles it says so; an error
         is reported, never raised: the result then says ``no_candidate_found`` and why."""
         data = (getattr(case, "provenance", None) or {}).get("case_graph")
         if not data:
@@ -948,12 +948,16 @@ class ClinicalInferencePipeline:
             from .case_diagnosis import diagnose, hpo_below
 
             if not hasattr(self, "_profile_library"):
+                from ..memory.case_base import CaseBase
+
                 self._profile_library = ProfileLibrary.from_env()
                 self._hpo_below = hpo_below(os.environ.get("MELAMPO_HPO_OBO", "").strip())
+                self._case_base = CaseBase.from_env()
             if self._profile_library is None:
                 return {"status": "no_profiles_configured"}
             graph = CaseGraph.from_dict(data)
-            result = diagnose(graph, self._profile_library, proposals=proposals, below=self._hpo_below)
+            result = diagnose(graph, self._profile_library, proposals=proposals, below=self._hpo_below,
+                              case_base=getattr(self, "_case_base", None))
             case.provenance["case_graph"] = graph.as_dict()
             return {"status": "ok", **result}
         except Exception as error:  # noqa: BLE001

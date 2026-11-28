@@ -49,8 +49,9 @@ with a physician.
 | R20 | a patient's sentence enters the shared knowledge | only publications write the thesaurus; a patient's text only on this machine | controlled |
 | R21 | a weight of a profile from a misread number | one value per measure; weighs only when both interpreters read it; the judges verify numbers and direction | controlled |
 | R22 | a document of another patient, or no medical document, in the case | the identifiers each document writes compared with the patient's, on this machine; another patient's document kept out and its question to a person; a document of no recognised kind to a person | partial: a document without identifiers cannot be checked (it is used unless a person says no in the review mask); the mask is not validated |
-| R23 | a result decided, withheld or promoted on a measure never validated | the coherence between areas and its metrics removed (28 November 2026); the path and the escalation rest on the case's discordances, each with its sentence, which escalate and never withhold a result; the intuition's rapid part is rank_differential's ranking; the nexus chain promotes nothing; the hand-weighted risk and uncertainty and their gates (0.35, 0.65, 0.75) removed: explicit rules (discordances, a document not read, a severity declared high escalate; no evidence, no provenance are flags on the result) | partial: the lateral part of the intuition engine is not written; the nexus chain keeps its own unmeasured numbers, closed |
+| R23 | a result decided, withheld or promoted on a measure never validated | the coherence between areas and its metrics removed (28 November 2026); the path and the escalation rest on the case's discordances, each with its sentence, which escalate and never withhold a result; the intuition's rapid part is rank_differential's ranking; the nexus chain promotes nothing; the hand-weighted risk and uncertainty and their gates (0.35, 0.65, 0.75) removed: explicit rules (discordances, a document not read, a severity declared high escalate; no evidence, no provenance are flags on the result) | partial: the nexus chain keeps its own unmeasured numbers, closed |
 | R24 | a lateral proposal of the intuition engine taken for a diagnosis, or a second diagnosis where there is one | a proposal enters only as a hypothesis to exclude, with what proposed it; better than no disease of the catalogue and not dominated; a pair better than each disease alone and than the best single, after the prior of a second diagnosis; deterministic waves | partial: not measured; December 2026, published multilocus benchmarks with single-diagnosis controls |
+| R25 | a similar confirmed case that steers the diagnosis wrongly, or identifies its patient | only confirmations independent of Melampo enter the archive of the confirmed cases, written by one person and confirmed by a second; one case in five measures and is never retrieved; the diagnoses of the similar cases go through the same energy and guard, weighed nothing for their similarity; the cases are pseudonymised in FalkorDB (HMAC key with the controller's secret, words de-identified, dates moved, identifying image data left out; TLS for a server over the network); what leaves the controller goes only through the anonymisation procedure (classes of at least 12, EMA threshold 0.09; the three criteria of the EDPB draft guidelines) | partial: not measured; December 2026 on the part that measures; for the controller the cases stay personal data; anonymity for a recipient is assessed and documented for each one |
 
 ## 3. Software of unknown provenance and external models
 
@@ -59,7 +60,7 @@ with a physician.
 - **Models, ontologies, corpora:** [`melampo-assets.yaml`](../../melampo-assets.yaml), with licence, pinned
   revision and status (`blocked_licence` where use is not allowed).
 - **Licences that constrain use:** PARROT and VoxTell weights are CC BY-NC-SA 4.0 (non-commercial, share-alike);
-  VL-JEPA weights are research-only (FAIR licence); NVIDIA models are bench-only until a licence review; the
+  VL-JEPA is not used (decision `imaging-vector-model`, 28 November 2026: explicit vectors); NVIDIA models are bench-only until a licence review; the
   Gemma terms for this medical use are to verify; Muse Spark Open asks for the notice "Built with Muse Spark Open"
   and its terms reach the models derived from it (LoRA adapters included), and its user must not be a minor
   (ARCHITECTURE, "Local readers"). A commercial version would need each of these replaced.
@@ -127,3 +128,7 @@ recipe; a version that fails is not used, and the version in use stays.
    result comes from `case_diagnosis` since 28 November 2026, the October path kept only for comparison.
 9. December 2026: measure the lateral part of the intuition engine on the published multilocus benchmarks ("Finding
    One, Missing Another", NeurIPS 2026) and on single-diagnosis controls, criteria fixed before the run (R24).
+10. When the EDPB adopts its guidelines on anonymisation (draft 02/2026, consultation closed 30 October 2026):
+    check the anonymisation procedure of the confirmed cases again (R25), and the wording: the draft asks not to
+    call "de-identified" what is still identifiable, as the sentences of the reading confirmations are for the
+    controller (pseudonymised).

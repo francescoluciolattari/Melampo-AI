@@ -5,7 +5,10 @@ A case is a folder on this computer, under ``data/private/cases/<case>/`` (never
 * ``patient.json``: the patient's identifiers (fiscal code, name, surname, date of birth), read only here;
 * ``documents/``: the files of the case as they were added;
 * ``review.json``: what a person decided of each document, and the answers to the reading's questions;
-* ``reading.json``: the reading of the case, when it has been read (``report_reading``).
+* ``reading.json``: the reading of the case, when it has been read (``report_reading``);
+* ``graph.json``: the graph of the case built from that reading (``clinical.case_graph``); with the diagnosis
+  confirmed (``review.json``: proposed by one person, confirmed by a second, with the source that confirms it) it
+  goes, pseudonymised, into the archive of the confirmed cases in the database (``memory.case_base``).
 
 The rules of a document (``patient_check`` gives its outcome):
 
@@ -245,6 +248,13 @@ class CaseFolder:
     def save_reading(self, reading: dict[str, Any]) -> None:
         self._write("reading.json", reading)
 
+    def graph(self) -> dict[str, Any] | None:
+        return self._read("graph.json", None)
+
+    def save_graph(self, graph: dict[str, Any] | None) -> None:
+        if graph:
+            self._write("graph.json", graph)
+
     # -- the doubts of the cards: closed answers, a second person, a third when no interpreter was right ------
 
     def card_questions(self) -> list[dict[str, Any]]:
@@ -322,6 +332,85 @@ class CaseFolder:
                 needs_adjudication=bool(a.get("needs_adjudication")), deidentified=True,
                 deidentified_kinds=done.kinds))
         return out
+
+    # -- the confirmed diagnosis (the mask of the confirmed cases, 28 November 2026) -----------------------------
+
+    def diagnosis(self) -> dict[str, Any] | None:
+        return self.review().get("diagnosis")
+
+    def propose_diagnosis(self, diagnoses: list[dict[str, str]], basis: str, by: str,
+                          blinded: bool | None = None, note: str = "") -> dict[str, Any]:
+        """A physician's confirmed diagnosis (one or more), with the source that confirms it: a proposal until a
+        second person confirms it. A diagnosis in the archive is removed from it before it is changed."""
+        from ..memory.case_base import PHYSICIAN, confirmation_problems
+
+        clean = [{"words": str(d.get("words") or "").strip(), "concept": str(d.get("concept") or "").strip()}
+                 for d in diagnoses if str(d.get("words") or d.get("concept") or "").strip()]
+        problems = confirmation_problems(clean, basis, PHYSICIAN, blinded)
+        if problems:
+            raise ValueError("; ".join(problems))
+        if not (by or "").strip():
+            raise ValueError("who proposes must be said")
+        review = self.review()
+        if (review.get("diagnosis") or {}).get("archived"):
+            raise ValueError("the diagnosis is in the archive of the confirmed cases: remove it from there first")
+        review["diagnosis"] = {"diagnoses": clean, "basis": basis, "blinded": blinded, "note": note.strip(),
+                               "by": by.strip(), "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        self._write("review.json", review)
+        return review["diagnosis"]
+
+    def confirm_diagnosis(self, by: str) -> dict[str, Any]:
+        review = self.review()
+        proposal = review.get("diagnosis")
+        if not proposal:
+            raise ValueError("no diagnosis proposed yet")
+        who = (by or "").strip()
+        if not who:
+            raise ValueError("who confirms must be said")
+        if who.lower() == proposal["by"].lower():
+            raise ValueError("a confirmation is given by another person")
+        if proposal.get("confirmed_by"):
+            raise ValueError("the diagnosis is confirmed already")
+        proposal["confirmed_by"], proposal["confirmed_at"] = who, time.strftime("%Y-%m-%dT%H:%M:%S")
+        self._write("review.json", review)
+        return proposal
+
+    def archive_diagnosis(self, base: Any) -> dict[str, Any]:
+        """The case into the archive of the confirmed cases (``memory.case_base``), pseudonymised: its graph, the
+        diagnosis confirmed by a second person, the source; the patient's names taken out of the words."""
+        from ..clinical.case_graph import CaseGraph
+        from ..evaluation.review_feedback import person_key
+        from ..memory.case_base import PHYSICIAN
+
+        review = self.review()
+        proposal = review.get("diagnosis") or {}
+        if not proposal.get("confirmed_by"):
+            raise ValueError("the diagnosis needs the confirmation of a second person first")
+        data = self.graph()
+        if not data:
+            raise ValueError("the case has no graph yet: read it first")
+        if base is None:
+            raise ValueError("the archive of the confirmed cases is not configured (MELAMPO_CASE_BASE)")
+        fields = self.patient_fields()
+        done = base.add(CaseGraph.from_dict(data), proposal["diagnoses"], proposal["basis"], PHYSICIAN,
+                        names=[fields.get("patient_name", ""), fields.get("patient_surname", "")],
+                        blinded=proposal.get("blinded"),
+                        by=[person_key(proposal["by"]), person_key(proposal["confirmed_by"])])
+        proposal["archived"] = {"case": done["case"], "part": done["part"], "where": getattr(base, "where", ""),
+                                "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        self._write("review.json", review)
+        return done
+
+    def unarchive_diagnosis(self, base: Any) -> None:
+        review = self.review()
+        proposal = review.get("diagnosis") or {}
+        if not proposal.get("archived"):
+            raise ValueError("the diagnosis is not in the archive")
+        if base is None:
+            raise ValueError("the archive of the confirmed cases is not configured (MELAMPO_CASE_BASE)")
+        base.remove(proposal["archived"]["case"])
+        proposal.pop("archived")
+        self._write("review.json", review)
 
     # -- the questions of the reading --------------------------------------------------------------------------
 

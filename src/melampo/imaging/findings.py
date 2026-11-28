@@ -18,8 +18,10 @@
   when the lesion the report describes is not identified in the image (not found, several comparable regions,
   outside the named structure, the structure not checked) or the image differs from what the report writes (a
   size, a density or a composition clearly against the report's words);
-* **the vectors**: the shape descriptors (no encoder behind them, comparable across lesions) and, once decision D21
-  is taken, the text vector of the chosen encoder with its identity; the source text is always kept to recompute.
+* **the vectors**: the shape descriptors and the density profile (no encoder behind them, comparable across
+  lesions). Decision D21 (``imaging-vector-model``) was closed on 28 November 2026 for these explicit vectors: no
+  learned space shared by text and image; a case is compared with the confirmed ones on what the interpreters read
+  and measured (``reasoning.case_analogy``). The source text is always kept.
 
 The image side also records every anatomical structure the lesion involves (``involvement``: inside, crossing
 the border, in contact, with the shares and the gap) and its position in the structure that holds it (depth,

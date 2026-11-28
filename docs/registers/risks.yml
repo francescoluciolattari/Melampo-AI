@@ -373,7 +373,7 @@ risks:
           - tests/test_policy_stack.py::test_no_evidence_and_no_provenance_are_flags_not_escalations
           - tests/test_enterprise_orchestration.py::test_the_result_comes_from_case_diagnosis_and_the_october_path_is_only_compared
           - tests/test_enterprise_orchestration.py::test_without_case_diagnosis_there_is_no_candidate_and_no_fallback
-    measured_by: tests only; the lateral part of the intuition engine is not written, and the closed nexus chain keeps its own unmeasured numbers
+    measured_by: tests only; the closed nexus chain keeps its own unmeasured numbers
     status: partial
   - id: R24
     hazard: A lateral proposal of the intuition engine taken for a diagnosis, or a second diagnosis proposed where there is one
@@ -389,4 +389,25 @@ risks:
           - tests/test_lateral_intuition.py::test_the_guard_lets_nothing_through_that_is_worse_than_no_disease
           - tests/test_lateral_intuition.py::test_the_waves_are_deterministic_periodic_and_bind_every_pair_of_observations
     measured_by: not yet; in December 2026 on the published multilocus benchmarks (NeurIPS 2026) with single-diagnosis controls, criteria fixed before the run
+    status: partial
+  - id: R25
+    hazard: A similar confirmed case that steers the diagnosis wrongly, or that identifies its patient
+    situation: The case is compared with the confirmed cases in the database (memory.case_base, FalkorDB) and the diagnoses of the most similar ones become hypotheses; a case confirmed by accepting Melampo's own suggestion would return the system's proposals to it (automation bias), a case retrieved from the part that measures would make the measure learn its answers, and a stored case keeps the words and dates of its reports
+    harm: A wrong disease worked up because a similar case had it; Melampo growing surer of its own proposals; a patient re-identified from the database or from what leaves it
+    severity: 3
+    probability: 2
+    controls:
+      - control: A case enters only with a confirmation independent of Melampo (histopathology, outcome, reference standard, a review blind to the suggestion), the rule of the learning cycle, written by one person and confirmed by a second; one case in five, fixed by its key, measures and is never retrieved; the diagnoses of the similar cases weigh nothing by their similarity -- they go through the same energy and guard as any hypothesis, and one without a profile is only reported
+        tests:
+          - tests/test_case_analogy.py::test_only_a_confirmation_independent_of_melampo_enters
+          - tests/test_case_analogy.py::test_a_case_of_the_measure_part_is_kept_and_never_retrieved
+          - tests/test_case_analogy.py::test_the_diagnosis_of_a_similar_case_is_a_hypothesis_weighed_through_the_guard
+          - tests/test_case_analogy.py::test_the_mask_proposes_a_second_person_confirms_and_the_case_goes_pseudonymised_into_the_database
+      - control: The stored case is pseudonymised (EDPB Guidelines 01/2025) -- the key an HMAC with the controller's secret, the words de-identified, the dates moved by days drawn from the secret, offsets, ids, image digests, the scanner's frame and the coordinates left out, Melampo's candidates not stored; a FalkorDB server over the network needs TLS; what leaves the controller goes only through the anonymisation procedure (generalisation, classes of at least 12 on diseases and drugs after EMA Policy 0070's threshold 0.09, the report of the three criteria of the EDPB draft Guidelines 02/2026)
+        tests:
+          - tests/test_case_analogy.py::test_the_stored_case_is_pseudonymised_and_keeps_the_lesion
+          - tests/test_case_analogy.py::test_the_case_base_comes_from_its_variable
+          - tests/test_case_analogy.py::test_the_anonymised_export_keeps_only_classes_of_twelve_without_keys_words_dates_or_numbers
+          - tests/test_case_analogy.py::test_the_script_adds_lists_compares_removes_and_exports
+    measured_by: not yet; in December 2026 on the part that measures and on published cases, criteria fixed before the run; for the controller the stored cases remain personal data (pseudonymised), and anonymity for a recipient is to be assessed and documented for each one; the EDPB guidelines on anonymisation are a draft until adopted
     status: partial

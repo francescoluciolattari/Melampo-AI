@@ -11,8 +11,9 @@ versioned, any other to ``data/private/pdfs``, which is never committed and is r
     python scripts/sources_mask.py [--port 8765]      # then open http://localhost:8765
 
 It listens on this computer only (127.0.0.1), writes ``data/reference/sources.yml`` through the same checks as
-the command line (``memory/sources_index.py``), and needs nothing beyond Python. It is the first of Melampo's
-masks: the entry of reports and of the data for a diagnosis will follow, with the same look and the same rules.
+the command line (``memory/sources_index.py``), and needs nothing beyond Python. It was the first of Melampo's
+masks; the entry of a case's documents, the review of its reading and its confirmed diagnosis are in the review
+mask (``review_mask.py``), with the same look and the same rules. All of them: ``docs/en/ARCHITECTURE.md``, "The masks".
 """
 
 from __future__ import annotations
