@@ -59,7 +59,17 @@ MIN_JUDGE_MM, MIN_JUDGE_VOXELS = 8.0, 6
 # reads "irregular"): the measure reads how rough the mask is, and there is no truth about spicules in MSD to say
 # which mask is right. The contour is recorded as data; it is compared with the report (and can send a finding
 # to a person) only once calibrated on annotated spiculation (LIDC-IDRI) -- set this to True then.
+# 29 November 2026, the owner's rules: no spiculation or shape the report names may be lost, and only a wrong report
+# or an extreme doubt goes to the doctor. A contour word of the report (spiculated, lobulated, irregular, smooth; or
+# its negation) that the image does not read as such -- another category, or no judgement -- is a doubt
+# (``CONTOUR_UNCONFIRMED``): it stays with the finding, in the diagnostic path, and goes to no one. The image
+# contradicts the report (to a person) only once the contour is calibrated: when the registry of the measures
+# qualifies it (``imaging.attribute_measures``), or CONTOUR_COMPARED is set.
 CONTOUR_COMPARED = False
+CONTOUR_UNCONFIRMED = "image_unconfirmed"
+# a report's "irregular" covers the irregular forms the image names apart
+_READS_AS = {"spiculated": {"spiculated"}, "lobulated": {"lobulated"},
+             "irregular": {"irregular", "spiculated", "lobulated"}, "smooth": {"smooth"}}
 
 
 @dataclass
@@ -161,7 +171,8 @@ def margin_profile(region: np.ndarray, affine, density: DensityProfile | None = 
 
 
 def compare_margins_with_report(character: list[str] | tuple[str, ...], margins: MarginProfile | None) -> list[str]:
-    """The report's words on the margins (``margin:<kind>``) the image clearly contradicts."""
+    """The report's words on the margins (``margin:<kind>``) the image clearly contradicts, and every contour word
+    the image does not read as such (a doubt, ``CONTOUR_UNCONFIRMED``: ``is_a_doubt`` tells them apart)."""
     if margins is None:
         return []
     out = []
@@ -172,7 +183,13 @@ def compare_margins_with_report(character: list[str] | tuple[str, ...], margins:
             continue
         neg = kind.startswith("not_")
         kind = kind.removeprefix("not_")
-        if kind in ("spiculated", "smooth", "lobulated", "irregular") and not CONTOUR_COMPARED:
+        if kind in _READS_AS and not contour_calibrated():
+            seen = margins.contour or ""
+            recognised = bool(seen) and ((seen not in _READS_AS[kind]) if neg else (seen in _READS_AS[kind]))
+            if not recognised:
+                out.append(f"{value}~{CONTOUR_UNCONFIRMED}:{seen or 'contour_not_judged'},"
+                           f"spicules_{margins.spicules},spicule_share_{margins.spicule_share or 0.0:.3f},"
+                           f"concavity_share_{margins.concavity_share or 0.0:.3f}")
             continue
         clash = False
         if kind == "spiculated" and judged:
@@ -194,4 +211,17 @@ def compare_margins_with_report(character: list[str] | tuple[str, ...], margins:
     return out
 
 
-__all__ = ["MarginProfile", "compare_margins_with_report", "margin_profile"]
+def contour_calibrated() -> bool:
+    """Whether the image's contour may contradict a report: set by hand, or qualified by a measure."""
+    from .attribute_measures import counted
+
+    return CONTOUR_COMPARED or "contour" in counted()
+
+
+def is_a_doubt(difference: str) -> bool:
+    """A word of the report the image does not confirm, as opposed to one it contradicts."""
+    return f"~{CONTOUR_UNCONFIRMED}:" in difference
+
+
+__all__ = ["CONTOUR_UNCONFIRMED", "MarginProfile", "compare_margins_with_report", "contour_calibrated", "is_a_doubt",
+           "margin_profile"]

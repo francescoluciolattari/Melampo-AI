@@ -214,6 +214,16 @@ def _diagnosis_section(case: CaseFolder, base_note: str = "") -> str:
     return title + body
 
 
+def _detail(doubt: dict) -> str:
+    """What the image contradicts of the report's words (29 November 2026): the doctor sees which word and what the
+    image read, beside the sentence."""
+    lines = []
+    for d in doubt.get("detail") or ():
+        words, _, seen = str(d).partition("~")
+        lines.append(f"il referto dice «{words.split(':', 1)[-1]}», l'immagine legge {seen.partition(':')[2]}")
+    return "".join(f"<br><small>{e(x)}</small>" for x in lines)
+
+
 def case_page(case: CaseFolder, message: str = "", bad: bool = False, base_note: str = "") -> str:
     rows = case.rows()
     used = sum(r.decision == USE for r in rows)
@@ -229,7 +239,8 @@ def case_page(case: CaseFolder, message: str = "", bad: bool = False, base_note:
         answered = case.review().get("cards", {})
         card_part = "".join(_card_question(case, q, answered.get(q["id"])) for q in cards)
         doubts = "".join(f'<tr><td>{e(d.get("report", ""))}</td><td>{e(d.get("mention", ""))}</td>'
-                         f'<td>{e(d.get("reason", ""))}</td><td><small>{e(d.get("clause", ""))}</small></td></tr>'
+                         f'<td>{e(d.get("reason", ""))}{_detail(d)}</td>'
+                         f'<td><small>{e(d.get("clause", ""))}</small></td></tr>'
                          for d in case.doubts())
         read = (f"<h2>Dubbi delle schede ({len(cards)})</h2>{card_part or '<p>Nessuno.</p>'}"
                 f"<h2>Domande della lettura ({len(case.questions())})</h2>{questions or '<p>Nessuna.</p>'}"

@@ -98,7 +98,13 @@ def test_the_exam_paired_with_its_report_isolates_the_lesion(linker):
     [finding] = reading["findings"]
     assert finding["image_provider"] == "given_mask" and finding["image_status"] == "agree"
     assert abs(finding["longest_axial_mm"] - 12.0) < 1.5 and finding["size_check"] == "consistent"
-    assert atlas.calls == 1 and not finding["needs_review"]
+    assert atlas.calls == 1
+    # the report says "spiculati", the lesion is a smooth disc. The contour is not calibrated: the word the image
+    # does not confirm is a doubt kept with the finding, and the doctor is not asked (29 November 2026)
+    assert not finding["needs_review"] and finding["character_differences"] == []
+    (doubt,) = finding["character_doubts"]
+    assert doubt.startswith("margin:spiculated~image_unconfirmed:")
+    assert not reading["to_a_person"]
 
 
 def test_a_report_is_never_read_on_an_exam_it_may_not_describe():

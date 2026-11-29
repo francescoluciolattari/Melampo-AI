@@ -129,3 +129,13 @@ def test_a_question_of_the_reading_shows_what_the_system_read_only_after_the_ans
     after = mask.case_page(case)
     assert "SEGRETO-DEL-SISTEMA" in after and "dott. Verdi" in after
     assert case.review()["answers"]["q1"]["record"]["decided_by"] == "dott. Verdi"
+
+
+def test_the_mask_shows_what_the_image_contradicts():
+    spec = importlib.util.spec_from_file_location("review_mask_detail", ROOT / "scripts/review_mask.py")
+    mask = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mask)
+    doubt = {"report": "note", "mention": "nodulo", "reason": "character_differs_from_report",
+             "detail": ["density:high~image:hypo(-40HU)"]}
+    assert "il referto dice «high», l&#x27;immagine legge hypo(-40HU)" in mask._detail(doubt)
+    assert mask._detail({"reason": "x"}) == ""

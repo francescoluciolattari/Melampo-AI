@@ -244,6 +244,9 @@ def _image_dict(image: Any) -> dict:
 
     out = {"status": image.status, "provider": image.provider, "version": image.version,
            "size_check": image.size_check, "notes": list(image.notes), "review": list(image.review)}
+    if image.character_doubts:
+        # the report's words the image does not confirm: doubts kept in the case, for no one (29 November 2026)
+        out["doubts"] = list(image.character_doubts)
     if image.in_organ_share is not None:
         out["in_organ_share"] = image.in_organ_share
     if image.status in (AGREE, UNCHECKED, AMBIGUOUS):

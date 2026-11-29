@@ -120,11 +120,35 @@ def test_report_words_on_margins_and_position(sentence, want):
     assert sorted(got) == sorted(want)
 
 
-def test_the_contour_is_recorded_but_not_compared_until_it_is_calibrated(monkeypatch):
+def test_a_contour_word_the_image_does_not_read_is_a_doubt(monkeypatch):
     from melampo.imaging import margins as mg
 
     smooth = margin_profile(ball((36, 36, 36), 9), AFF)
-    assert not compare_margins_with_report(["margin:spiculated"], smooth)          # not calibrated: no review reason
+    assert smooth.contour == "smooth"
+    # 29 November 2026: no spiculation the report names is lost -- not calibrated, it is kept as a doubt
+    (asked,) = compare_margins_with_report(["margin:spiculated"], smooth)
+    assert asked.startswith("margin:spiculated~image_unconfirmed:smooth,spicules_0") and mg.is_a_doubt(asked)
+    assert not mg.contour_calibrated()
+    assert compare_margins_with_report(["margin:lobulated"], smooth)
+    assert not compare_margins_with_report(["margin:smooth"], smooth)              # read as such: nothing asked
+    assert not compare_margins_with_report(["margin:not_spiculated"], smooth)
+    spiked = margin_profile(_spiked(), AFF)
+    if spiked.contour == "spiculated":
+        assert not compare_margins_with_report(["margin:spiculated"], spiked)
+        assert not compare_margins_with_report(["margin:irregular"], spiked)        # irregular covers spiculated
+        assert compare_margins_with_report(["margin:not_spiculated"], spiked)
+    # too small to judge: the image cannot recognise it, so it is asked too
+    tiny = margin_profile(ball((36, 36, 36), 2), AFF)
+    assert compare_margins_with_report(["margin:spiculated"], tiny)[0].split("~")[1].startswith(
+        "image_unconfirmed:contour_not_judged")
+    # once a measure qualifies the contour in the registry, the image may contradict the report
+    from melampo.imaging import attribute_measures as am
+
+    monkeypatch.setattr(am, "counted", lambda *a: frozenset({"contour"}))
+    assert mg.contour_calibrated()
+    (clash,) = compare_margins_with_report(["margin:spiculated"], smooth)
+    assert not mg.is_a_doubt(clash)
+    monkeypatch.undo()
     monkeypatch.setattr(mg, "CONTOUR_COMPARED", True)
     assert compare_margins_with_report(["margin:spiculated"], smooth)
     assert not compare_margins_with_report(["margin:spiculated"], margin_profile(_spiked(), AFF))

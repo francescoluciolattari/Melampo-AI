@@ -604,7 +604,9 @@ class ReportReaders:
                                     "clause": a["clause"], "placed": a.get("placed", ""),
                                     "question": a.get("question", "")} for a in aside]
             out["to_a_person"] += [{"report": source_id, "mention": r["mention"],
-                                    "reason": ",".join(r["review_reasons"]),
+                                    "reason": ",".join(r["review_reasons"]), "clause": r.get("clause", ""),
+                                    # what the image contradicts (29 November 2026): the mask shows it
+                                    "detail": list(r.get("character_differences") or ()),
                                     "question": next((q["id"] for q in asked if q["mention"] == r["mention"]
                                                       and q["structure"] == r["structure"]
                                                       and q["sentence"] == r["clause"]), "")}
