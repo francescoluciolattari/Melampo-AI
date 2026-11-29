@@ -93,17 +93,25 @@ def _nodule(n, ours, readers, ratings, patient=None):
 
 
 def test_the_agreement_comes_out_as_a_measure_of_the_registry():
-    rows = [_nodule(i, image(), [image()] * 4, [rating()] * 4) for i in range(36)]
-    rows += [_nodule(36 + i, image(composition="ground_glass", host="lung_lower_lobe_left"), [image()] * 4,
-                     [rating()] * 4) for i in range(2)]
+    # two categories the readers give (solid, ground glass), each read as a reader in 18 of 19 nodules
+    rows = [_nodule(i, image(), [image()] * 4, [rating()] * 4) for i in range(18)]
+    rows += [_nodule(18, image(composition="part_solid", host="lung_lower_lobe_left"), [image()] * 4,
+                     [rating()] * 4)]
+    rows += [_nodule(19 + i, image(composition="ground_glass"), [image()] * 4, [rating(texture=1)] * 4)
+             for i in range(18)]
+    rows += [_nodule(37, image(composition="solid"), [image()] * 4, [rating(texture=1)] * 4)]
     rows.append({"id": "broken", "error": "MemoryError"})
     out = lcb.attribute_agreement(rows, held_out=True, data="synthetic", date="2026-11-29")
     composition = out["composition"]
     assert composition["reference"] == "ratings:texture" and composition["experts"] == 4
     assert (composition["lesions"], composition["like_a_reader"], composition["unlike"]) == (38, 36, 2)
+    assert composition["measure"]["by_category"] == {"ground_glass": {"lesions": 19, "like_a_reader": 18},
+                                                      "solid": {"lesions": 19, "like_a_reader": 18}}
     assert composition["qualifies"] and composition["share"] == pytest.approx(36 / 38, abs=1e-4)
-    assert composition["unlike_examples"] == ["n36", "n37"]
-    assert out["host"]["reference"] == "readers_contours" and out["host"]["qualifies"]
+    assert composition["unlike_examples"] == ["n18", "n37"]
+    # one category only (every host the same): the commonest answer cannot qualify, whatever the share
+    assert out["host"]["reference"] == "readers_contours" and out["host"]["share"] > 0.9
+    assert not out["host"]["qualifies"]
     # the contour's ratings carry a known issue: never qualifying, whatever the share
     assert out["contour"]["like_a_reader"] == 0 and not out["contour"]["qualifies"]
     assert out["contour"]["measure"]["reference_issue"]
@@ -114,6 +122,33 @@ def test_the_agreement_comes_out_as_a_measure_of_the_registry():
     # the measure is what is copied into the registry, and the registry's rule reads it the same way
     assert am.qualifies(composition["measure"], am.load()["rule"])
     assert set(out) == set(am.load()["attributes"])
+
+
+def test_the_spicules_against_the_readers_outside_the_pilot_release():
+    spiculated = image()
+    spiculated["spicules"] = {"category": "spiculated", "spicules": 4, "lobulation": 0.01}
+    smooth = image()
+    smooth["spicules"] = {"category": "smooth", "spicules": 0, "lobulation": 0.01}
+    rows = [_nodule(i, spiculated, [image()] * 4, [rating(spiculation=5)] * 4) for i in range(10)]
+    rows += [_nodule(10 + i, smooth, [image()] * 4, [rating(spiculation=1)] * 4) for i in range(10)]
+    for r in rows:
+        r["pilot"] = False
+    out = lcb.attribute_agreement(rows, held_out=True)["spicules"]
+    assert out["reference"] == "ratings:spiculation+lobulation" and "reference_issue" not in out["measure"]
+    assert out["measure"]["by_category"] == {"smooth": {"lesions": 10, "like_a_reader": 10},
+                                             "spiculated": {"lesions": 10, "like_a_reader": 10}}
+    assert out["qualifies"]
+    # one nodule from the pilot release, or a selection that does not say: the issue holds
+    rows[0]["pilot"] = True
+    assert not lcb.attribute_agreement(rows, held_out=True)["spicules"]["qualifies"]
+    del rows[0]["pilot"]
+    assert "reference_issue" in lcb.attribute_agreement(rows, held_out=True)["spicules"]["measure"]
+    # the reading that always says smooth: right on the smooth ones, wrong on every spiculated one
+    for r in rows:
+        r["pilot"] = False
+        r["prompt"]["image"] = smooth
+    constant = lcb.attribute_agreement(rows, held_out=True)["spicules"]
+    assert constant["measure"]["by_category"]["spiculated"]["like_a_reader"] == 0 and not constant["qualifies"]
 
 
 def test_retrieval_by_diagnosis_counts_ties_against_the_target():

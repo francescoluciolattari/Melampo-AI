@@ -170,9 +170,12 @@ def margin_profile(region: np.ndarray, affine, density: DensityProfile | None = 
     return out
 
 
-def compare_margins_with_report(character: list[str] | tuple[str, ...], margins: MarginProfile | None) -> list[str]:
+def compare_margins_with_report(character: list[str] | tuple[str, ...], margins: MarginProfile | None,
+                                spicules: Any = None) -> list[str]:
     """The report's words on the margins (``margin:<kind>``) the image clearly contradicts, and every contour word
-    the image does not read as such (a doubt, ``CONTOUR_UNCONFIRMED``: ``is_a_doubt`` tells them apart)."""
+    the image does not read as such (a doubt, ``CONTOUR_UNCONFIRMED``: ``is_a_doubt`` tells them apart).
+    ``spicules``: the reading of the image (``imaging.spicules``), which says the contour when it could read it; the
+    contour of the mask otherwise."""
     if margins is None:
         return []
     out = []
@@ -184,11 +187,15 @@ def compare_margins_with_report(character: list[str] | tuple[str, ...], margins:
         neg = kind.startswith("not_")
         kind = kind.removeprefix("not_")
         if kind in _READS_AS and not contour_calibrated():
-            seen = margins.contour or ""
+            read = spicules is not None and getattr(spicules, "status", "") == "read"
+            seen = (spicules.category if read else margins.contour) or ""
             recognised = bool(seen) and ((seen not in _READS_AS[kind]) if neg else (seen in _READS_AS[kind]))
             if not recognised:
-                out.append(f"{value}~{CONTOUR_UNCONFIRMED}:{seen or 'contour_not_judged'},"
-                           f"spicules_{margins.spicules},spicule_share_{margins.spicule_share or 0.0:.3f},"
+                image = (f"from_the_image_spicules_{spicules.spicules},lobulation_{spicules.lobulation:.3f},"
+                         if read else "")
+                out.append(f"{value}~{CONTOUR_UNCONFIRMED}:{seen or 'contour_not_judged'},{image}"
+                           f"mask_contour_{margins.contour or 'not_judged'},spicules_{margins.spicules},"
+                           f"spicule_share_{margins.spicule_share or 0.0:.3f},"
                            f"concavity_share_{margins.concavity_share or 0.0:.3f}")
             continue
         clash = False

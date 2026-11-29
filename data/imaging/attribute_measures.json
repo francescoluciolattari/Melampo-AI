@@ -5,13 +5,15 @@
     "experts_at_least": 2,
     "held_out": true,
     "like_a_reader_at_least": 0.9,
-    "reference_issue": "a measure on a reference with a known issue that is not corrected (its field reference_issue) never qualifies",
+    "reference_issue": "a measure on a reference with a known issue that is not corrected (its field reference_issue) never qualifies; the issue of the LIDC-IDRI spiculation and lobulation ratings concerns only the 399 cases of the pilot release, so a measure on patients outside it carries no issue",
     "like_a_reader": "our reading's disagreement with the experts is not beyond the disagreement of the worst expert with the others: for a measure, our error on the mean of the experts against each expert's error on the mean of the others; for a category, our value against the value most experts give, against each expert's against the others ('as a fifth reader', LIDC-IDRI probe of 28-29 October 2026)",
     "sources": [
       "the criterion fixed on 29 October 2026 for the diameter on the LIDC-IDRI 'verifica' group: at least 90% of the lesions read as a radiologist (project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, 'Criteri sul gruppo verifica')",
       "one expert contour cannot tell an error from the experts' own variability: on 29 October 2026 VoxTell's error looked large against the one contour of MSD and was within the variability of the four readers of LIDC-IDRI (same note, 'Cosa cambia nella lettura dei risultati MSD')",
       "a rule is checked on lesions it was not chosen on: the groups 'misura' and 'verifica' of data/lidc/selection_2026-10-28.json, without patients in common"
-    ]
+    ],
+    "per_category": "for an attribute read as a category (measure field 'categorical'), the share is reached within each category the readers give most (field 'by_category'), with at least two categories: a reading that always answers the commonest category (smooth: 65.9% of the nodules of the first NLST screen, spiculated 10.0%) cannot qualify (fixed 29 November 2026, evening)",
+    "categories_at_least": 2
   },
   "attributes": {
     "composition": {
@@ -27,35 +29,89 @@
     "contour": {
       "read_by": "imaging.margins: spiculated / lobulated / smooth / irregular",
       "measures": [
-        {"date": "2026-10-19", "data": "Medical Segmentation Decathlon, lung (Task06), 30 cases", "reference": "the expert contour of each case (one per case)", "experts": 1, "lesions": 30, "agree": 5, "held_out": true, "note": "the contour read on VoxTell's region against the same reading on the reference contour; the hand contour is rough at the voxel and reads spiculated almost always: the measure reads the roughness of the mask, not the spicules (imaging.margins.CONTOUR_COMPARED = False)", "source": "project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, ninth probe"}
+        {
+          "date": "2026-10-19",
+          "data": "Medical Segmentation Decathlon, lung (Task06), 30 cases",
+          "reference": "the expert contour of each case (one per case)",
+          "experts": 1,
+          "lesions": 30,
+          "agree": 5,
+          "held_out": true,
+          "note": "the contour read on VoxTell's region against the same reading on the reference contour; the hand contour is rough at the voxel and reads spiculated almost always: the measure reads the roughness of the mask, not the spicules (imaging.margins.CONTOUR_COMPARED = False)",
+          "source": "project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, ninth probe"
+        }
       ],
       "to_qualify": "the spiculation and lobulation ratings of the four LIDC-IDRI readers would serve, but they carry a known issue that TCIA has not corrected (data/imaging/lidc_ratings.json); the contour read on the readers' contours reads the roughness of a hand contour (19 October). No reference qualifies it yet"
+    },
+    "spicules": {
+      "read_by": "imaging.spicules: the contour read on the image (strands beyond the smooth body that taper, apart from vessels, septa and pleural tags; lobulation from the harmonics of the body), the same on a hand contour and on a network's region",
+      "measures": [],
+      "to_qualify": "the spiculation and lobulation ratings of the four LIDC-IDRI readers on patients outside the pilot release (no known issue there), its thresholds chosen on the 'misura' group and verified on the 'verifica' group of data/lidc/selection_contour_*.json"
     },
     "sharpness": {
       "read_by": "imaging.margins: sharp / blurred, from the width of the transition at the edge",
       "measures": [
-        {"date": "2026-10-19", "data": "Medical Segmentation Decathlon, lung (Task06), 30 cases", "reference": "the expert contour of each case (one per case)", "experts": 1, "lesions": 30, "agree": 29, "held_out": true, "note": "the same function on two masks of the same image: a consistency, not an expert's judgement of the margin", "source": "project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, ninth probe"}
+        {
+          "date": "2026-10-19",
+          "data": "Medical Segmentation Decathlon, lung (Task06), 30 cases",
+          "reference": "the expert contour of each case (one per case)",
+          "experts": 1,
+          "lesions": 30,
+          "agree": 29,
+          "held_out": true,
+          "note": "the same function on two masks of the same image: a consistency, not an expert's judgement of the margin",
+          "source": "project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, ninth probe"
+        }
       ],
       "to_qualify": "the margin rating of the four LIDC-IDRI readers (1 poorly defined ... 5 sharp), on the 'verifica' group"
     },
     "zone": {
       "read_by": "imaging.involvement: peripheral / intermediate / central, the thirds of the depth in the host (geometric)",
       "measures": [
-        {"date": "2026-10-19", "data": "Medical Segmentation Decathlon, lung (Task06), 30 cases", "reference": "the expert contour of each case (one per case)", "experts": 1, "lesions": 30, "agree": 24, "held_out": true, "note": "every difference between adjacent zones, at the border of the thirds", "source": "project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, ninth probe"}
+        {
+          "date": "2026-10-19",
+          "data": "Medical Segmentation Decathlon, lung (Task06), 30 cases",
+          "reference": "the expert contour of each case (one per case)",
+          "experts": 1,
+          "lesions": 30,
+          "agree": 24,
+          "held_out": true,
+          "note": "every difference between adjacent zones, at the border of the thirds",
+          "source": "project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, ninth probe"
+        }
       ],
       "to_qualify": "the zone read on each of the four LIDC-IDRI readers' contours against the zone read on our region, on the 'verifica' group"
     },
     "host": {
       "read_by": "imaging.involvement: the structure of the whole-body segmentation that holds most of the lesion",
       "measures": [
-        {"date": "2026-10-19", "data": "Medical Segmentation Decathlon, lung (Task06), 30 cases", "reference": "the expert contour of each case (one per case)", "experts": 1, "lesions": 30, "agree": 29, "held_out": true, "note": "the one difference (case 014) is another lesion segmented by VoxTell; both read on the same TotalSegmentator map, which is not itself checked", "source": "project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, ninth probe"}
+        {
+          "date": "2026-10-19",
+          "data": "Medical Segmentation Decathlon, lung (Task06), 30 cases",
+          "reference": "the expert contour of each case (one per case)",
+          "experts": 1,
+          "lesions": 30,
+          "agree": 29,
+          "held_out": true,
+          "note": "the one difference (case 014) is another lesion segmented by VoxTell; both read on the same TotalSegmentator map, which is not itself checked",
+          "source": "project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, ninth probe"
+        }
       ],
       "to_qualify": "the host read on each of the four LIDC-IDRI readers' contours against the host read on our region, on the 'verifica' group"
     },
     "involvement": {
       "read_by": "imaging.involvement: each structure the lesion is inside, crosses or touches",
       "measures": [
-        {"date": "2026-10-19", "data": "Medical Segmentation Decathlon, lung (Task06), 30 cases", "reference": "the expert contour of each case (one per case)", "experts": 1, "lesions": 30, "note": "the shares in the lobes within 0.01-0.05 of those of the reference, also for crossed lobes and structures in contact; not counted as agree / disagree", "held_out": true, "source": "project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, ninth probe"}
+        {
+          "date": "2026-10-19",
+          "data": "Medical Segmentation Decathlon, lung (Task06), 30 cases",
+          "reference": "the expert contour of each case (one per case)",
+          "experts": 1,
+          "lesions": 30,
+          "note": "the shares in the lobes within 0.01-0.05 of those of the reference, also for crossed lobes and structures in contact; not counted as agree / disagree",
+          "held_out": true,
+          "source": "project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, ninth probe"
+        }
       ],
       "to_qualify": "the structures and relations read on each of the four LIDC-IDRI readers' contours against those read on our region, on the 'verifica' group"
     },
@@ -92,7 +148,16 @@
     "volume": {
       "read_by": "imaging.measures: the volume of the region",
       "measures": [
-        {"date": "2026-10-29", "data": "LIDC-IDRI, group 'misura' (40 nodules, 33 found by VoxTell)", "reference": "the contours of four readers", "experts": 4, "lesions": 33, "held_out": false, "note": "the longest axial diameter, not the volume: 25/33 as a radiologist, median error 1.27 mm on the mean of the four, Dice on the consensus 0.85 (between readers 0.75); the group the level rule was chosen on", "source": "project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, 'LIDC-IDRI, gruppo misura'"}
+        {
+          "date": "2026-10-29",
+          "data": "LIDC-IDRI, group 'misura' (40 nodules, 33 found by VoxTell)",
+          "reference": "the contours of four readers",
+          "experts": 4,
+          "lesions": 33,
+          "held_out": false,
+          "note": "the longest axial diameter, not the volume: 25/33 as a radiologist, median error 1.27 mm on the mean of the four, Dice on the consensus 0.85 (between readers 0.75); the group the level rule was chosen on",
+          "source": "project note primo_probe_kaggle_e_seconda_lettura_2026-10-16, 'LIDC-IDRI, gruppo misura'"
+        }
       ],
       "to_qualify": "the volume read on our region against the volumes of the four LIDC-IDRI readers' contours, on the 'verifica' group"
     }

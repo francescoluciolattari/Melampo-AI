@@ -53,6 +53,7 @@ from .density import DensityProfile, compare_with_report, density_profile
 from .threshold_check import APPLIED, ground_glass_extent, second_reading
 from .involvement import compare_position_with_report, involvement
 from .margins import MarginProfile, compare_margins_with_report, is_a_doubt, margin_profile
+from .spicules import SpiculeProfile, spicule_profile
 from .size_tolerance import FIXED, tolerance_mm
 
 AGREE, DISAGREE, NOT_FOUND, AMBIGUOUS, UNCHECKED, NO_IMAGE = (
@@ -132,6 +133,8 @@ class ImageSide:
     # the report's words the image does not confirm (a contour not calibrated, 29 November 2026): doubts that stay
     # with the finding, in the diagnostic path, and go to no one
     character_doubts: tuple[str, ...] = ()
+    # spicules and lobulation read on the image (``imaging.spicules``, 29 November 2026): recorded
+    spicules: SpiculeProfile | None = None
 
     @property
     def needs_review(self) -> bool:
@@ -172,6 +175,7 @@ class Finding:
             "character_differences": list(self.image.character_differences),
             "character_doubts": list(self.image.character_doubts),
             "measured_on": self.image.measured_on,
+            "spicules": json.dumps(self.image.spicules.as_dict(), default=float) if self.image.spicules else "",
         }
         if self.image.with_ground_glass_axial_mm is not None:
             row["with_ground_glass_axial_mm"] = self.image.with_ground_glass_axial_mm
@@ -318,8 +322,9 @@ def image_evidence(seg: Segmentation | None, affine, image: np.ndarray | None = 
         density = density_profile(image, dens_region, affine, modality, organ_mask, contrast=contrast)
         differences = compare_with_report(character, density)
     margins = margin_profile(region, affine, density) if image is not None else None
+    spicules = spicule_profile(image, region, affine, organ_mask) if image is not None else None
     involved, position = involvement(region, structures, affine) if structures else ([], None)
-    differences = list(differences or ()) + compare_margins_with_report(character, margins) \
+    differences = list(differences or ()) + compare_margins_with_report(character, margins, spicules) \
         + compare_position_with_report(character, position)
     # a word the image does not confirm is a doubt: it stays with the finding and goes to no one (29 November 2026)
     doubts = tuple(d for d in differences if is_a_doubt(d))
@@ -336,7 +341,7 @@ def image_evidence(seg: Segmentation | None, affine, image: np.ndarray | None = 
                      tuple(differences or ()),
                      ext_measures.longest_axial_diameter_mm if ext_measures is not None else None, measured_on,
                      tuple(i.as_dict() for i in involved), position.as_dict() if position is not None else {},
-                     margins, doubts)
+                     margins, doubts, spicules)
 
 
 def build_finding(patient: str, study: str, study_date: str, modality: str, text: TextSide,

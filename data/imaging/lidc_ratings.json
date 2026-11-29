@@ -3,32 +3,110 @@
   "sources": [
     "pylidc, Annotation class: the scales and their labels (https://pylidc.github.io/annotation.html)",
     "TCIA, LIDC-IDRI collection page, 'Annotation and Markup Issues/Comments' (https://wiki.cancerimagingarchive.net/x/rgAe)",
-    "the texture mapping of the selection of 28 October 2026 (data/lidc/selection_2026-10-28.json: median texture 5 solid, 3-4 part solid, 1-2 ground glass)"
+    "the texture mapping of the selection of 28 October 2026 (data/lidc/selection_2026-10-28.json: median texture 5 solid, 3-4 part solid, 1-2 ground glass)",
+    "TCIA, LIDC-IDRI: the pilot release of 399 cases, mapped to the patient IDs by NBIAtoTCIA-patientIDs-official.xls; the rating issue concerns about 100 of those 399"
   ],
   "attributes": {
     "composition": {
       "rating": "texture",
-      "scale": {"1": "Non-Solid/GGO", "2": "Non-Solid/Mixed", "3": "Part Solid/Mixed", "4": "Solid/Mixed", "5": "Solid"},
-      "ours": {"1": "ground_glass", "2": "ground_glass", "3": "part_solid", "4": "part_solid", "5": "solid"}
+      "scale": {
+        "1": "Non-Solid/GGO",
+        "2": "Non-Solid/Mixed",
+        "3": "Part Solid/Mixed",
+        "4": "Solid/Mixed",
+        "5": "Solid"
+      },
+      "ours": {
+        "1": "ground_glass",
+        "2": "ground_glass",
+        "3": "part_solid",
+        "4": "part_solid",
+        "5": "solid"
+      }
     },
     "sharpness": {
       "rating": "margin",
-      "scale": {"1": "Poorly Defined", "2": "Near Poorly Defined", "3": "Medium Margin", "4": "Near Sharp", "5": "Sharp"},
-      "ours": {"1": "blurred", "2": "blurred", "3": "", "4": "sharp", "5": "sharp"}
+      "scale": {
+        "1": "Poorly Defined",
+        "2": "Near Poorly Defined",
+        "3": "Medium Margin",
+        "4": "Near Sharp",
+        "5": "Sharp"
+      },
+      "ours": {
+        "1": "blurred",
+        "2": "blurred",
+        "3": "",
+        "4": "sharp",
+        "5": "sharp"
+      }
     },
     "contour": {
-      "rating": ["spiculation", "lobulation"],
-      "scale": {"spiculation": {"1": "No Spiculation", "2": "Nearly No Spiculation", "3": "Medium Spiculation", "4": "Near Marked Spiculation", "5": "Marked Spiculation"},
-                "lobulation": {"1": "No Lobulation", "2": "Nearly No Lobulation", "3": "Medium Lobulation", "4": "Near Marked Lobulation", "5": "Marked Lobulation"}},
+      "rating": [
+        "spiculation",
+        "lobulation"
+      ],
+      "scale": {
+        "spiculation": {
+          "1": "No Spiculation",
+          "2": "Nearly No Spiculation",
+          "3": "Medium Spiculation",
+          "4": "Near Marked Spiculation",
+          "5": "Marked Spiculation"
+        },
+        "lobulation": {
+          "1": "No Lobulation",
+          "2": "Nearly No Lobulation",
+          "3": "Medium Lobulation",
+          "4": "Near Marked Lobulation",
+          "5": "Marked Lobulation"
+        }
+      },
       "ours": "spiculated when spiculation is 4-5; else lobulated when lobulation is 4-5; smooth when both are 1-2; otherwise no judgement. Our 'irregular' has no reader category.",
-      "reference_issue": "TCIA: for a subset of about 100 of the initial 399 cases, inconsistent rating systems were used among the 5 sites for spiculation and lobulation, and the issue is not corrected; the subset is not identified, so a measure on these ratings is reported and never qualifies the contour"
+      "reference_issue": "TCIA: for a subset of about 100 of the initial 399 cases, inconsistent rating systems were used among the 5 sites for spiculation and lobulation, and the issue is not corrected; the subset is not identified, so a measure on these ratings is reported and never qualifies the contour",
+      "issue_only_in": "pilot"
     },
     "flag:contains_calcium": {
       "rating": "calcification",
-      "scale": {"1": "Popcorn", "2": "Laminated", "3": "Solid", "4": "Non-central", "5": "Central", "6": "Absent"},
-      "ours": {"1": true, "2": true, "3": true, "4": true, "5": true, "6": false}
+      "scale": {
+        "1": "Popcorn",
+        "2": "Laminated",
+        "3": "Solid",
+        "4": "Non-central",
+        "5": "Central",
+        "6": "Absent"
+      },
+      "ours": {
+        "1": true,
+        "2": true,
+        "3": true,
+        "4": true,
+        "5": true,
+        "6": false
+      }
+    },
+    "spicules": {
+      "rating": [
+        "spiculation",
+        "lobulation"
+      ],
+      "as": "contour",
+      "reference_issue": "TCIA: for a subset of about 100 of the initial 399 cases, inconsistent rating systems were used among the 5 sites for spiculation and lobulation, and the issue is not corrected; the subset is not identified, so a measure on these ratings is reported and never qualifies the contour",
+      "issue_only_in": "pilot"
     }
   },
-  "from_the_readers_contours": ["host", "zone", "involvement", "density_bands", "shape", "volume"],
-  "not_in_lidc": ["relative", "flag:high_density_focus", "flag:contains_fat", "flag:cavitated"]
+  "from_the_readers_contours": [
+    "host",
+    "zone",
+    "involvement",
+    "density_bands",
+    "shape",
+    "volume"
+  ],
+  "not_in_lidc": [
+    "relative",
+    "flag:high_density_focus",
+    "flag:contains_fat",
+    "flag:cavitated"
+  ]
 }

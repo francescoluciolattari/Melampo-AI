@@ -251,6 +251,14 @@ def test_an_attribute_counts_only_with_a_qualifying_measure(tmp_path):
     assert not am.qualifies({**four, "held_out": False}, rule)             # the group the rule was chosen on
     assert not am.qualifies({**four, "experts": 1}, rule)                  # one contour: no readers' variability
     assert not am.qualifies({**four, "reference_issue": "inconsistent scales"}, rule)
+    # a category: the share within each category the readers give (29 November 2026), at least two of them
+    category = {**four, "categorical": True}
+    assert not am.qualifies(category, rule)
+    assert not am.qualifies({**category, "by_category": {"smooth": {"lesions": 38, "like_a_reader": 35}}}, rule)
+    assert am.qualifies({**category, "by_category": {"smooth": {"lesions": 28, "like_a_reader": 27},
+                                                     "spiculated": {"lesions": 10, "like_a_reader": 9}}}, rule)
+    assert not am.qualifies({**category, "by_category": {"smooth": {"lesions": 28, "like_a_reader": 28},
+                                                         "spiculated": {"lesions": 10, "like_a_reader": 7}}}, rule)
     assert not am.qualifies({"experts": 1, "lesions": 30, "agree": 29, "held_out": True}, rule)
     # today: the measures made (MSD against one contour, the diameter on the LIDC 'misura' group) qualify nothing
     assert am.counted() == frozenset()
@@ -258,7 +266,7 @@ def test_an_attribute_counts_only_with_a_qualifying_measure(tmp_path):
     assert status["contour"]["measures"] == 1 and not status["contour"]["counts"]
     assert all(s["to_qualify"] for s in status.values())
     # every attribute the comparison reads is in the registry (one that is not would never count, silently)
-    names = {attr for _, attr in ca._CATEGORIES} | {"involvement", "density_bands", "shape", "volume"}
+    names = {attr for _, attr in ca._CATEGORIES} | {"involvement", "density_bands", "shape", "volume", "spicules"}
     density = (ROOT / "src/melampo/imaging/density.py").read_text()
     names |= {f"flag:{x}" for x in re.findall(r'flags\.append\("(\w+)"\)', density)}
     assert names == set(status)

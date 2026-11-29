@@ -127,7 +127,8 @@ def test_a_contour_word_the_image_does_not_read_is_a_doubt(monkeypatch):
     assert smooth.contour == "smooth"
     # 29 November 2026: no spiculation the report names is lost -- not calibrated, it is kept as a doubt
     (asked,) = compare_margins_with_report(["margin:spiculated"], smooth)
-    assert asked.startswith("margin:spiculated~image_unconfirmed:smooth,spicules_0") and mg.is_a_doubt(asked)
+    assert asked.startswith("margin:spiculated~image_unconfirmed:smooth,mask_contour_smooth,spicules_0") \
+        and mg.is_a_doubt(asked)
     assert not mg.contour_calibrated()
     assert compare_margins_with_report(["margin:lobulated"], smooth)
     assert not compare_margins_with_report(["margin:smooth"], smooth)              # read as such: nothing asked

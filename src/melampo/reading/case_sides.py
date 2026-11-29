@@ -263,6 +263,9 @@ def _image_dict(image: Any) -> dict:
             out["density"] = _plain(image.density.as_dict())
         if image.margins is not None:
             out["margins"] = _plain(image.margins.as_dict())
+        if image.spicules is not None and image.spicules.status == "read":
+            # spicules and lobulation read on the image (29 November 2026)
+            out["spicules"] = _plain(image.spicules.as_dict())
         if image.position:
             out["position"] = _plain(dict(image.position))
     return out

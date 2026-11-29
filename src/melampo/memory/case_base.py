@@ -237,6 +237,10 @@ def image_abstract(image: dict[str, Any]) -> dict[str, Any]:
     g = image.get("margins") or {}
     if g.get("contour") or g.get("sharpness"):
         out["margins"] = {k: g[k] for k in ("contour", "sharpness") if g.get(k)}
+    s = image.get("spicules") or {}
+    if s.get("category"):
+        out["spicules"] = {"category": s["category"], "spicules": int(s.get("spicules") or 0),
+                           "lobulation": float(s.get("lobulation") or 0.0)}
     involved = [{"structure": str(i.get("structure")), "relation": str(i.get("relation"))}
                 for i in image.get("involvement") or () if i.get("structure") and i.get("relation")]
     if involved:

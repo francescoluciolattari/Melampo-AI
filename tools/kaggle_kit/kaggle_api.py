@@ -24,6 +24,10 @@ tenuti da parte. Risultati in ./output_lidc, ./output_lidc_verifica, ./output_re
   python kaggle_api.py push lidc                poi status lidc, output lidc            (GPU)
   python kaggle_api.py push replay lidc         poi status replay lidc, output replay lidc   (solo CPU)
   python kaggle_api.py push lidc verifica       poi status lidc verifica, output lidc verifica
+Con "contorno" (29 novembre 2026) i noduli per il contorno, fuori dai 399 casi della distribuzione pilota: serve la
+tabella TCIA NBIAtoTCIA-patientIDs-official.xls caricata come dataset Kaggle "lidc-nbia-to-tcia" (privato).
+  python kaggle_api.py push lidc contorno       poi status lidc contorno, output lidc contorno
+  python kaggle_api.py push lidc contorno verifica
 """
 import base64, json, os, sys, urllib.parse, urllib.request
 
@@ -34,11 +38,13 @@ REPLAY = "replay" in sys.argv[2:]
 HOLDOUT = "holdout" in sys.argv[2:]
 LIDC = "lidc" in sys.argv[2:]
 VERIFICA = LIDC and "verifica" in sys.argv[2:]
+CONTORNO = LIDC and "contorno" in sys.argv[2:]
 if LIDC:
-    GPU_SLUG = "melampo-lidc" + ("-verifica" if VERIFICA else "")
+    GPU_SLUG = "melampo-lidc" + ("-contorno" if CONTORNO else "") + ("-verifica" if VERIFICA else "")
     SLUG = "melampo-lidc-replay" + ("-verifica" if VERIFICA else "") if REPLAY else GPU_SLUG
     NOTEBOOK = os.path.join(HERE, "kaggle_lidc.ipynb")
-    OUT = "output" + ("_replay" if REPLAY else "") + "_lidc" + ("_verifica" if VERIFICA else "")
+    OUT = "output" + ("_replay" if REPLAY else "") + "_lidc" + ("_contorno" if CONTORNO else "") + \
+        ("_verifica" if VERIFICA else "")
 else:
     GPU_SLUG = "melampo-imaging-holdout" if HOLDOUT else "melampo-imaging-probe"   # the run whose masks are read back
     SLUG = GPU_SLUG
@@ -97,6 +103,8 @@ def notebook_text():
                 src = src.replace('MODE = "gpu"', 'MODE = "replay"')
             if VERIFICA:
                 src = src.replace('SET = "misura"', 'SET = "verifica"')
+            if CONTORNO:
+                src = src.replace('SELECTION = "2026-10-28"', 'SELECTION = "contour"')
             cell["source"] = src
         if HOLDOUT and "CASES = slice(0, 30)" in cell.get("source", ""):
             cell["source"] = cell["source"].replace("CASES = slice(0, 30)", "CASES = slice(30, 63)")
@@ -113,7 +121,8 @@ def main():
         body = {
             "slug": f"{user}/{SLUG}", "newTitle": SLUG, "text": notebook_text(),
             "language": "python", "kernelType": "notebook", "isPrivate": True, "enableGpu": not REPLAY,
-            "enableInternet": True, "datasetDataSources": [], "competitionDataSources": [],
+            "enableInternet": True, "competitionDataSources": [],
+            "datasetDataSources": [f"{user}/lidc-nbia-to-tcia"] if CONTORNO else [],
             # la rilettura monta l'output dell'ultimo giro con GPU (le maschere salvate) in /kaggle/input
             "kernelDataSources": [f"{user}/{GPU_SLUG}"] if REPLAY else [],
             "modelDataSources": [], "categoryIds": []}

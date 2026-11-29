@@ -30,13 +30,20 @@ def load(path: Path | str = REGISTRY) -> dict[str, Any]:
 
 
 def qualifies(measure: dict[str, Any], rule: dict[str, Any]) -> bool:
-    """Whether one measure meets the rule: a reference without a known issue, enough experts, held out, and enough
-    lesions read as a fifth reader."""
+    """Whether one measure meets the rule: a reference without a known issue, enough experts, held out, enough
+    lesions read as a fifth reader and, for a category, as many within each category the readers give."""
     lesions, like = measure.get("lesions") or 0, measure.get("like_a_reader")
-    return bool(not measure.get("reference_issue")
-                and (measure.get("experts") or 0) >= rule["experts_at_least"]
-                and (measure.get("held_out") is True or not rule["held_out"])
-                and lesions > 0 and like is not None and like / lesions >= rule["like_a_reader_at_least"])
+    share = rule["like_a_reader_at_least"]
+    overall = bool(not measure.get("reference_issue")
+                   and (measure.get("experts") or 0) >= rule["experts_at_least"]
+                   and (measure.get("held_out") is True or not rule["held_out"])
+                   and lesions > 0 and like is not None and like / lesions >= share)
+    if not overall or not measure.get("categorical"):
+        return overall
+    # a category: the share within each category the readers give, so that the commonest answer cannot qualify
+    by = measure.get("by_category") or {}
+    return len(by) >= rule.get("categories_at_least", 2) and all(
+        (c.get("lesions") or 0) > 0 and (c.get("like_a_reader") or 0) / c["lesions"] >= share for c in by.values())
 
 
 def status(path: Path | str = REGISTRY) -> dict[str, dict[str, Any]]:

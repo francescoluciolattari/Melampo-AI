@@ -234,7 +234,13 @@ def attributes_of(ev) -> dict:
         image["margins"] = ev.margins.as_dict()
     if ev.position:
         image["position"] = dict(ev.position)
-    return image_abstract(json.loads(json.dumps(image, default=float)))
+    if ev.spicules is not None and ev.spicules.status == "read":
+        image["spicules"] = ev.spicules.as_dict()
+    out = image_abstract(json.loads(json.dumps(image, default=float)))
+    if ev.spicules is not None:
+        # everything the reading of spicules measured, for the choice of its thresholds on the 'misura' group
+        out["spicule_reading"] = json.loads(json.dumps(ev.spicules.as_dict(), default=float))
+    return out
 
 
 def probe_nodule(item: dict, dicom_root: Path, lesion_seg, organ_seg, save_masks: Path | None = None,
@@ -245,6 +251,7 @@ def probe_nodule(item: dict, dicom_root: Path, lesion_seg, organ_seg, save_masks
 
     case_id = f"{item['patient']}_{item['annotation_ids'][0]}"
     row = {"id": case_id, "patient": item["patient"], "series": item["series"], "stratum": item.get("stratum"),
+           "pilot": item.get("pilot"),
            "slice_thickness": item.get("slice_thickness")}
     for seg_obj in {id(lesion_seg): lesion_seg, id(organ_seg): organ_seg}.values():
         if hasattr(seg_obj, "set_case"):

@@ -69,6 +69,8 @@ def value_of(image: dict[str, Any] | None, attribute: str) -> Any:
         return d.get(attribute) or None
     if attribute in ("contour", "sharpness"):
         return g.get(attribute) or None
+    if attribute == "spicules":
+        return (image.get("spicules") or {}).get("category") or None
     if attribute in ("zone", "host"):
         return p.get(attribute) or None
     if attribute.startswith("flag:"):
@@ -109,7 +111,7 @@ def _contour_from(spiculation: Any, lobulation: Any) -> str | None:
 def rated(rating: dict[str, Any], attribute: str, table: dict[str, Any]) -> Any:
     """One reader's rating of a nodule, read as our value of ``attribute`` (None: no judgement)."""
     entry = table["attributes"][attribute]
-    if attribute == "contour":
+    if attribute == "contour" or entry.get("as") == "contour":
         return _contour_from(rating.get("spiculation"), rating.get("lobulation"))
     raw = rating.get(entry["rating"])
     if raw is None:
@@ -239,20 +241,33 @@ def attribute_agreement(rows: Iterable[dict[str, Any]], *, held_out: bool, promp
         counts: Counter = Counter()
         experts, unlike = 0, []
         reference = ""
+        by: dict[str, Counter] = {}
+        categorical = attribute not in MEASURES and attribute != "involvement"
         for row in rows:
             reference, values = readers_of(row, attribute, table)
             ours = value_of((row.get(prompt) or {}).get("image"), attribute)
             outcome = as_a_reader(ours, values, attribute)
             counts[outcome] += 1
+            given = [v for v in values if v is not None]
+            if categorical and outcome in (LIKE, UNLIKE) and given:
+                # the category most readers give (ties: each of them)
+                for c in _most(given):
+                    by.setdefault(str(c), Counter())[outcome] += 1
             experts = max(experts, sum(v is not None for v in values))
             if outcome == UNLIKE and len(unlike) < _MAX_EXAMPLES:
                 unlike.append(row.get("id"))
         judged = counts[LIKE] + counts[UNLIKE]
         measure = {"date": date, "data": data, "reference": reference, "experts": experts, "lesions": judged,
                    LIKE: counts[LIKE], "held_out": held_out, "source": source}
-        issue = table["attributes"].get(attribute, {}).get("reference_issue")
-        if issue:
+        entry = table["attributes"].get(attribute, {})
+        issue = entry.get("reference_issue")
+        # an issue of one part of the data (the pilot release) does not touch a selection outside it
+        outside = entry.get("issue_only_in") == "pilot" and rows and all(r.get("pilot") is False for r in rows)
+        if issue and not outside:
             measure["reference_issue"] = issue
+        if categorical:
+            measure["categorical"] = True
+            measure["by_category"] = {c: {"lesions": n[LIKE] + n[UNLIKE], LIKE: n[LIKE]} for c, n in sorted(by.items())}
         out[attribute] = {**measure, UNLIKE: counts[UNLIKE], ABSTAINED: counts[ABSTAINED],
                           NOT_JUDGED: counts[NOT_JUDGED],
                           "share": round(counts[LIKE] / judged, 4) if judged else None,
