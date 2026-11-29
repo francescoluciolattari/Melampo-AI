@@ -640,7 +640,7 @@ def agreed_claims(answers: list[dict], every: list[dict] | None = None) -> dict:
     it), and each other kind that every model fills. The uncertainty is the exception (10 November 2026): what
     any model reads as uncertain stays uncertain, from all the valid answers (``every``), also when one reading
     leads. Leaving a doubt open costs a hypothesis kept open; losing it makes a hypothesis a fact."""
-    from ..evaluation.llm_reading import CLAIM_LISTS
+    from ..reading.llm_reading import CLAIM_LISTS
 
     first = answers[0]
     out: dict = {"findings": [o for o in first.get("observed", []) if o.get("of") == "it" or o.get("reaches") == "yes"]}
@@ -808,7 +808,7 @@ class FindingOwner:
     # -- the models ---------------------------------------------------------------------------------------
     def _models(self, mention: str, clause: str, at: int, language: str, linked: str,
                 context: dict) -> tuple[str, dict, str]:
-        from ..evaluation.llm_reading import owner_prompt, read_owner
+        from ..reading.llm_reading import owner_prompt, read_owner
 
         name = {"it": "Italian", "en": "English"}.get(language, "")
         prompt = owner_prompt(clause, at, at + len(mention), linked, exam=context.get("exam", ""),
@@ -828,7 +828,7 @@ class FindingOwner:
 
     def _statements(self, mention: str, clause: str, at: int, language: str, cid: str,
                     context: dict) -> dict[str, dict]:
-        from ..evaluation.llm_reading import read_statement, statement_prompt
+        from ..reading.llm_reading import read_statement, statement_prompt
 
         name = {"it": "Italian", "en": "English"}.get(language, "")
         names = _class_names().get(cid, []) if cid else []
@@ -886,7 +886,7 @@ class FindingOwner:
     # -- claim by claim (2 November 2026) ------------------------------------------------------------------
     def _claim_answers(self, mention: str, clause: str, at: int, language: str, cid: str,
                        context: dict) -> dict[str, dict]:
-        from ..evaluation.llm_reading import claims_prompt, read_claims
+        from ..reading.llm_reading import claims_prompt, read_claims
         from .reading_memory import active_examples, active_manual
 
         name = {"it": "Italian", "en": "English"}.get(language, "")
@@ -931,7 +931,7 @@ class FindingOwner:
         with the organ's general terms (``hpo_candidates.Phenotypes.shortlist``). None without HPO."""
         if self.phenotypes is None or not cid:
             return []
-        from ..evaluation.llm_reading import CONCEPT_LETTERS
+        from ..reading.llm_reading import CONCEPT_LETTERS
         from .hpo_candidates import site_anchors
 
         anchors = [x for x in site_anchors(cid) if x.startswith("UBERON:")]

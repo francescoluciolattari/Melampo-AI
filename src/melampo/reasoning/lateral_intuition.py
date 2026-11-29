@@ -37,8 +37,9 @@ two diagnoses can be discrete, synergistic or antagonistic (AJHG 2024, 111:2382)
 
 The confirmed cases (28 November 2026): the cases most similar to this one, among those confirmed by a source
 independent of Melampo (``memory.case_base``), are found by MAC/FAC on what the interpreters read and measured
-(``reasoning.case_analogy``: the findings, the laboratory values, the drugs, and of a lesion its shape, its density
-from core to border, its margins, the structures it involves): their diagnoses are hypotheses like the others,
+(``reasoning.case_analogy``: the findings, the laboratory values, the drugs, and of a lesion only the attributes
+whose agreement with experts is measured, ``data/imaging/attribute_measures.json``; today none, the others are
+shown and not counted): their diagnoses are hypotheses like the others,
 weighed against the whole case and through the same guard, and what those cases had that this one does not say is
 reported as what to look for. No learned latent space, JEPA or other (verified 28 November 2026: it cannot be
 matched to the words of the literature or to a certain source, and it is weakest on CT and MR volumes).

@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from melampo.evaluation import llm_reading as lr
+from melampo.reading import llm_reading as lr
 from melampo.memory import finding_owner as fo
 from melampo.memory import hpo_candidates as hc
 

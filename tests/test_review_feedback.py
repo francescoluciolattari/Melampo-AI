@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from melampo.evaluation.review_feedback import FeedbackStore, ReviewRecord
+from melampo.data.review_feedback import FeedbackStore, ReviewRecord
 
 
 def record(**over):

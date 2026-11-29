@@ -2,7 +2,7 @@
 
 import json
 
-from melampo.evaluation import llm_reading as lr
+from melampo.reading import llm_reading as lr
 
 S = "Five strains were chosen to represent low, mid, and high brain weights (Fig 1A)."
 AT = S.index("brain")
@@ -73,7 +73,7 @@ def test_balanced_examples_keep_a_longer_and_a_bare_phrase():
 
 
 def test_a_copied_mark_is_taken_out_of_the_phrase():
-    from melampo.evaluation import llm_reading as lr
+    from melampo.reading import llm_reading as lr
 
     s = "There is minimal opacity within the lingula favored as atelectasis."
     a = s.index("lingula")
@@ -83,7 +83,7 @@ def test_a_copied_mark_is_taken_out_of_the_phrase():
 
 
 def test_a_placeholder_left_out_at_the_edge_still_covers_the_marked_words():
-    from melampo.evaluation import llm_reading as lr
+    from melampo.reading import llm_reading as lr
 
     s = "A density overlying the left  costophrenic XXXX is due to soft tissues."
     m = "left  costophrenic XXXX"
@@ -94,7 +94,7 @@ def test_a_placeholder_left_out_at_the_edge_still_covers_the_marked_words():
 
 
 def test_articles_and_prepositions_at_the_edge_and_spaced_hyphens():
-    from melampo.evaluation import llm_reading as lr
+    from melampo.reading import llm_reading as lr
 
     s = "La biopsia evidenziava depositi nelle membrane basali glomerulari."
     m = "nelle membrane basali"

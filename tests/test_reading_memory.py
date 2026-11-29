@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from melampo.evaluation.llm_reading import claims_prompt
+from melampo.reading.llm_reading import claims_prompt
 from melampo.memory import reading_memory as rm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))

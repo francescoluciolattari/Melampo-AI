@@ -87,7 +87,7 @@ def test_the_reader_and_the_model_decide_together(reader):
 
 
 def test_the_owner_answer_is_read_and_its_steps_must_agree():
-    from melampo.evaluation.llm_reading import owner_prompt, read_owner
+    from melampo.reading.llm_reading import owner_prompt, read_owner
 
     p = owner_prompt("Minimal hypertrophy of the middle lobe", 27, 38, "middle lobe of right lung",
                      exam="MRI of the prostate", section="TZ", language="English")

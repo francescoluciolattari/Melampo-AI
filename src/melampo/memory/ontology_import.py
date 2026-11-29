@@ -105,15 +105,9 @@ def wilson_interval(
     Here the first stays wide and the second narrows, which is exactly the
     epistemic width the edge is meant to carry.
     """
-    if total <= 0:
-        return (0.0, 1.0)
-    proportion = positive / total
-    denominator = 1.0 + z * z / total
-    centre = (proportion + z * z / (2 * total)) / denominator
-    margin = (z / denominator) * math.sqrt(
-        proportion * (1.0 - proportion) / total + z * z / (4.0 * total * total)
-    )
-    return (max(0.0, centre - margin), min(1.0, centre + margin))
+    from ..utils.bounds import wilson_interval as interval
+
+    return interval(positive, total, z)
 
 
 def parse_frequency(value: str) -> tuple[float, float] | None:

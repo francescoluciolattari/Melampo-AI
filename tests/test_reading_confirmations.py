@@ -11,7 +11,7 @@ import pytest
 
 from melampo.data.case_review import CaseFolder
 from melampo.data.deidentify import deidentify, shift_of
-from melampo.evaluation.review_feedback import (
+from melampo.data.review_feedback import (
     ConfirmationStore,
     ReadingConfirmation,
     case_key,

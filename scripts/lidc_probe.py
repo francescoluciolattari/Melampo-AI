@@ -15,7 +15,11 @@ without forced consensus. For each nodule of a selection fixed before any run
   lesion is), and the radiologist's readings on the atlas (``radiologist_reading``) -- with their diameters, Dice
   against the consensus, error against the readers' mean, whether they fall within the readers' range, and how
   their error compares with a reader's leave-one-out error ("a fifth reader");
-* the image-side check against a synthetic report naming the lobe and the consensus size (as the MSD probe).
+* the image-side check against a synthetic report naming the lobe and the consensus size (as the MSD probe);
+* **what the interpreter reads of the lesion** (29 November 2026), as the comparison of cases reads it
+  (``memory.case_base.image_abstract``): on our region (``image`` under each prompt) and, by the same code, on each
+  reader's contour (``readers_image``), whatever the check against the report said. The lesion comparison bench
+  (``scripts/run_lesion_comparison_bench.py``) sets them beside the readers' ratings and contours.
 
 Nothing here is tuned: the numbers are a measure of what radiologists do. A rule chosen on the set "misura" is
 verified on the set "verifica" of the same file, never seen while choosing.
@@ -213,6 +217,26 @@ def pick_component(mask: np.ndarray | None, target: np.ndarray, affine) -> tuple
 
 # --- one nodule --------------------------------------------------------------------------------------------------
 
+def attributes_of(ev) -> dict:
+    """What the interpreter read of a region (``fd.image_evidence``), as the comparison of cases reads it
+    (``image_abstract``), whatever the check against the report said: the bench measures the reading, not the
+    check."""
+    from melampo.memory.case_base import image_abstract
+
+    image: dict = {"status": fd.UNCHECKED}
+    if ev.measures is not None:
+        image["measures"] = ev.measures.as_dict()
+    if ev.involvement:
+        image["involvement"] = [dict(i) for i in ev.involvement]
+    if ev.density is not None:
+        image["density"] = ev.density.as_dict()
+    if ev.margins is not None:
+        image["margins"] = ev.margins.as_dict()
+    if ev.position:
+        image["position"] = dict(ev.position)
+    return image_abstract(json.loads(json.dumps(image, default=float)))
+
+
 def probe_nodule(item: dict, dicom_root: Path, lesion_seg, organ_seg, save_masks: Path | None = None,
                  annotations=reader_annotations, prompt_from_texture: bool = False) -> dict:
     from melampo.imaging.involvement import involvement
@@ -266,6 +290,10 @@ def probe_nodule(item: dict, dicom_root: Path, lesion_seg, organ_seg, save_masks
         except Exception as error:  # noqa: BLE001
             row["save_masks_error"] = f"{type(error).__name__}: {error}"[:300]
     organ = structures[site] if site and structures is not None and site in structures else None
+    # the same reading on each reader's contour: the readers' values of the attributes read from a contour
+    row["readers_image"] = [
+        attributes_of(fd.image_evidence(Segmentation(m, "reader"), affine, volume, organ, None, modality="CT",
+                                        structure=site, structures=structures)) for m in masks]
     for key, seg in zip(keys, segs):
         comp, found = pick_component(seg.mask, consensus, affine)
         out = {"found": found}
@@ -276,6 +304,7 @@ def probe_nodule(item: dict, dicom_root: Path, lesion_seg, organ_seg, save_masks
         ev = fd.image_evidence(one, affine, volume, organ, text_size, modality="CT", structure=site,
                                structures=structures)
         out.update(status=ev.status, needs_review=ev.needs_review, review=list(ev.review))
+        out["image"] = attributes_of(ev)
         # the size check under each tolerance (only recorded: the measure is the same)
         m = ev.measures
         long_mm = (m.longest_axial_diameter_mm or m.longest_diameter_mm) if m is not None else None

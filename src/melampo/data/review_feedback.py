@@ -29,7 +29,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from melampo.evaluation import llm_reading as lr
+from melampo.reading import llm_reading as lr
 
 SOURCES = ("review_queue", "confirmed_report")
 FOLDS = 5

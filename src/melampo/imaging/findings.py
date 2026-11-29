@@ -21,7 +21,8 @@
 * **the vectors**: the shape descriptors and the density profile (no encoder behind them, comparable across
   lesions). Decision D21 (``imaging-vector-model``) was closed on 28 November 2026 for these explicit vectors: no
   learned space shared by text and image; a case is compared with the confirmed ones on what the interpreters read
-  and measured (``reasoning.case_analogy``). The source text is always kept.
+  and measured (``reasoning.case_analogy``), counting only the attributes whose agreement with experts is
+  measured (``imaging.attribute_measures``, 29 November 2026). The source text is always kept.
 
 The image side also records every anatomical structure the lesion involves (``involvement``: inside, crossing
 the border, in contact, with the shares and the gap) and its position in the structure that holds it (depth,

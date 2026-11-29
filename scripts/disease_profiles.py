@@ -48,6 +48,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from melampo.memory import disease_profiles as dp
+from melampo.models.openrouter import OverBudget, content_of, post_chat  # noqa: F401
 from melampo.memory import literature_connectors as lc
 from melampo.memory import sources_index as si
 from melampo.memory.symptom_sources import parse_doid_owl
@@ -74,10 +75,6 @@ ANSWERS = Path("answers")
 MAX_CITED = 25             # publications of a Wikipedia article followed per diagnosis (the index's max_documents)
 
 
-class OverBudget(RuntimeError):
-    pass
-
-
 class OpenRouter:
     def __init__(self, key: str, budget: float):
         self.key, self.budget, self.cost, self.calls = key, budget, 0.0, Counter()
@@ -92,36 +89,17 @@ class OpenRouter:
                 "max_tokens": max_tokens, "usage": {"include": True},
                 "reasoning": ({"enabled": True, "effort": "high"} if reasoning_tokens is None else
                               {"enabled": True, "max_tokens": reasoning_tokens}) if reasoning else {"enabled": False}}
-        got: dict = {}
-        for attempt in range(3):
-            req = urllib.request.Request(OPENROUTER, data=json.dumps(body).encode(), method="POST",
-                                         headers={"Authorization": f"Bearer {self.key}",
-                                                  "Content-Type": "application/json"})
-            try:
-                with urllib.request.urlopen(req, timeout=900 if reasoning else 240) as r:
-                    got = json.loads(r.read())
-                break
-            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
-                if isinstance(error, urllib.error.HTTPError) and error.code == 400 and "reasoning" in body:
-                    body.pop("reasoning")          # a provider that does not take the reasoning switch
-                    continue
-                if isinstance(error, urllib.error.HTTPError) and error.code in (401, 402):
-                    # no credit or no key: every further call would fail the same way (20 November 2026: the
-                    # reader bench retried 402s for hours until its timeout)
-                    raise OverBudget(f"OpenRouter answered {error.code}: no credit or no key") from error
-                if attempt == 2:
-                    print(f"  {model}: {error}", file=sys.stderr)
-                    return ""
-                time.sleep(5 * (attempt + 1))
+        # models.openrouter: the one client (a 400 to the reasoning switch asked again without it, 401/402 stops)
+        got = post_chat(self.key, body, endpoint=OPENROUTER, timeout=900 if reasoning else 240)
+        if not got:
+            return ""
         usage = got.get("usage") or {}
         self.cost += float(usage.get("cost") or 0)
         self.calls[model] += 1
         self.tokens[f"{model}:in"] += int(usage.get("prompt_tokens") or 0)
         self.tokens[f"{model}:out"] += int(usage.get("completion_tokens") or 0)
-        choices = got.get("choices") or [{}]
-        message = choices[0].get("message") or {}
-        content = str(message.get("content") or "")
-        self.last = {"model": model, "finish_reason": choices[0].get("finish_reason", ""),
+        content, finish, message = content_of(got)
+        self.last = {"model": model, "finish_reason": finish,
                      "content_chars": len(content), "reasoning_chars": len(str(message.get("reasoning") or ""))}
         return content
 

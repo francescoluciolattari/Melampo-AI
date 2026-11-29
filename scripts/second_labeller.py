@@ -103,7 +103,7 @@ def cmd_label(args: argparse.Namespace) -> int:
     import os
     import time
 
-    from melampo.evaluation import linking_bench as lb
+    from melampo.models.openrouter import OpenRouterChat  # the one OpenRouter client (29 November 2026)
 
     if "openrouter.ai" in args.endpoint and not os.environ.get("OPENROUTER_API_KEY"):
         raise SystemExit("OPENROUTER_API_KEY is not set")
@@ -117,7 +117,7 @@ def cmd_label(args: argparse.Namespace) -> int:
     # reply is not asked again by the call, two passes at most, and a pass that answers almost nothing ends them
     # (at most 2 x 3000 tokens an item). An answer that cannot be read is never kept in the cache (it was, and it
     # came back from the cache at every pass).
-    raw = lb.OpenRouterChat(args.model, key, endpoint=args.endpoint, max_tokens=args.max_tokens,
+    raw = OpenRouterChat(args.model, key, endpoint=args.endpoint, max_tokens=args.max_tokens,
                             timeout=args.timeout, retries=args.retries, min_interval=0.2, empty_retries=0)
     cache = Cache(Path(args.cache))
 

@@ -68,9 +68,16 @@ decisions_taken:
       against 0.83 for BiomedCLIP and 0.80 for RadImageNet). The
       entries it blocked (embeddinggemma-300m, qwen3-embedding-8b) and the
       VL-JEPA reference (vl-jepa-weights) are removed from this manifest:
-      nothing uses them. Whether the text-encoder benches (encoder-bench,
-      linking-bench: decision D17) still serve a purpose is the owner's
-      decision.
+      nothing uses them. The text-encoder benches were evaluated on 29
+      November 2026: encoder-bench is removed (its text encoders do not
+      measure this comparison) and its method lives on in the lesion
+      comparison bench (evaluation/lesion_comparison_bench.py: the
+      attributes against the LIDC-IDRI readers as a fifth reader,
+      retrieval by diagnosis, the same lesion scanned again on RIDER);
+      linking-bench keeps only the deterministic linker and the site code
+      of the one procedure. The comparison counts only the attributes of a
+      lesion whose agreement with experts is measured
+      (data/imaging/attribute_measures.json; today none).
 
 decisions_pending:
   - id: knowledge-all-diseases

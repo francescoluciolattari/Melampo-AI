@@ -72,7 +72,7 @@ def test_answers_are_cached_by_model_and_prompt(tmp_path):
 
 
 def test_the_role_is_read_from_the_last_json_object():
-    from melampo.evaluation import llm_reading as lr
+    from melampo.reading import llm_reading as lr
 
     assert lr.read_role('analysis {"x": 1} ... final {"role": "procedure_site"}') == "procedure_site"
     assert lr.read_role('{"role": "site"}') == "uncertain" and lr.read_role("nothing") == "uncertain"
@@ -92,7 +92,7 @@ def test_quantization_is_a_hard_filter_on_openrouter_and_recorded_in_the_name():
 
 
 def test_the_chat_client_sends_the_provider_filter():
-    from melampo.evaluation import linking_bench as lb
+    from melampo.models.openrouter import OpenRouterChat
 
     sent = {}
 
@@ -115,7 +115,7 @@ def test_the_chat_client_sends_the_provider_filter():
 
     import urllib.request
 
-    chat = lb.OpenRouterChat("openai/gpt-oss-120b", "k", provider={"quantizations": ["fp8"], "allow_fallbacks": False})
+    chat = OpenRouterChat("openai/gpt-oss-120b", "k", provider={"quantizations": ["fp8"], "allow_fallbacks": False})
     original = urllib.request.urlopen
     urllib.request.urlopen = fake_urlopen
     try:
@@ -180,7 +180,7 @@ def test_agreement_on_the_outcome_and_roles_as_a_set():
 
 
 def test_the_model_may_give_several_roles():
-    from melampo.evaluation import llm_reading as lr
+    from melampo.reading import llm_reading as lr
 
     s = "No pleural effusion."
     got = lr.check({"phrase": "pleural effusion", "head": "effusion", "type": "disease or finding",
@@ -192,7 +192,7 @@ def test_the_model_may_give_several_roles():
 
 
 def test_the_method_arm_asks_the_steps_and_never_shows_the_reader():
-    from melampo.evaluation import llm_reading as lr
+    from melampo.reading import llm_reading as lr
 
     seen = []
 

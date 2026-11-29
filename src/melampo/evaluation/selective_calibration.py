@@ -32,28 +32,7 @@ from collections.abc import Hashable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-
-def binomial_cdf(k: int, n: int, p: float) -> float:
-    """P(Bin(n, p) <= k), summed in log space so that n in the thousands stays exact enough."""
-    if k < 0:
-        return 0.0
-    if k >= n:
-        return 1.0
-    if p <= 0.0:
-        return 1.0
-    if p >= 1.0:
-        return 0.0
-    log_p, log_q = math.log(p), math.log1p(-p)
-    total = 0.0
-    for i in range(k + 1):
-        total += math.exp(
-            math.lgamma(n + 1)
-            - math.lgamma(i + 1)
-            - math.lgamma(n - i + 1)
-            + i * log_p
-            + (n - i) * log_q
-        )
-    return min(1.0, total)
+from ..utils.bounds import binomial_cdf, upper_error_bound
 
 
 def p_value(errors: int, n: int, alpha: float) -> float:
@@ -205,17 +184,9 @@ def expected_calibration_error(probs: Sequence[float], correct: Sequence[bool], 
 
 
 def risk_upper_bound(errors: int, n: int, delta: float = 0.05) -> float:
-    """Exact one-sided (Clopper-Pearson) upper bound of the error rate at confidence 1 - delta."""
-    if n == 0:
-        return 1.0
-    lo, hi = errors / n, 1.0
-    for _ in range(60):
-        mid = (lo + hi) / 2
-        if binomial_cdf(errors, n, mid) > delta:
-            lo = mid
-        else:
-            hi = mid
-    return hi
+    """Exact one-sided (Clopper-Pearson) upper bound of the error rate at confidence 1 - delta
+    (``utils.bounds.upper_error_bound``)."""
+    return upper_error_bound(errors, n, 1 - delta)
 
 
 def coverage_risk(

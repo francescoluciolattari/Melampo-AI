@@ -7,7 +7,7 @@ Arms, all on the same items:
 * ``lattice``     the chunk lattice alone (blocks, head, frames): link / role / not a site / underspecified.
 * ``reader``      the construction-integration reader alone (six readings, integration); ``underspecified``
                   when the best reading does not beat the second by the margin.
-* ``llm``         each chat model with the question of ``melampo.evaluation.llm_reading`` (one mark for the
+* ``llm``         each chat model with the question of ``melampo.reading.llm_reading`` (one mark for the
                   word, rules, roles, structured answer, one follow-up), no evidence.
 * ``llm+reader``  the same question plus what the lattice and the reader built (readings with their share,
                   evidence nodes, the lattice's block and why). The model may disagree with the reader.
@@ -47,7 +47,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from melampo.evaluation import llm_reading as lr  # noqa: E402
+from melampo.reading import llm_reading as lr  # noqa: E402
 from melampo.evaluation.selective_calibration import grouped_bootstrap  # noqa: E402
 
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0"})
@@ -214,7 +214,7 @@ def parse_quantization(spec: str) -> dict[str, str]:
 
 def make_chats(models: list[str], endpoint: str, cache: Cache, max_tokens: int,
                quantization: dict[str, str] | None = None) -> dict:
-    from melampo.evaluation import linking_bench as lb
+    from melampo.models.openrouter import OpenRouterChat  # the one OpenRouter client (29 November 2026)
 
     router = "openrouter.ai" in endpoint
     key = os.environ.get("OPENROUTER_API_KEY", "") if router else os.environ.get("LLM_API_KEY", "local")
@@ -230,7 +230,7 @@ def make_chats(models: list[str], endpoint: str, cache: Cache, max_tokens: int,
         # the checkpoint it was started with, and the run records which one was asked for.
         provider = {"quantizations": [q], "allow_fallbacks": False} if (router and q) else None
         name = (f"{m}@{q}" if q else m) + ("+reasoning" if reasoning else "")
-        RAW[name] = lb.OpenRouterChat(m, key, endpoint=endpoint,
+        RAW[name] = OpenRouterChat(m, key, endpoint=endpoint,
                                       max_tokens=max(max_tokens, 8000) if reasoning else max_tokens,
                                       timeout=180.0, retries=4, min_interval=0.2, provider=provider,
                                       reasoning=reasoning,

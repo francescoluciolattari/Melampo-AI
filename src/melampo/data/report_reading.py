@@ -5,7 +5,7 @@ Until now the report router (``report_router``) named the interpreters a documen
 on what ``ingestion.prepare_payload`` left in the payload: the physician's note and every attachment's text, and
 the DICOM series of the attachments.
 
-* **Narrative reader.** The known anatomical names of each text (``gold_set.propose_mentions``: lexicon and part
+* **Narrative reader.** The known anatomical names of each text (``memory.mention_finder.propose_mentions``: lexicon and part
   table, longest first) are linked in their sentence by the ``AnatomyLinker`` (the report read as a whole,
   ``ReportState``). An accepted link becomes a site row (``report_graph.site_row``: structure, roles,
   qualifiers); an abstention keeps its reason, and is what a person reads. When the reader's resources and a
@@ -65,7 +65,7 @@ _BUILT: dict[tuple[str, ...], "ReportReaders"] = {}
 
 
 def _language(text: str) -> str:
-    from ..evaluation.gold_set import language_of
+    from ..memory.mention_finder import language_of
 
     found = language_of(text)
     return found if found in ("it", "en") else "it"
@@ -331,7 +331,7 @@ class ReportReaders:
     # -- the narrative ---------------------------------------------------------------------------------------
     def read_sites(self, text: str, report_id: str) -> dict[str, Any]:
         """Every known anatomical name of ``text`` linked in its sentence: accepted sites and abstentions."""
-        from ..evaluation.gold_set import propose_mentions
+        from ..memory.mention_finder import propose_mentions
         from ..memory.anatomy_linker import ACCEPTED
         from ..memory.report_graph import site_row
         from ..memory.report_state import ReportState
@@ -389,15 +389,16 @@ class ReportReaders:
         return rows
 
     # -- the one procedure ----------------------------------------------------------------------------------
-    def site_code(self, site: str) -> str:
-        """The structure of a card's site, afterwards: the one class of the lexicon this name is, without a
-        context it needs; "" otherwise (the finding keeps the words)."""
-        if self.linker is None or not site:
-            return ""
-        from ..memory.anatomy_linker import normalise
+    def site_code(self, site: str, sentence: str = "", side: str = "") -> tuple[str, str]:
+        """The TotalSegmentator class of a card's site and why (``reading.site``): the deterministic stages of the
+        anatomy linker, the site in the card's sentence, then with the card's side; never a model."""
+        from ..reading.site import deterministic, site_code
 
-        hits = {cid for cid, region in self.linker.lexicon.index.get(normalise(site), []) if region is None}
-        return next(iter(hits)) if len(hits) == 1 else ""
+        if self.linker is None:
+            return "", "no_linker"
+        if getattr(self, "_site_linker", None) is None:
+            self._site_linker = deterministic(self.linker)
+        return site_code(self._site_linker, site, sentence, side)
 
     def read_one(self, case_key: str, physician_note: str, bundle: Any = None,
                  router_chat: Any = None) -> dict[str, Any]:
@@ -464,7 +465,10 @@ class ReportReaders:
                                                                                                    next(iter(readings.values())))
                 if fields:
                     card["alternatives"] = {f: {r: rc.get(f) for r, rc in readings.items()} for f in sorted(fields)}
-                card["site_code"] = self.site_code(card.get("site") or "")
+                card["site_code"], site_why = self.site_code(card.get("site") or "", card.get("quote") or "",
+                                                             card.get("side") or "")
+                if card.get("site") and not card["site_code"]:
+                    card["site_code_reason"] = site_why
                 cards.append(card)
             # a row the laboratory extractor read enters the case once, as its measurement; the part of the
             # document each card is in, checked with the headings the report writes (27 November 2026)

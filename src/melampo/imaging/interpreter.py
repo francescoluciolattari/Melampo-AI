@@ -20,7 +20,7 @@ from typing import Any
 
 import numpy as np
 
-from ..evaluation.llm_reading import UNCERTAINTY_LEVELS
+from ..reading.llm_reading import UNCERTAINTY_LEVELS
 from ..memory.site_qualifiers import read_site_qualifiers
 from .findings import NO_IMAGE, Finding, ImageSide, TextSide, build_finding, image_evidence, sizes_in_text
 from .segmenters import SegmenterUnavailable

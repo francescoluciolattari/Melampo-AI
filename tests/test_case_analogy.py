@@ -5,6 +5,7 @@ similar cases in the lateral part of the intuition engine."""
 import hashlib
 import importlib.util
 import json
+import re
 import uuid
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import pytest
 
 from melampo.clinical import case_graph as cg
 from melampo.data.case_review import CaseFolder
-from melampo.evaluation.review_feedback import part_of
+from melampo.data.review_feedback import part_of
 from melampo.memory.case_base import PHYSICIAN, CaseBase, pseudonymise, stored_key
 from melampo.memory.profile_library import ProfileLibrary
 from melampo.reasoning import case_analogy as ca
@@ -220,13 +221,51 @@ def test_mac_fac_chooses_the_case_with_the_same_lesion_and_says_what_to_look_for
     assert chosen["diagnoses"][0]["words"] == "adenocarcinoma polmonare"
     (pair,) = [m for m in chosen["mapping"] if m["kind"] == "finding"]
     assert pair["new"] == "n1"                           # the fact of the new case, by its id in the case
-    # the other side of the same lobe is a compatible site; the site itself is not the same, the lesion reads alike
-    assert "site" not in pair["alike"]
-    assert {"composition=solid", "contour=spiculated", "sharpness=sharp", "zone=peripheral"} <= set(pair["alike"])
-    assert "volume=0.67" in pair["alike"] and "density_bands=1.00" in pair["alike"]
+    # the other side of the same lobe is a compatible site; the site itself is not the same. The lesion reads alike,
+    # but no attribute of a lesion is measured against experts yet: they are recorded, not counted
+    assert "site" not in pair["alike"] and pair["alike"] == [] and pair["score"] == 1.0
+    recorded = set(pair["recorded"]["alike"])
+    assert {"composition=solid", "contour=spiculated", "sharpness=sharp", "zone=peripheral"} <= recorded
+    assert "volume=0.67" in recorded and "density_bands=1.00" in recorded
+    assert out["rule"]["lesion_attributes_counted"] == []
     looked = {(x["kind"], x.get("analyte") or x.get("words")) for x in chosen["to_look_for"]}
     assert looked == {("measurement", "CEA"), ("finding", "tosse")}
     assert 0 < chosen["similarity"] < 1
+    # an attribute that qualified would count, in FAC and in the content vector of MAC
+    counted = ca.similar(new, base, counted={"composition", "contour", "volume"})
+    (pair,) = [m for m in counted["chosen"][0]["mapping"] if m["kind"] == "finding"]
+    assert set(pair["alike"]) == {"composition=solid", "contour=spiculated", "volume=0.67"}
+    assert pair["score"] == pytest.approx(3.67, abs=0.01)
+    assert "sharpness=sharp" in pair["recorded"]["alike"]
+
+
+def test_an_attribute_counts_only_with_a_qualifying_measure(tmp_path):
+    from melampo.imaging import attribute_measures as am
+
+    registry = am.load()
+    rule = registry["rule"]
+    assert (rule["experts_at_least"], rule["held_out"], rule["like_a_reader_at_least"]) == (2, True, 0.9)
+    four = {"experts": 4, "lesions": 38, "like_a_reader": 35, "held_out": True}
+    assert am.qualifies(four, rule)
+    assert not am.qualifies({**four, "like_a_reader": 34}, rule)           # 89%
+    assert not am.qualifies({**four, "held_out": False}, rule)             # the group the rule was chosen on
+    assert not am.qualifies({**four, "experts": 1}, rule)                  # one contour: no readers' variability
+    assert not am.qualifies({**four, "reference_issue": "inconsistent scales"}, rule)
+    assert not am.qualifies({"experts": 1, "lesions": 30, "agree": 29, "held_out": True}, rule)
+    # today: the measures made (MSD against one contour, the diameter on the LIDC 'misura' group) qualify nothing
+    assert am.counted() == frozenset()
+    status = am.status()
+    assert status["contour"]["measures"] == 1 and not status["contour"]["counts"]
+    assert all(s["to_qualify"] for s in status.values())
+    # every attribute the comparison reads is in the registry (one that is not would never count, silently)
+    names = {attr for _, attr in ca._CATEGORIES} | {"involvement", "density_bands", "shape", "volume"}
+    density = (ROOT / "src/melampo/imaging/density.py").read_text()
+    names |= {f"flag:{x}" for x in re.findall(r'flags\.append\("(\w+)"\)', density)}
+    assert names == set(status)
+    path = tmp_path / "r.json"
+    registry["attributes"]["host"]["measures"].append({**four, "source": "a test"})
+    path.write_text(json.dumps(registry))
+    assert am.counted(path) == frozenset({"host"})
 
 
 def test_what_the_new_case_denies_is_a_difference_not_a_thing_to_look_for(base):

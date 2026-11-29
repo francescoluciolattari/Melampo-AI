@@ -1,0 +1,34 @@
+{"anchor": "rene di destra", "positive": "rene destro", "negative": "rene sinistro", "category": "laterality"}
+{"anchor": "surrene sinistro", "positive": "ghiandola surrenale sinistra", "negative": "ghiandola surrenale destra", "category": "laterality"}
+{"anchor": "femore dx", "positive": "femore destro", "negative": "femore sinistro", "category": "laterality"}
+{"anchor": "anca sn", "positive": "anca sinistra", "negative": "anca destra", "category": "laterality"}
+{"anchor": "lobo superiore di destra", "positive": "lobo superiore del polmone destro", "negative": "lobo superiore del polmone sinistro", "category": "laterality"}
+{"anchor": "clavicola dx", "positive": "clavicola destra", "negative": "clavicola sinistra", "category": "laterality"}
+{"anchor": "omero di sinistra", "positive": "omero sinistro", "negative": "omero destro", "category": "laterality"}
+{"anchor": "psoas dx", "positive": "muscolo ileopsoas destro", "negative": "muscolo ileopsoas sinistro", "category": "laterality"}
+{"anchor": "iliaca comune di destra", "positive": "arteria iliaca destra", "negative": "arteria iliaca sinistra", "category": "laterality"}
+{"anchor": "iliaca venosa di sinistra", "positive": "vena iliaca sinistra", "negative": "vena iliaca destra", "category": "laterality"}
+{"anchor": "carotide comune di sinistra", "positive": "arteria carotide comune sinistra", "negative": "arteria carotide comune destra", "category": "laterality"}
+{"anchor": "decima costa di destra", "positive": "decima costa destra", "negative": "decima costa sinistra", "category": "laterality"}
+{"anchor": "lesione al rene sinistro", "positive": "nodulo nel rene di sinistra", "negative": "nodulo nel rene di destra", "category": "laterality"}
+{"anchor": "mammella di destra", "positive": "mammella destra", "negative": "mammella sinistra", "category": "laterality"}
+{"anchor": "surrene destro", "positive": "ghiandola surrenale destra", "negative": "rene destro", "category": "adjacent_or_similar_name"}
+{"anchor": "ghiandola surrenale di sinistra", "positive": "surrene sinistro", "negative": "rene sinistro", "category": "adjacent_or_similar_name"}
+{"anchor": "vena cava inferiore", "positive": "VCI", "negative": "vena cava superiore", "category": "adjacent_or_similar_name"}
+{"anchor": "lobo medio", "positive": "lobo medio del polmone destro", "negative": "lobo superiore del polmone destro", "category": "adjacent_or_similar_name"}
+{"anchor": "duodeno", "positive": "cornice duodenale", "negative": "intestino tenue", "category": "adjacent_or_similar_name"}
+{"anchor": "vena porta", "positive": "tronco portale", "negative": "vena cava inferiore", "category": "adjacent_or_similar_name"}
+{"anchor": "esofago", "positive": "tratto esofageo", "negative": "trachea", "category": "adjacent_or_similar_name"}
+{"anchor": "colecisti", "positive": "cistifellea", "negative": "fegato", "category": "adjacent_or_similar_name"}
+{"anchor": "prostata", "positive": "ghiandola prostatica", "negative": "vescica urinaria", "category": "adjacent_or_similar_name"}
+{"anchor": "midollo spinale", "positive": "canale midollare", "negative": "encefalo", "category": "adjacent_or_similar_name"}
+{"anchor": "segmento VI", "positive": "segmento epatico VI", "negative": "segmento epatico VII", "category": "liver_segment"}
+{"anchor": "segmento VII", "positive": "S7 epatico", "negative": "S6 epatico", "category": "liver_segment"}
+{"anchor": "segmento IV", "positive": "segmento epatico IV", "negative": "segmento epatico I", "category": "liver_segment"}
+{"anchor": "segmento VIII", "positive": "segmento epatico VIII", "negative": "segmento epatico V", "category": "liver_segment"}
+{"anchor": "segmento II", "positive": "segmento epatico II", "negative": "segmento epatico III", "category": "liver_segment"}
+{"anchor": "segmento I (lobo caudato)", "positive": "segmento epatico I", "negative": "segmento epatico IV", "category": "liver_segment"}
+{"anchor": "vertebra L4", "positive": "quarta vertebra lombare", "negative": "prima vertebra lombare", "category": "vertebral_level"}
+{"anchor": "D12", "positive": "dodicesima vertebra dorsale", "negative": "prima vertebra lombare", "category": "vertebral_level"}
+{"anchor": "corpo vertebrale di L1", "positive": "prima vertebra lombare", "negative": "quarta vertebra lombare", "category": "vertebral_level"}
+{"anchor": "settima costa di sinistra", "positive": "settima costa sinistra", "negative": "decima costa sinistra", "category": "vertebral_level"}

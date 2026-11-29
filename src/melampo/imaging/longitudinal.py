@@ -18,6 +18,11 @@ written with ``ambiguous = true`` and goes to a person. Nothing is merged: two f
 ``FOLLOWS`` with the interval in days, the change in the longest diameter, the volume ratio and the volume
 doubling time (Schwartz: VDT = dt * ln 2 / ln(V2/V1)), and whether the two acquisitions are comparable for
 measuring change (``dicom_volume.compare_acquisitions``: same thickness, kernel and scanner model, as QIBA asks).
+
+**Not in the flow** (29 November 2026): the constants below cite no source. They are to be measured, or the module
+removed: the noise of the position and of the size on the test-retest pairs of RIDER Lung CT (the repeatability of
+the lesion comparison bench, ``evaluation.lesion_comparison_bench``), the growth on the yearly screens of NLST.
+``tests/test_flow_separation.py`` keeps the flow from reaching this module until then.
 """
 
 from __future__ import annotations

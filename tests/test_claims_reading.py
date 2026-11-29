@@ -4,7 +4,7 @@ when the readers do not agree."""
 
 import json
 
-from melampo.evaluation.llm_reading import claims_prompt, copied, read_claims
+from melampo.reading.llm_reading import claims_prompt, copied, read_claims
 from melampo.memory.finding_owner import (
     ASIDE, DOUBT, ELSEWHERE, FINDING, HERE, KEEP, UNSURE, FindingOwner, agreed_claims, claims_outcome, laterality_conflict,
     report_context,
@@ -549,7 +549,7 @@ def test_the_uncertainty_is_read_from_the_chosen_models(monkeypatch):
 def test_the_qualifiers_say_what_each_word_does_before_it_is_placed():
     """13 November 2026: only a shield is an uncertainty; an approximation, a frequency, a visibility, a source, a
     time, an attribution are kept for what they are; an open nature and an exam's limit go to their places."""
-    from melampo.evaluation.llm_reading import CLAIM_SCHEMA, read_claims
+    from melampo.reading.llm_reading import CLAIM_SCHEMA, read_claims
 
     assert CLAIM_SCHEMA.index('"qualifiers"') < CLAIM_SCHEMA.index('"observed"')
     sentence = ("Occasionally a nonspecific nodule of about 10 mm, as far as can be observed, is seen in the left "
@@ -574,7 +574,7 @@ def test_the_qualifiers_say_what_each_word_does_before_it_is_placed():
 def test_a_word_given_two_functions_is_not_an_uncertainty():
     import json
 
-    from melampo.evaluation.llm_reading import read_claims
+    from melampo.reading.llm_reading import read_claims
 
     sentence = "A lesion of approximately 50x20 mm in the middle lobe"
     answer = {"marked": "middle lobe", "same": "yes", "qualifiers": [

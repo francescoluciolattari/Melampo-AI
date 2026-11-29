@@ -83,7 +83,7 @@ def target(answer: dict) -> dict:
 
 
 def cmd_export(args: argparse.Namespace) -> int:
-    from melampo.evaluation.llm_reading import claims_prompt
+    from melampo.reading.llm_reading import claims_prompt
 
     memory = {m["item_id"]: m for m in _memory()}
     items = {}

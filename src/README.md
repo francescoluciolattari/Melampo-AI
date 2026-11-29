@@ -153,7 +153,7 @@ are removed when that step no longer does. Removed on the same day, as no longer
 | Module | Kept for |
 |---|---|
 | `memory/case_graph_store.py` | the case graph in a local FalkorDB (never the cloud free tier: patients' data) |
-| `imaging/longitudinal.py` | the follow-up: a finding of one exam linked to the same finding of the next |
+| `imaging/longitudinal.py` | the follow-up: a finding of one exam linked to the same finding of the next (its constants cite no source: to measure on RIDER and NLST, or to remove) |
 | `evaluation/enumeration_bench.py` | measuring the differential itself: spread, rank, when not to rank |
 | `evaluation/calibration.py` | the calibration of the confidences, before any is shown to a physician |
 | `evaluation/model_release_gate.py` | the gate a model passes before a release |
@@ -178,6 +178,18 @@ observation, pairs when the case is unclear, and the diagnoses of the most simil
 (`reasoning/case_analogy`, MAC/FAC on the explicit facts; the confirmed cases in FalkorDB, pseudonymised,
 `memory/case_base`, `MELAMPO_CASE_BASE`, entered in the review mask or with `scripts/case_base.py`; what leaves the
 controller only through `memory/case_anonymisation`).
+
+On 29 November 2026 the benches were separated from the flow. `melampo.evaluation` holds only measures: the two
+modules the flow used from there moved (`reading/llm_reading.py`, the prompts and the readers of the models'
+answers; `data/review_feedback.py`, the confirmations of a second person), the language of a text and the mentions
+of anatomy left the gold set (`memory/mention_finder.py`), the bounds have one copy (`utils/bounds.py`), the
+scripts one OpenRouter client (`models/openrouter.py`); `tests/test_flow_separation.py` checks that no module the
+flow reaches imports a measure, not even inside a function. The text-encoder bench is removed; the linking bench
+keeps the deterministic linker and the site code (`reading/site.py`); the lesion comparison bench
+(`evaluation/lesion_comparison_bench.py`) measures the attributes of a lesion against the LIDC-IDRI readers, by
+diagnosis and on RIDER, and the comparison of cases counts only those a measure qualifies
+(`imaging/attribute_measures.py`; today none). `imaging/longitudinal.py` stays out of the flow: its constants cite
+no source until they are measured on RIDER and NLST.
 
 The reader before the one procedure (`MELAMPO_REPORT_READER=anatomy`: `finding_owner`, the claims, the Kintsch
 reader) stays until the bench of December 2026 has measured the one procedure against it on the same sample.

@@ -51,6 +51,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
 from melampo.memory import disease_profiles as dp  # noqa: E402
+from melampo.models.openrouter import OverBudget, content_of, post_chat  # noqa: E402,F401
 
 COMMON = ("pulmonary embolism", "acute appendicitis", "acute cholecystitis", "acute pancreatitis", "diverticulitis")
 RARE_COUNT, TEXTS_PER_DISEASE = 5, 2
@@ -75,10 +76,6 @@ NEEDED = ("Terms", "sections_from_jats", "extraction_prompt", "read_extraction",
           "read_judgment", "open_for_use", "agrees_with_curation", "norm")
 
 
-class OverBudget(RuntimeError):
-    pass
-
-
 class Router:
     def __init__(self, key: str, budget: float):
         self.key, self.budget, self.limit, self.cost = key, budget, budget, 0.0
@@ -89,31 +86,16 @@ class Router:
         body = {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0,
                 "max_tokens": max_tokens, "usage": {"include": True},
                 "reasoning": reasoning if reasoning else {"enabled": False}}
-        started, got = time.time(), {}
-        for attempt in range(3):
-            req = urllib.request.Request(OPENROUTER, data=json.dumps(body).encode(), method="POST",
-                                         headers={"Authorization": f"Bearer {self.key}",
-                                                  "Content-Type": "application/json"})
-            try:
-                with urllib.request.urlopen(req, timeout=900) as r:
-                    got = json.loads(r.read())
-                break
-            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
-                if isinstance(error, urllib.error.HTTPError) and error.code == 400 and "reasoning" in body:
-                    body.pop("reasoning")
-                    continue
-                if isinstance(error, urllib.error.HTTPError) and error.code in (401, 402):
-                    raise OverBudget(f"OpenRouter answered {error.code}: no credit or no key "
-                                     f"({self.cost:.4f} USD spent in this run)") from error
-                if attempt == 2:
-                    print(f"  {model}: {error}", file=sys.stderr)
-                time.sleep(5 * (attempt + 1))
+        started = time.time()
+        try:
+            got = post_chat(self.key, body, endpoint=OPENROUTER, timeout=900)   # models.openrouter: the one client
+        except OverBudget as error:
+            raise OverBudget(f"{error} ({self.cost:.4f} USD spent in this run)") from error
         usage = got.get("usage") or {}
         cost = float(usage.get("cost") or 0)
         self.cost += cost
-        choice = (got.get("choices") or [{}])[0]
-        message = choice.get("message") or {}
-        return {"content": str(message.get("content") or ""), "finish_reason": choice.get("finish_reason", ""),
+        content, finish, message = content_of(got)
+        return {"content": content, "finish_reason": finish,
                 "reasoning_chars": len(str(message.get("reasoning") or "")), "cost": cost,
                 "seconds": round(time.time() - started, 1), "tokens_out": int(usage.get("completion_tokens") or 0)}
 

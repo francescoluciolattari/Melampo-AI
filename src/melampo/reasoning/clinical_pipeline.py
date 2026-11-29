@@ -80,7 +80,7 @@ def _findings_away_from_the_diagnosis(reading: dict[str, Any], diagnosis: str, r
     possible new problem. When the diagnosis names no structure the linker can place, nothing can be said about
     any finding: each one is listed with that reason, for the physician to judge -- never dropped, never decided.
     """
-    from ..evaluation.gold_set import family
+    from ..memory.mention_finder import family
 
     findings = list(reading.get("findings") or [])
     if not findings:

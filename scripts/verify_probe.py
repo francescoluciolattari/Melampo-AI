@@ -217,10 +217,10 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
-    from melampo.evaluation import linking_bench as lb
+    from melampo.models.openrouter import OpenRouterChat  # the one OpenRouter client (29 November 2026)
 
     chats = {
-        n: lb.OpenRouterChat(s, key, **CHAT_PACING) for n, s in CHAT_MODELS.items()
+        n: OpenRouterChat(s, key, **CHAT_PACING) for n, s in CHAT_MODELS.items()
     }
     items = list(_read_jsonl(Path(args.items)))
     need = {i["report_id"] for i in items}

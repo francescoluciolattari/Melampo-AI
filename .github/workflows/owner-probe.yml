@@ -187,11 +187,11 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: owner_probe_answers.jsonl
-          key: owner-answers-${{ inputs.sets }}-${{ hashFiles('src/melampo/evaluation/llm_reading.py', 'src/melampo/memory/finding_owner.py', 'data/reading/manual.md') }}-${{ github.run_id }}
+          key: owner-answers-${{ inputs.sets }}-${{ hashFiles('src/melampo/reading/llm_reading.py', 'src/melampo/memory/finding_owner.py', 'data/reading/manual.md') }}-${{ github.run_id }}
           # the answers are kept by model and prompt: an answer to another prompt is never read for this one, so the
           # answers of a run before a change of the reader alone are still the answers to the same questions
           restore-keys: |
-            owner-answers-${{ inputs.sets }}-${{ hashFiles('src/melampo/evaluation/llm_reading.py', 'src/melampo/memory/finding_owner.py', 'data/reading/manual.md') }}-
+            owner-answers-${{ inputs.sets }}-${{ hashFiles('src/melampo/reading/llm_reading.py', 'src/melampo/memory/finding_owner.py', 'data/reading/manual.md') }}-
             owner-answers-${{ inputs.sets }}-
 
       - name: Run the probe
@@ -276,7 +276,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: owner_probe_answers.jsonl
-          key: owner-answers-${{ inputs.sets }}-${{ hashFiles('src/melampo/evaluation/llm_reading.py', 'src/melampo/memory/finding_owner.py', 'data/reading/manual.md') }}-${{ github.run_id }}
+          key: owner-answers-${{ inputs.sets }}-${{ hashFiles('src/melampo/reading/llm_reading.py', 'src/melampo/memory/finding_owner.py', 'data/reading/manual.md') }}-${{ github.run_id }}
 
       - name: Summarise
         if: always()

@@ -28,7 +28,7 @@ assess identifiability from each entity's means, the controller included, and a 
 the controller's. So these are health data, pseudonymised, kept under the controller's security; what leaves the
 controller goes through the anonymisation procedure (``memory.case_anonymisation``), never as these records.
 
-Each case falls in one part, fixed by its key (``evaluation.review_feedback.part_of``): one in five *measures* and
+Each case falls in one part, fixed by its key (``data.review_feedback.part_of``): one in five *measures* and
 is never retrieved as a similar case, so that the comparison can be measured on cases it never learned from; the
 others are retrieved. Two origins: ``physician`` (a case of the review mask) and ``published_case:<reference>`` (a
 case report of the literature, read by the same procedure as any text; its text is not kept).
@@ -319,7 +319,7 @@ class ConfirmedCase:
     _facts: dict[str, Any] | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
-        from ..evaluation.review_feedback import part_of
+        from ..data.review_feedback import part_of
 
         self.part = self.part or part_of(self.case)
 

@@ -84,7 +84,7 @@ from melampo.evaluation.frozen_split import DEFAULT_PATH as FROZEN_PATH  # noqa:
 from melampo.evaluation.frozen_split import FrozenSplit, development_rows  # noqa: E402
 from melampo.memory.word_senses import _TAIL, _fold, locate, noun_phrase_after  # noqa: E402
 import phrase_knowledge as pk  # noqa: E402
-from melampo.evaluation import llm_reading as lr  # noqa: E402
+from melampo.reading import llm_reading as lr  # noqa: E402
 
 DATA = ROOT / "data" / "linking"
 
@@ -422,7 +422,7 @@ def word_groups(case, left: int = 3, right: int = 4) -> list[str]:
     return groups
 
 
-# The question and the check of the answer live in ``melampo.evaluation.llm_reading`` (12 October 2026:
+# The question and the check of the answer live in ``melampo.reading.llm_reading`` (12 October 2026:
 # one mark for the word asked about, examples in the same notation, structured answer, one follow-up).
 
 
@@ -897,7 +897,7 @@ def main(argv=None) -> int:
     if args.llm != "none":
         key = os.environ.get("OPENROUTER_API_KEY")
         if key:
-            from melampo.evaluation import linking_bench as lb
+            from melampo.models.openrouter import OpenRouterChat  # the one OpenRouter client (29 November 2026)
             from verify_probe import CHAT_MODELS, CHAT_PACING
 
             models = CHAT_MODELS
@@ -912,7 +912,7 @@ def main(argv=None) -> int:
             for n, s in models.items():
                 q = quant.get(s)
                 provider = {"quantizations": [q], "allow_fallbacks": False} if q else None
-                chats[f"{n}@{q}" if q else n] = lb.OpenRouterChat(s, key, max_tokens=800, provider=provider, **CHAT_PACING)
+                chats[f"{n}@{q}" if q else n] = OpenRouterChat(s, key, max_tokens=800, provider=provider, **CHAT_PACING)
             rp.probe_models(chats)
         else:
             failures_at_load["llm"] = "OPENROUTER_API_KEY not set"

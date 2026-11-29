@@ -70,7 +70,8 @@ modelli a pagamento o scarica dati grandi.
 | `external-check` | il linker su CRAFT e MedMentions | manuale |
 | `public-reports` | corpora pubblici di referti per il campione del gold set | manuale |
 | `ci-probe`, `lattice-probe`, `phrase-probe`, `head-probe`, `verify-probe` | letture del sintagma e i loro controlli | manuale |
-| `linking-bench`, `encoder-bench`, `focused-comparison-bench`, `root-model-bench`, `vetting-bench` | benchmark di modelli ed encoder (chiamate a pagamento) | manuale |
+| `linking-bench` | il linker anatomico deterministico e il codice della sede della procedura unica sugli insiemi di collegamento e sui quasi-errori (offline, nessuna chiamata a pagamento; dal 29 novembre 2026) | manuale |
+| `focused-comparison-bench`, `root-model-bench`, `vetting-bench` | benchmark di modelli (chiamate a pagamento) | manuale |
 | `collocations`, `longer-names`, `report-memory`, `rad-sprl`, `symptom-coverage` | dati per il lettore e il linker | manuale |
 | `classifications-it`, `radiology-kinds`, `data-and-dependency-updates` | aggiornamenti settimanali (CIPI, ICD-9-CM, RadLex, HPO, dipendenze) | a orario |
 | `pin-model-revisions` | fissa i pesi dei modelli a un commit e a un hash esatti | manuale |

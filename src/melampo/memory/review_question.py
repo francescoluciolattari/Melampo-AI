@@ -189,8 +189,8 @@ ROLES_OF_ANSWER = {
 def review_record(question: Question | dict, code: str, decided_by: str, text: str = "",
                   pseudonymised: bool = False):
     """The answer as a ``review_feedback.ReviewRecord`` (a proposal until a second person confirms it)."""
-    from ..evaluation.llm_reading import SITE_ROLES
-    from ..evaluation.review_feedback import ReviewRecord
+    from ..reading.llm_reading import SITE_ROLES
+    from ..data.review_feedback import ReviewRecord
 
     q = question if isinstance(question, dict) else question.as_dict()
     decision = decide(q, code, text)

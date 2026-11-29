@@ -304,7 +304,7 @@ class CaseFolder:
     def confirmations(self) -> list:
         """The confirmed answers as de-identified reading confirmations (``review_feedback``), ready for the
         archive; nothing of the person goes in them (names and keys are pseudonymous)."""
-        from ..evaluation.review_feedback import (
+        from ..data.review_feedback import (
             ReadingConfirmation,
             case_key,
             person_key,
@@ -379,7 +379,7 @@ class CaseFolder:
         """The case into the archive of the confirmed cases (``memory.case_base``), pseudonymised: its graph, the
         diagnosis confirmed by a second person, the source; the patient's names taken out of the words."""
         from ..clinical.case_graph import CaseGraph
-        from ..evaluation.review_feedback import person_key
+        from ..data.review_feedback import person_key
         from ..memory.case_base import PHYSICIAN
 
         review = self.review()

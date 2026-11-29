@@ -386,7 +386,9 @@ def test_deterministic_stages_make_no_silent_error_on_the_heldout_sets(
     [(0, 150, 0.0198), (0, 0, 1.0), (1, 10, 0.3942), (10, 10, 1.0)],
 )
 def test_upper_error_bound(errors, n, bound):
-    assert lb.upper_error_bound(errors, n) == pytest.approx(bound, abs=5e-4)
+    from melampo.utils.bounds import upper_error_bound
+
+    assert upper_error_bound(errors, n) == pytest.approx(bound, abs=5e-4)
 
 
 def test_linker_report_counts_four_outcomes(lexicon):
@@ -407,24 +409,7 @@ def test_linker_report_counts_four_outcomes(lexicon):
         "abstained": 1,
     }
     assert report["precision_of_accepted"] == 0.5
-    assert "links to check" in lb.render_linker_markdown({"x": report})
-
-
-def test_retriever_merges_mention_and_description_rankings():
-    pool = [_cand("a", "alpha"), _cand("b", "beta"), _cand("c", "gamma")]
-
-    def embedder(texts):
-        table = {
-            "alpha": [1, 0, 0],
-            "beta": [0, 1, 0],
-            "gamma": [0, 0, 1],
-            "m": [1, 0, 0],
-            "desc": [0, 0, 1],
-        }
-        return [table[t] for t in texts]
-
-    retriever = lb.EmbeddingRetriever(embedder, pool, describe=lambda prompt: "desc")
-    assert retriever("m", "s", 2) == ["a", "c"]
+    assert "links to check" in lb.render_markdown({"linker": {"x": report}})
 
 
 def _adversarial(lexicon, pick):

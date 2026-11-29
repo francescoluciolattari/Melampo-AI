@@ -31,7 +31,7 @@ DATA = ROOT / "data"
 
 def _rows():
     rows = []
-    for path in sorted((DATA / "encoder_bench").glob("queries_*.jsonl")):
+    for path in sorted((DATA / "linking").glob("dev_queries_*.jsonl")):
         for line in path.read_text("utf-8").splitlines():
             if line.strip():
                 row = json.loads(line)

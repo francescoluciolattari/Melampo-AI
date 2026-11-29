@@ -117,4 +117,15 @@ def test_one_real_lidc_nodule_on_a_synthetic_series(tmp_path):
     assert set(p["sweep"]) == {"0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9"}
     assert row["acquisition"]["pixel_spacing_mm"] and "small_for_the_slices" in row
     assert len(row["ratings"]) == 4 and all(x["texture"] for x in row["ratings"])
+    # what the interpreter reads, on our region and on each reader's contour, as the comparison reads it
+    assert p["image"]["status"] == "unchecked" and p["image"]["position"]["host"] == "lung_upper_lobe_right"
+    assert p["image"]["density"]["units"] == "HU" and p["image"]["shape"]["volume_mm3"] > 0
+    assert len(row["readers_image"]) == 4
+    assert all(i["position"]["host"] == "lung_upper_lobe_right" and i["shape"]["volume_mm3"] > 0
+               for i in row["readers_image"])
+    from melampo.evaluation import lesion_comparison_bench as lcb
+
+    agreement = lcb.attribute_agreement([row], held_out=False)
+    assert agreement["host"]["reference"] == "readers_contours" and agreement["host"]["like_a_reader"] == 1
+    assert agreement["composition"]["reference"] == "ratings:texture" and agreement["composition"]["experts"] == 4
     json.dumps(row, default=float)

@@ -34,6 +34,8 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from ..utils.bounds import wilson_lower as _wilson_lower
+
 SITE, DEVICE = "site", "device"
 MIN_EVIDENCE = 3  # fewer observations of a head say nothing about its slots
 # NCIt relation ids (ncit.obo Typedefs) and the slot they show
@@ -65,15 +67,6 @@ def _singular(w: str) -> str:
     if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
         return w[:-1]
     return w
-
-
-def _wilson_lower(k: int, n: int, z: float = 1.96) -> float:
-    if n <= 0:
-        return 0.0
-    p = k / n
-    centre = p + z * z / (2 * n)
-    spread = z * ((p * (1 - p) + z * z / (4 * n)) / n) ** 0.5
-    return (centre - spread) / (1 + z * z / n)
 
 
 class ProcedureFrames:

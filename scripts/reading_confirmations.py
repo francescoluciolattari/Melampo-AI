@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from melampo.data.case_review import CASES, CaseFolder
-from melampo.evaluation.review_feedback import ConfirmationStore, check_deidentified
+from melampo.data.review_feedback import ConfirmationStore, check_deidentified
 
 ARCHIVE = ROOT / "data" / "private" / "reading_confirmations.jsonl"
 

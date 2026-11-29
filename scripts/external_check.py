@@ -58,7 +58,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from melampo.evaluation import gold_set as gs  # noqa: E402
-from melampo.evaluation.selective_calibration import binomial_cdf, certify  # noqa: E402
+from melampo.evaluation.selective_calibration import certify  # noqa: E402
+from melampo.utils.bounds import upper_error_bound  # noqa: E402
 from melampo.memory import anatomy_linker as al  # noqa: E402
 from melampo.memory import anatomy_parts as ap  # noqa: E402
 from melampo.memory.anatomy_graph import AnatomyGraph  # noqa: E402
@@ -523,18 +524,6 @@ def outcome(name, cid, over, graph, umls, start=None, end=None) -> str:
     return "other_anatomy"
 
 
-def upper_error_bound(errors: int, n: int, delta: float = 0.05) -> float:
-    """One-sided Clopper-Pearson upper bound of the error rate (log-space binomial, any n)."""
-    lo, hi = errors / n, 1.0
-    for _ in range(60):
-        mid = (lo + hi) / 2
-        if binomial_cdf(errors, n, mid) > delta:
-            lo = mid
-        else:
-            hi = mid
-    return hi
-
-
 GOOD = {"same", "finer_label"}
 BAD = {"other_anatomy", "not_anatomy", "other_concept", "coarser_label"}
 
@@ -653,7 +642,7 @@ def main(argv=None) -> int:
     if args.verify:
         import os
 
-        from melampo.evaluation import linking_bench as lb
+        from melampo.models.openrouter import OpenRouterChat  # the one OpenRouter client (29 November 2026)
 
         key = os.environ.get("OPENROUTER_API_KEY", "")
         if not key:
@@ -664,7 +653,7 @@ def main(argv=None) -> int:
             "gemma-3-27b": "google/gemma-3-27b-it",
         }
         chats = {
-            n: lb.OpenRouterChat(s, key, retries=8, min_interval=0.5, max_wait=60.0)
+            n: OpenRouterChat(s, key, retries=8, min_interval=0.5, max_wait=60.0)
             for n, s in models.items()
         }
     obo = Path(args.uberon)

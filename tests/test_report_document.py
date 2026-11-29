@@ -3,7 +3,7 @@ radiologist reads them; each contradiction sends the sentence to a person and no
 
 import json
 
-from melampo.evaluation.llm_reading import claims_prompt, read_claims
+from melampo.reading.llm_reading import claims_prompt, read_claims
 from melampo.memory.finding_owner import DOUBT, HERE, UNSURE, FindingOwner, report_context
 from melampo.memory.report_sections import (
     FINDINGS,

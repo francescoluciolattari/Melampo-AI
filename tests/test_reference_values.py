@@ -3,7 +3,7 @@ model remembers; the reader recomputes the comparison of the cited row."""
 
 import json
 
-from melampo.evaluation.llm_reading import claims_prompt, read_claims
+from melampo.reading.llm_reading import claims_prompt, read_claims
 from melampo.memory.finding_owner import HERE, UNSURE, FindingOwner
 from melampo.memory.reference_values import (
     ABOVE,

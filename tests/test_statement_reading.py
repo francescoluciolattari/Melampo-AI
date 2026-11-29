@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from melampo.evaluation.llm_reading import STATEMENT_TYPES, in_sentence, read_statement, statement_prompt
+from melampo.reading.llm_reading import STATEMENT_TYPES, in_sentence, read_statement, statement_prompt
 from melampo.memory.finding_owner import (
     ASIDE, ELSEWHERE, FINDING, HERE, HISTORY, MEASURE, NOTHING, UNSURE, FindingOwner, type_check, window,
 )

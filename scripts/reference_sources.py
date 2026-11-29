@@ -53,6 +53,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from melampo.memory import disease_profiles as dp  # noqa: E402
+from melampo.models.openrouter import OverBudget, content_of, post_chat  # noqa: E402,F401
 from melampo.memory import reference_values as rv  # noqa: E402
 
 READERS = {"nemotron": "nvidia/nemotron-3-ultra-550b-a55b", "muse": "meta/muse-spark-open"}
@@ -96,10 +97,6 @@ def structures(lexicon: Path) -> list[dict]:
     out = [{"key": k, "cids": v, "names": list(NAMES.get(k, (k.replace("_", " "),)))} for k, v in groups.items()]
     out += [{"key": x.replace(" ", "_"), "cids": [], "names": [x]} for x in EXTRA]
     return out
-
-
-class OverBudget(RuntimeError):
-    pass
 
 
 MODELS = "https://openrouter.ai/api/v1/models"
@@ -154,29 +151,11 @@ class Router:
         body = {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0,
                 "max_tokens": max_tokens, "usage": {"include": True},
                 "reasoning": {"enabled": True, "effort": "high"} if reasoning else {"enabled": False}}
-        got: dict = {}
-        for attempt in range(3):
-            req = urllib.request.Request(OPENROUTER, data=json.dumps(body).encode(), method="POST",
-                                         headers={"Authorization": f"Bearer {self.key}",
-                                                  "Content-Type": "application/json"})
-            try:
-                with urllib.request.urlopen(req, timeout=900) as r:
-                    got = json.loads(r.read())
-                break
-            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
-                code = getattr(error, "code", 0)
-                if code in (401, 402):
-                    raise OverBudget(f"OpenRouter answered {code}: no credit or no key") from error
-                if code == 400 and "reasoning" in body:
-                    body.pop("reasoning")
-                    continue
-                if attempt == 2:
-                    print(f"  {model}: {error}", file=sys.stderr)
-                time.sleep(5 * (attempt + 1))
+        got = post_chat(self.key, body, endpoint=OPENROUTER, timeout=900)   # models.openrouter: the one client
         with self.lock:
             self.cost += float((got.get("usage") or {}).get("cost") or 0)
-        choice = (got.get("choices") or [{}])[0]
-        return str((choice.get("message") or {}).get("content") or ""), str(choice.get("finish_reason") or "")
+        content, finish, _ = content_of(got)
+        return content, finish
 
 
 GET_PAUSES = (0, 5, 20, 60)   # seconds before each attempt when a server does not answer, or asks to wait
