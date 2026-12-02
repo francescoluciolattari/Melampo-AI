@@ -27,8 +27,9 @@ network (19 October 2026). A network's region, smooth, may also leave the true s
 3. *The spicules.* Neighbouring directions with a strand are one strand. A strand is a spicule when it is thin at its
    base, tapers (its cross-section -- the excess over the tissue around, summed across it -- at three fifths of its
    length below the one at a fifth, away from its blurred end: the blur moves it between voxels but keeps it) and ends before the reach
-   of the reading; one that goes on to the reach without tapering is a vessel (or, with a vessel mask, one that runs
-   inside it), one that reaches the edge of the organ is a pleural tag.
+   of the reading; one that goes on to the reach without tapering, or lies against the lesion as a long band, is a
+   vessel, one that reaches the edge of the organ is a pleural tag. The vessels are told by their shape in the image,
+   as a radiologist tells them: no atlas or mask of the vessels is needed.
 4. *The lobulation.* The share of the body's undulation in the harmonics from degree 3 to the fitted degree (degree 2
    is the elongation and flatness of an ellipsoid, not a lobule), against the mean radius.
 
@@ -147,7 +148,7 @@ def _groups(candidates: np.ndarray, neighbours: np.ndarray) -> list[list[int]]:
 
 
 def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: np.ndarray | None = None,
-                    vessel_mask: np.ndarray | None = None, directions: int = DIRECTIONS) -> SpiculeProfile:
+                    directions: int = DIRECTIONS) -> SpiculeProfile:
     """Spicules and lobulation of the lesion ``region`` read on ``image`` (``spicules`` module docstring)."""
     from scipy.ndimage import distance_transform_edt
 
@@ -163,7 +164,6 @@ def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: n
     region = region[box]
     image = np.asarray(image, dtype=float)[box]
     organ_mask = np.asarray(organ_mask, dtype=bool)[box] if organ_mask is not None else None
-    vessel_mask = np.asarray(vessel_mask, dtype=bool)[box] if vessel_mask is not None else None
     # the tissue around, measured on the image: a shell 5-10 mm from the region (inside the organ when known)
     outside = distance_transform_edt(~region, sampling=sp)
     shell = (outside >= SHELL_MM[0]) & (outside <= SHELL_MM[1])
@@ -186,7 +186,6 @@ def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: n
     inside = _sample(region.astype(float), points, 0.0)
     values = _sample(image, points, background)
     organ = _sample(np.asarray(organ_mask, dtype=float), points, 0.0) if organ_mask is not None else None
-    vessel = _sample(np.asarray(vessel_mask, dtype=float), points, 0.0) if vessel_mask is not None else None
 
     # 1. the surface between voxels, then the smooth body
     below = inside < 0.5
@@ -208,7 +207,6 @@ def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: n
     start = np.clip(np.searchsorted(t, body), 0, len(t) - 1)
     lengths = np.zeros(len(dirs))
     reaches_edge = np.zeros(len(dirs), dtype=bool)
-    in_vessel = np.zeros(len(dirs))
     goes_on = np.zeros(len(dirs), dtype=bool)          # the strand runs to the end of the reading or of the volume
     off = ((points < 0) | (points > np.array(region.shape) - 1)).any(-1)
     for i, s0 in enumerate(start):
@@ -218,8 +216,6 @@ def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: n
         goes_on[i] = s0 + run >= len(t) or bool(off[i, s0 + run])
         if organ is not None and run:
             reaches_edge[i] = bool((organ[i, s0:s0 + run + 1] < 0.5).any())
-        if vessel is not None and run:
-            in_vessel[i] = float((vessel[i, s0:s0 + run] >= 0.5).mean())
     transition = float(np.median(lengths))
     beyond = lengths - transition
     candidates = beyond >= MIN_STRAND_MM
@@ -261,10 +257,7 @@ def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: n
         span = float(np.arccos(np.clip((dirs[g] @ dirs[g].mean(0) / np.linalg.norm(dirs[g].mean(0))).min(), -1, 1))) \
             * 2 * (radius + transition)
         lying = span > 2.5 * max(base := width(MIN_STRAND_MM * 0.5), 1e-9) and length < span
-        if vessel is not None and float(in_vessel[g].mean()) >= 0.5:
-            kind = "vessel"
-            vessels += 1
-        elif reaches_edge[g].any():          # it reaches the edge of the organ (the pleura): a tag, whatever follows
+        if reaches_edge[g].any():          # it reaches the edge of the organ (the pleura): a tag, whatever follows
             kind = "pleural_tag"
             tags += 1
         elif (continues and taper >= TAPERS_BELOW) or lying:

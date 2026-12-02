@@ -91,6 +91,9 @@ CTRATE8_SEED = 20261114
 # something is said so by the models; a model whose words are not in the sentence is asked again
 CTRATE9_LABELS = ROOT / "data/gold/ctrate9/labels.txt"
 CTRATE9_SEED = 20261115
+# the tenth (2 December 2026), for the one procedure of reading: training reports neither the eighth nor the ninth used
+CTRATE10_SEED = 20261202
+CTRATE10_LABELS = ROOT / "data/gold/ctrate10/labels.txt"
 SAMPLES = {"fresh": OWNER_LABELS, "statement": STATEMENT_LABELS, "claims": CLAIMS_LABELS, "claims2": CLAIMS2_LABELS,
            "claims3": CLAIMS3_LABELS, "claims4": CLAIMS4_LABELS, "ctrate": CTRATE_LABELS, "ctrate2": CTRATE2_LABELS,
            "ctrate3": CTRATE3_LABELS, "ctrate4": CTRATE4_LABELS,
@@ -550,7 +553,8 @@ def main(argv: list[str] | None = None) -> int:
                   CTRATE7_SEED: [CTRATE_LABELS, CTRATE2_LABELS, CTRATE3_LABELS, CTRATE4_LABELS, CTRATE5_LABELS,
                                  CTRATE6_LABELS],
                   # the training reports: the eighth drew from none used before, the ninth from none the eighth used
-                  CTRATE8_SEED: [], CTRATE9_SEED: [CTRATE8_LABELS]}
+                  CTRATE8_SEED: [], CTRATE9_SEED: [CTRATE8_LABELS],
+                  CTRATE10_SEED: [CTRATE8_LABELS, CTRATE9_LABELS]}
         for path in before.get(a.seed, [*LABELS.values(), *SAMPLES.values()]):
             if path.exists():
                 exclude |= {m.group(0) for line in path.read_text("utf-8").splitlines()

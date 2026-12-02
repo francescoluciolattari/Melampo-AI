@@ -100,16 +100,6 @@ def test_a_vessel_a_stretched_septum_and_a_pleural_tag_are_not_spicules():
     assert tag.pleural_tags == 1 and tag.spicules == 0 and tag.category == "smooth"
 
 
-def test_a_vessel_mask_tells_a_vessel_apart():
-    img = _lung()
-    img[SPHERE] = 0
-    _strand(img, (0, 0, 1), 6)
-    vessel = np.zeros(SHAPE, bool)
-    vessel[(P[..., 2] > 7) & (np.abs(P[..., 0]) < 2) & (np.abs(P[..., 1]) < 2)] = True
-    out = spicule_profile(_seen(img), SPHERE, AFF, vessel_mask=vessel)
-    assert out.vessels == 1 and out.spicules == 0
-
-
 def test_lobulation_from_the_harmonics_of_the_body():
     body = SPHERE.copy()
     for d in [(1, 0, 0), (0, 1, 0), (0, 0, 1), (0, -1, 0), (-1, 0, -1)]:
