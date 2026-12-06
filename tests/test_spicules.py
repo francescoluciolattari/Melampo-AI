@@ -4,9 +4,6 @@ septa and pleural tags, lobulation from the body's harmonics. Synthetic phantoms
 LIDC-IDRI."""
 
 import numpy as np
-import pytest
-
-pytest.importorskip("scipy")
 
 from melampo.imaging.spicules import fibonacci_sphere, spicule_profile
 
@@ -33,11 +30,23 @@ def _strand(img, direction, length, radius=1.0, tapers=True):
     img[(s >= -1) & (s <= length) & (perp <= width)] = -50
 
 
-def _seen(img, seed=0):
-    from scipy.ndimage import gaussian_filter
+def _blur(img, sigma_mm=0.6):
+    """The scanner's blur, a Gaussian of 0.6 mm (numpy only: scipy is not a dependency)."""
+    out = img.copy()
+    for axis, mm in enumerate(SP):
+        s = sigma_mm / mm
+        x = np.arange(-int(3 * s) - 1, int(3 * s) + 2)
+        k = np.exp(-0.5 * (x / s) ** 2)
+        k /= k.sum()
+        pad = [(0, 0)] * 3
+        pad[axis] = (len(x) // 2, len(x) // 2)
+        padded = np.pad(out, pad, mode="edge")
+        out = np.apply_along_axis(lambda v, k=k: np.convolve(v, k, mode="valid"), axis, padded)
+    return out
 
-    blurred = gaussian_filter(img, [0.6 / x for x in SP])
-    return blurred + np.random.default_rng(seed).normal(0, 20, SHAPE)
+
+def _seen(img, seed=0):
+    return _blur(img) + np.random.default_rng(seed).normal(0, 20, SHAPE)
 
 
 SIX = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (0, -1, 1), (-1, 1, 0), (0, -1, -1)]
@@ -48,9 +57,17 @@ def test_the_directions_cover_the_sphere():
     assert np.allclose(np.linalg.norm(d, axis=1), 1) and np.abs(d.mean(0)).max() < 0.01
 
 
-def test_a_smooth_nodule_has_no_spicule_even_on_a_jagged_hand_contour():
-    from scipy.ndimage import binary_dilation
+def _dilate(mask, iterations=1):
+    out = mask.copy()
+    for _ in range(iterations):
+        grown = out.copy()
+        for axis in range(out.ndim):
+            grown |= np.roll(out, 1, axis) | np.roll(out, -1, axis)
+        out = grown
+    return out
 
+
+def test_a_smooth_nodule_has_no_spicule_even_on_a_jagged_hand_contour():
     img = _lung()
     img[SPHERE] = 0
     img = _seen(img)
@@ -61,8 +78,8 @@ def test_a_smooth_nodule_has_no_spicule_even_on_a_jagged_hand_contour():
     hand = SPHERE.copy()
     for z in range(SHAPE[0]):
         if rng.random() < 0.5:
-            hand[z] = binary_dilation(SPHERE[z], iterations=int(rng.integers(1, 3)))
-    hand |= (binary_dilation(hand) & ~hand) & (rng.random(SHAPE) < 0.4)
+            hand[z] = _dilate(SPHERE[z], iterations=int(rng.integers(1, 3)))
+    hand |= (_dilate(hand) & ~hand) & (rng.random(SHAPE) < 0.4)
     jagged = spicule_profile(img, hand, AFF)
     assert jagged.category == "smooth" and jagged.spicules == 0
     assert jagged.roughness > smooth.roughness                  # the steps are measured, and kept apart

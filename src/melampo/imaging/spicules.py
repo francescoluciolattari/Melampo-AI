@@ -17,7 +17,7 @@ network (19 October 2026). A network's region, smooth, may also leave the true s
 (Fibonacci lattice). Along each, the image and the mask are sampled every quarter of a millimetre, between voxels:
 
 1. *The body.* The surface of the region along each direction, between voxels (where the interpolated mask crosses
-   0.5), is fitted with spherical harmonics up to a fixed degree: the smooth body. What is finer than that degree,
+   0.5), is fitted with spherical harmonics up to a fixed degree (as polynomials of the direction, which span them): the smooth body. What is finer than that degree,
    the steps and the jagged edge of a hand contour, is not the body and is not read as a spicule.
 2. *The strands.* Beyond the smooth body, how far the image stays on the lesion's side of a threshold between the
    lesion and the tissue around it (the tissue around measured on the image itself, in a shell 5-10 mm from the
@@ -25,7 +25,7 @@ network (19 October 2026). A network's region, smooth, may also leave the true s
    is the median of these lengths over all the directions, and a strand is what goes beyond it. A strand is read in
    the image whether the mask includes it or not: the same spicules on a hand contour and on a network's region.
 3. *The spicules.* Neighbouring directions with a strand are one strand. A strand is a spicule when it is thin at its
-   base, tapers (its cross-section -- the excess over the tissue around, summed across it -- at three fifths of its
+   base but not thinner than the blur of the edge, tapers (its cross-section -- the excess over the tissue around, summed across it -- at three fifths of its
    length below the one at a fifth, away from its blurred end: the blur moves it between voxels but keeps it) and ends before the reach
    of the reading; one that goes on to the reach without tapering, or lies against the lesion as a long band, is a
    vessel, one that reaches the edge of the organ is a pleural tag. The vessels are told by their shape in the image,
@@ -69,7 +69,7 @@ class Strand:
     length_mm: float
     base_width_mm: float
     taper: float               # cross-section at 3/5 of the length over the one at 1/5 (below 1: it tapers)
-    kind: str                  # spicule / vessel / pleural_tag / not_tapering / broad
+    kind: str                  # spicule / vessel / pleural_tag / not_tapering / broad / fragment
 
 
 @dataclass
@@ -100,33 +100,52 @@ def fibonacci_sphere(n: int = DIRECTIONS) -> np.ndarray:
     return np.stack([np.cos(polar), np.sin(polar) * np.sin(azimuth), np.sin(polar) * np.cos(azimuth)], axis=1)
 
 
-def _real_harmonics(dirs: np.ndarray, degree: int) -> tuple[np.ndarray, np.ndarray]:
-    """The real spherical harmonics up to ``degree`` at ``dirs``, and the degree of each column."""
-    from scipy.special import sph_harm_y
+def _polynomials(dirs: np.ndarray, degree: int) -> np.ndarray:
+    """The monomials z^a y^b x^c with a + b + c <= ``degree`` at the directions: on the sphere they span the same
+    functions as the spherical harmonics up to that degree (numpy only)."""
+    z, y, x = dirs[:, 0], dirs[:, 1], dirs[:, 2]
+    cols = [z ** a * y ** b * x ** c for a in range(degree + 1) for b in range(degree + 1 - a)
+            for c in range(degree + 1 - a - b)]
+    return np.stack(cols, axis=1)
 
-    polar = np.arccos(np.clip(dirs[:, 0], -1, 1))
-    azimuth = np.arctan2(dirs[:, 1], dirs[:, 2])
-    cols, degrees = [], []
-    for n in range(degree + 1):
-        for m in range(-n, n + 1):
-            y = sph_harm_y(n, abs(m), polar, azimuth)
-            cols.append(np.sqrt(2) * (y.imag if m < 0 else y.real) if m else y.real)
-            degrees.append(n)
-    return np.stack(cols, axis=1), np.array(degrees)
+
+def _fit(dirs: np.ndarray, values: np.ndarray, degree: int) -> np.ndarray:
+    basis = _polynomials(dirs, degree)
+    coef, *_ = np.linalg.lstsq(basis, values, rcond=None)
+    return basis @ coef
 
 
 def _sample(volume: np.ndarray, points_vox: np.ndarray, cval: float) -> np.ndarray:
-    from scipy.ndimage import map_coordinates
+    """Trilinear interpolation of ``volume`` at voxel coordinates (numpy only); ``cval`` outside the volume."""
+    shape = np.array(volume.shape)
+    p = points_vox.reshape(-1, 3)
+    out = np.full(len(p), cval, dtype=float)
+    ok = ((p >= 0) & (p <= shape - 1)).all(1)
+    q = p[ok]
+    base = np.minimum(np.floor(q).astype(int), shape - 2)
+    base = np.maximum(base, 0)
+    f = q - base
+    acc = np.zeros(len(q))
+    for dz in (0, 1):
+        for dy in (0, 1):
+            for dx in (0, 1):
+                w = ((f[:, 0] if dz else 1 - f[:, 0]) * (f[:, 1] if dy else 1 - f[:, 1])
+                     * (f[:, 2] if dx else 1 - f[:, 2]))
+                idx = np.minimum(base + np.array([dz, dy, dx]), shape - 1)
+                acc += w * volume[idx[:, 0], idx[:, 1], idx[:, 2]]
+    out[ok] = acc
+    return out.reshape(points_vox.shape[:-1])
 
-    shape = points_vox.shape[:-1]
-    flat = points_vox.reshape(-1, 3).T
-    return map_coordinates(volume, flat, order=1, mode="constant", cval=cval).reshape(shape)
 
-
-def _neighbours(dirs: np.ndarray, k: int = 6) -> np.ndarray:
-    from scipy.spatial import cKDTree
-
-    return cKDTree(dirs).query(dirs, k=k + 1)[1][:, 1:]
+def _neighbours(dirs: np.ndarray, k: int = 6, block: int = 500) -> np.ndarray:
+    out = np.empty((len(dirs), k), dtype=int)
+    for at in range(0, len(dirs), block):
+        dots = dirs[at:at + block] @ dirs.T
+        dots[np.arange(len(dots)), np.arange(at, at + len(dots))] = -2
+        part = np.argpartition(-dots, k, axis=1)[:, :k]
+        order = np.argsort(-np.take_along_axis(dots, part, 1), axis=1)
+        out[at:at + block] = np.take_along_axis(part, order, 1)
+    return out
 
 
 def _groups(candidates: np.ndarray, neighbours: np.ndarray) -> list[list[int]]:
@@ -149,9 +168,8 @@ def _groups(candidates: np.ndarray, neighbours: np.ndarray) -> list[list[int]]:
 
 def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: np.ndarray | None = None,
                     directions: int = DIRECTIONS) -> SpiculeProfile:
-    """Spicules and lobulation of the lesion ``region`` read on ``image`` (``spicules`` module docstring)."""
-    from scipy.ndimage import distance_transform_edt
-
+    """Spicules and lobulation of the lesion ``region`` read on ``image`` (``spicules`` module docstring). Numpy
+    only: scipy is not a dependency of Melampo."""
     region = np.asarray(region, dtype=bool)
     if not region.any():
         return SpiculeProfile("not_judged", reason="empty_region")
@@ -164,27 +182,13 @@ def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: n
     region = region[box]
     image = np.asarray(image, dtype=float)[box]
     organ_mask = np.asarray(organ_mask, dtype=bool)[box] if organ_mask is not None else None
-    # the tissue around, measured on the image: a shell 5-10 mm from the region (inside the organ when known)
-    outside = distance_transform_edt(~region, sampling=sp)
-    shell = (outside >= SHELL_MM[0]) & (outside <= SHELL_MM[1])
-    if organ_mask is not None:
-        shell &= np.asarray(organ_mask, dtype=bool)
-    if shell.sum() < 50:
-        return SpiculeProfile("no_background", reason="no_tissue_around")
-    around = image[shell]
-    background = float(np.median(around))
-    spread = float(1.4826 * np.median(np.abs(around - background))) or 1.0
-    lesion = float(np.median(image[region]))
-    sign = 1.0 if lesion >= background else -1.0
-    threshold = background + sign * min(NOISE_K * spread, abs(lesion - background) / 2)
-
     centre = np.argwhere(region).mean(0)
     dirs = fibonacci_sphere(directions)
     extent = float(np.linalg.norm((np.argwhere(region).max(0) - np.argwhere(region).min(0) + 1) * sp))
     t = np.arange(0.0, extent + REACH_MM + STEP_MM, STEP_MM)
     points = centre + (t[None, :, None] * dirs[:, None, :]) / sp            # (direction, step, zyx) in voxels
     inside = _sample(region.astype(float), points, 0.0)
-    values = _sample(image, points, background)
+    values = _sample(image, points, np.nan)
     organ = _sample(np.asarray(organ_mask, dtype=float), points, 0.0) if organ_mask is not None else None
 
     # 1. the surface between voxels, then the smooth body
@@ -197,11 +201,25 @@ def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: n
     mean_radius = float(surface.mean())
     if mean_radius < MIN_RADIUS_MM:
         return SpiculeProfile("not_judged", mean_radius_mm=round(mean_radius, 2), reason="too_small")
-    basis, degrees = _real_harmonics(dirs, DEGREE)
-    coef, *_ = np.linalg.lstsq(basis, surface, rcond=None)
-    body = basis @ coef
-    lobulation = float(np.sqrt(np.mean((basis[:, degrees >= 3] @ coef[degrees >= 3]) ** 2)) / mean_radius)
+    body = _fit(dirs, surface, DEGREE)
+    lobulation = float(np.sqrt(np.mean((body - _fit(dirs, surface, 2)) ** 2)) / mean_radius)
     roughness = float(np.sqrt(np.mean((surface - body) ** 2)) / mean_radius)
+
+    # the tissue around, measured on the image: along every direction, 5-10 mm beyond the body (inside the organ
+    # when known)
+    beyond_body = t[None, :] - body[:, None]
+    shell = (beyond_body >= SHELL_MM[0]) & (beyond_body <= SHELL_MM[1]) & ~np.isnan(values)
+    if organ is not None:
+        shell &= organ >= 0.5
+    if shell.sum() < 50:
+        return SpiculeProfile("no_background", mean_radius_mm=round(mean_radius, 2), reason="no_tissue_around")
+    around = values[shell]
+    background = float(np.median(around))
+    spread = float(1.4826 * np.median(np.abs(around - background))) or 1.0
+    lesion = float(np.median(image[region]))
+    sign = 1.0 if lesion >= background else -1.0
+    threshold = background + sign * min(NOISE_K * spread, abs(lesion - background) / 2)
+    values = np.where(np.isnan(values), background, values)
 
     # 2. the strands beyond the smooth body, on the image
     start = np.clip(np.searchsorted(t, body), 0, len(t) - 1)
@@ -267,6 +285,10 @@ def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: n
             kind = "not_tapering"           # a stretched septum: linear, of constant section (NCIt)
         elif base > MAX_BASE_MM:
             kind = "broad"
+        elif base < transition:
+            # thinner than the image's own blur at the edge (the transition measured on this lesion): noise, not a
+            # structure the scanner resolved
+            kind = "fragment"
         else:
             kind = "spicule"
             spicules += 1
