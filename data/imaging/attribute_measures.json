@@ -163,6 +163,6 @@
     }
   },
   "not_measured_elsewhere": {
-    "imaging.longitudinal": "the constants of the link between two exams of one person (SAME_FRAME_DISTANCE_MM 15, IN_ORGAN_DISTANCE 0.25, MAX_GROWTH_PER_MONTH 3, MIN_SCORE 0.5, TIE_MARGIN 0.1) cite no source; the module is not used by the flow until they are measured: the noise of position and size on the test-retest pairs of RIDER Lung CT, the growth on the yearly screens of NLST"
+    "imaging.longitudinal": "the link between two exams of one person (7 December 2026): two lesions are the same only when one lies inside the other within the error of the exams (half the coarsest spacing of each, plus the repositioning shift REPOSITIONING_MM, 0 until measured on the test-retest pairs of RIDER Lung CT); MAX_GROWTH_PER_MONTH 3, MIN_SCORE 0.5, TIE_MARGIN 0.1 accepted by the owner. The module stays out of the flow until the repositioning shift is measured (RIDER) and the growth seen on the yearly screens of NLST"
   }
 }

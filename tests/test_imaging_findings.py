@@ -8,7 +8,7 @@ import pytest
 
 from melampo.imaging import findings as fd
 from melampo.imaging.lesion_measures import lps_to_ras_affine, measure_region
-from melampo.imaging.longitudinal import link_exams, load_follows, relative_position
+from melampo.imaging.longitudinal import Region, link_exams, load_follows, superposition
 from melampo.imaging.segmenters import MaskSegmenter
 
 AFFINE = np.array([[0.8, 0, 0, -100.0], [0, 0.8, 0, -120.0], [0, 0, 2.5, 50.0], [0, 0, 0, 1.0]])  # col,row,slice
@@ -113,8 +113,38 @@ def test_two_equally_good_candidates_are_flagged():
     assert len(follows) == 1 and follows[0].ambiguous
 
 
-def test_position_inside_the_organ():
-    assert relative_position((5, 5, 5), ((0, 0, 0), (10, 20, 10))) == (0.5, 0.25, 0.5)
+def _region(center, radius, frame="1.2.3", organ=None):
+    return Region(ball(center, radius), AFFINE, organ, frame)
+
+
+def test_the_same_lesion_lies_inside_the_other_within_the_error_of_the_exams():
+    # 7 December 2026: superposition, not a distance between centres
+    grew = superposition(_region((-50, -70, 100), 6), _region((-50, -70, 100), 9))
+    assert grew["superposed"] and grew["change"] == "grew" and grew["how"] == "same_frame"
+    assert grew["earlier_in_later"] == 1.0 and grew["later_in_earlier"] < 1.0
+    assert superposition(_region((-50, -70, 100), 9), _region((-50, -70, 100), 6))["change"] == "shrank"
+    same = superposition(_region((-50, -70, 100), 8), _region((-50, -70, 100), 8))
+    assert same["change"] == "same"
+    # two lesions side by side, as large as each other: neither lies inside the other
+    apart = superposition(_region((-55, -70, 100), 6), _region((-45, -70, 100), 6))
+    assert not apart["superposed"] and apart["change"] == "apart"
+    # a shift smaller than the error of the exams (half the coarsest spacing of each) is not a difference
+    assert superposition(_region((-50, -70, 100), 8), _region((-50.5, -70, 100), 8))["superposed"]
+    # different frames: placed by the host organ, which moved with the patient
+    organ_a, organ_b = ((-80, -100, 80), (-20, -40, 120)), ((-70, -100, 80), (-10, -40, 120))
+    moved = superposition(_region((-50, -70, 100), 6, "f1", organ_a), _region((-40, -70, 100), 8, "f2", organ_b))
+    assert moved["how"] == "in_organ" and moved["change"] == "grew"
+    assert superposition(_region((-50, -70, 100), 6, "f1"), _region((-40, -70, 100), 8, "f2")) is None
+
+
+def test_two_lesions_not_lying_one_inside_the_other_are_never_linked():
+    a = _exam("st1", "2026-01-10", 6, center=(-55, -70, 100))
+    b = _exam("st2", "2026-04-10", 6, center=(-45, -70, 100))
+    regions = {a.id: _region((-55, -70, 100), 6), b.id: _region((-45, -70, 100), 6)}
+    assert link_exams([a], [b], regions=regions) == []
+    regions[b.id] = _region((-55, -70, 100), 8)
+    (f,) = link_exams([a], [b], regions=regions)
+    assert any(r.startswith("superposed:same_frame:grew") for r in f.reasons)
 
 
 def test_findings_and_follows_in_falkordb(tmp_path):

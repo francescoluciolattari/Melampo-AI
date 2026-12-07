@@ -153,7 +153,7 @@ are removed when that step no longer does. Removed on the same day, as no longer
 | Module | Kept for |
 |---|---|
 | `memory/case_graph_store.py` | the case graph in a local FalkorDB (never the cloud free tier: patients' data) |
-| `imaging/longitudinal.py` | the follow-up: a finding of one exam linked to the same finding of the next (its constants cite no source: to measure on RIDER and NLST, or to remove) |
+| `imaging/longitudinal.py` | the follow-up: a finding of one exam linked to the same finding of the next only when one lesion lies inside the other within the error of the exams (7 December 2026); out of the flow until the repositioning shift is measured on RIDER and the growth on NLST |
 | `evaluation/enumeration_bench.py` | measuring the differential itself: spread, rank, when not to rank |
 | `evaluation/calibration.py` | the calibration of the confidences, before any is shown to a physician |
 | `evaluation/model_release_gate.py` | the gate a model passes before a release |
