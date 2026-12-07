@@ -107,6 +107,7 @@
     "relative",
     "flag:high_density_focus",
     "flag:contains_fat",
-    "flag:cavitated"
+    "flag:cavitated",
+    "outline"
   ]
 }

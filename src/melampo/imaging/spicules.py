@@ -31,7 +31,16 @@ network (19 October 2026). A network's region, smooth, may also leave the true s
    vessel, one that reaches the edge of the organ is a pleural tag. The vessels are told by their shape in the image,
    as a radiologist tells them: no atlas or mask of the vessels is needed.
 4. *The lobulation.* The share of the body's undulation in the harmonics from degree 3 to the fitted degree (degree 2
-   is the elongation and flatness of an ellipsoid, not a lobule), against the mean radius.
+   is the elongation and flatness of an ellipsoid, not a lobule), against the mean radius, with notches between
+   the lobes in at least one plane (a polygon's outline turns only forward).
+5. *The angles* (7 December 2026). The literature describes the benign intrapulmonary lymph node as round, oval or
+   polygonal, often triangular or lentiform in one plane and oval in another (Radiology: Cardiothoracic Imaging
+   2020, e190159), and readers judge it plane by plane. Spherical harmonics are smooth and cut a corner off, and
+   the mask's steps are not the lesion's corners, so the angles are traced on the image: in the axial, coronal and
+   sagittal planes through the centre, the outline where the image crosses halfway between the lesion and the
+   tissue around, smoothed at the image's own scale; a corner is a short stretch that turns much more than a
+   circle of the same perimeter (the ends of an ellipse do not). Polygonal with three corners or more in a plane,
+   angular with two, rounded otherwise.
 
 The category: spiculated with two spicules or more (the NCIt definition), else lobulated when the lobulation reaches
 its threshold, else smooth with no spicule, else irregular. Everything measured is kept. The thresholds below are
@@ -62,6 +71,11 @@ MAX_BASE_MM = 3.0            # a spicule is thin at its base
 TAPERS_BELOW = 1.0           # its cross-section at 3/5 of its length below this share of the one at 1/5
 LOBULATED = 0.05             # the lobulation (relative undulation, degrees 3..DEGREE) of a lobulated contour
 MIN_RADIUS_MM = 2.5          # below this mean radius the margin is not judged (a few voxels)
+# the outline in the three planes (7 December 2026): the angles of a polygonal, triangular or lentiform nodule
+PLANE_BAND_DEG = 2.0         # the directions within this angle of a plane trace the lesion's section in it
+CORNER_WINDOW_MM = 2.0       # a corner: the outline turns within this arc length...
+CORNER_OVER_CIRCLE = 4.0     # ...this many times more than a circle of the same perimeter turns (an ellipse's
+                             # ends, 10 by 6 mm, turn 2.3 times as much: not corners)
 
 
 @dataclass(frozen=True)
@@ -86,6 +100,11 @@ class SpiculeProfile:
     strands: list[dict[str, Any]] = field(default_factory=list)
     vessels: int = 0
     pleural_tags: int = 0
+    # the outline of the section in the axial, coronal and sagittal planes, traced on the image (7 December 2026):
+    # the corners (convex angles) in each plane and the outline -- polygonal (three corners or more in a plane),
+    # angular (two: a lentiform or spindle section), rounded
+    corners: dict[str, int] = field(default_factory=dict)
+    outline: str = ""
     reason: str = ""
 
     def as_dict(self) -> dict[str, Any]:
@@ -166,6 +185,51 @@ def _groups(candidates: np.ndarray, neighbours: np.ndarray) -> list[list[int]]:
     return out
 
 
+def _corners_in_plane(dirs: np.ndarray, radius: np.ndarray, normal: np.ndarray, sigma_mm: float
+                      ) -> tuple[int, int]:
+    """The convex corners of the lesion's section in the plane through its centre with this ``normal``: the
+    directions near the plane trace the outline; along it, resampled every quarter of a millimetre and smoothed at
+    the image's own scale, a corner is a stretch of ``CORNER_WINDOW_MM`` that turns ``CORNER_OVER_CIRCLE`` times
+    more than a circle of the same perimeter; a notch, one that turns back (concave) as much as a circle turns
+    forward twice over. The corners and the notches; (-1, -1) when the section cannot be traced."""
+    near = np.abs(dirs @ normal) < np.sin(np.radians(PLANE_BAND_DEG))
+    if near.sum() < 24 or not np.isfinite(radius[near]).all():
+        return -1, -1
+    u = np.cross(normal, [1.0, 0.0, 0.0] if abs(normal[0]) < 0.9 else [0.0, 1.0, 0.0])
+    u /= np.linalg.norm(u)
+    v = np.cross(normal, u)
+    d = dirs[near]
+    angle = np.arctan2(d @ v, d @ u)
+    order = np.argsort(angle)
+    pts = np.stack([np.cos(angle[order]), np.sin(angle[order])], 1) * radius[near][order, None]
+    closed = np.vstack([pts, pts[:1]])
+    seg = np.linalg.norm(np.diff(closed, axis=0), axis=1)
+    arc = np.concatenate([[0.0], np.cumsum(seg)])
+    perimeter = float(arc[-1])
+    if perimeter <= 0:
+        return -1, -1
+    s = np.arange(0.0, perimeter, STEP_MM)
+    xy = np.stack([np.interp(s, arc, closed[:, 0]), np.interp(s, arc, closed[:, 1])], 1)
+    # smoothing at the image's scale, around the closed outline
+    k = np.arange(-int(3 * sigma_mm / STEP_MM) - 1, int(3 * sigma_mm / STEP_MM) + 2) * STEP_MM
+    w = np.exp(-0.5 * (k / max(sigma_mm, STEP_MM)) ** 2)
+    w /= w.sum()
+    pad = len(k) // 2
+    xy = np.stack([np.convolve(np.concatenate([c[-pad:], c, c[:pad]]), w, "valid") for c in xy.T], 1)
+    tangent = np.roll(xy, -1, 0) - xy
+    heading = np.unwrap(np.arctan2(tangent[:, 1], tangent[:, 0]))
+    turn = np.diff(np.concatenate([heading, heading[:1] + 2 * np.pi * np.sign(heading[-1] - heading[0] or 1)]))
+    window = max(int(CORNER_WINDOW_MM / STEP_MM), 1)
+    turned = np.convolve(np.concatenate([turn, turn[:window]]), np.ones(window), "valid")[: len(turn)]
+    circle = 2 * np.pi * CORNER_WINDOW_MM / perimeter
+    sharp = turned > CORNER_OVER_CIRCLE * circle
+    back = turned < -2 * circle
+    # each run of sharp (or of concave) windows around the outline is one corner (one notch)
+    corners = int(np.sum(sharp & ~np.roll(sharp, 1))) if not sharp.all() else 0
+    notches = int(np.sum(back & ~np.roll(back, 1))) if not back.all() else 0
+    return corners, notches
+
+
 def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: np.ndarray | None = None,
                     directions: int = DIRECTIONS) -> SpiculeProfile:
     """Spicules and lobulation of the lesion ``region`` read on ``image`` (``spicules`` module docstring). Numpy
@@ -220,6 +284,23 @@ def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: n
     sign = 1.0 if lesion >= background else -1.0
     threshold = background + sign * min(NOISE_K * spread, abs(lesion - background) / 2)
     values = np.where(np.isnan(values), background, values)
+
+    # the outline traced on the image, not on the mask: along each direction, where the image first crosses
+    # halfway between the lesion and the tissue around (between voxels); its corners in the three planes
+    half = (lesion + background) / 2
+    beyond_half = sign * (values - half) < 0
+    cross = np.where(beyond_half.any(1), beyond_half.argmax(1), len(t) - 1)
+    j = np.clip(cross, 1, len(t) - 1)
+    va, vb = values[np.arange(len(dirs)), j - 1], values[np.arange(len(dirs)), j]
+    frac = np.where(va != vb, (va - half) / np.where(va != vb, va - vb, 1.0), 0.0)
+    edge_radius = t[j - 1] + np.clip(frac, 0, 1) * STEP_MM
+    sigma = float(max(sp)) / 2
+    traced = {name: _corners_in_plane(dirs, edge_radius, np.array(n, float), sigma)
+              for name, n in (("axial", (1, 0, 0)), ("coronal", (0, 1, 0)), ("sagittal", (0, 0, 1)))}
+    corners = {name: c for name, (c, _) in traced.items()}
+    notched = any(n > 0 for _, n in traced.values())
+    most = max(corners.values())
+    outline = "polygonal" if most >= 3 else ("angular" if most == 2 else ("rounded" if most >= 0 else ""))
 
     # 2. the strands beyond the smooth body, on the image
     start = np.clip(np.searchsorted(t, body), 0, len(t) - 1)
@@ -296,14 +377,16 @@ def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: n
 
     if spicules >= 2:
         category = "spiculated"
-    elif lobulation >= LOBULATED:
+    elif lobulation >= LOBULATED and notched:
+        # an undulating contour has notches between its lobes; a polygon's body turns only forward
         category = "lobulated"
     elif spicules == 0:
         category = "smooth"
     else:
         category = "irregular"
     return SpiculeProfile("read", category, spicules, round(mean_radius, 2), round(transition, 2), round(background, 1),
-                          round(threshold, 1), round(lobulation, 4), round(roughness, 4), strands, vessels, tags)
+                          round(threshold, 1), round(lobulation, 4), round(roughness, 4), strands, vessels, tags,
+                          corners, outline)
 
 
 __all__ = ["SpiculeProfile", "Strand", "fibonacci_sphere", "spicule_profile"]

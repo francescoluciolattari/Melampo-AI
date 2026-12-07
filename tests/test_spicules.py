@@ -147,3 +147,29 @@ def test_what_cannot_be_judged():
         _strand(liver, d, 6.0)
         liver[liver == -50] = -10
     assert spicule_profile(_seen(liver), SPHERE, AFF).category == "spiculated"
+
+
+def _triangle():
+    """A triangular prism: a triangle in the axial plane, as a lymph node flattened against a fissure."""
+    y, x = P[..., 1], P[..., 2]
+    tri = np.abs(P[..., 0]) <= 5
+    for deg in (90, 210, 330):
+        a = np.radians(deg)
+        tri &= (y * np.sin(a) + x * np.cos(a)) <= 4.5
+    return tri
+
+
+def test_the_angles_of_the_outline_traced_on_the_image():
+    for body, outline in ((SPHERE, "rounded"), ((P[..., 0] / 10) ** 2 + (P[..., 1] / 6) ** 2 + (P[..., 2] / 6) ** 2 <= 1,
+                                                 "rounded"), (_triangle(), "polygonal")):
+        img = _lung()
+        img[body] = 0
+        out = spicule_profile(_seen(img), body, AFF)
+        assert out.outline == outline, (outline, out.corners)
+    tri = _triangle()
+    img = _lung()
+    img[tri] = 0
+    out = spicule_profile(_seen(img), tri, AFF)
+    assert out.corners["axial"] == 3 and out.category == "smooth"       # a polygon is not lobulated: no notches
+    # the corners come from the image, not from the mask: the same on a mask grown by a voxel
+    assert spicule_profile(_seen(img), _dilate(tri), AFF).corners["axial"] == 3

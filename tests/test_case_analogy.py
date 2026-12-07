@@ -266,7 +266,7 @@ def test_an_attribute_counts_only_with_a_qualifying_measure(tmp_path):
     assert status["contour"]["measures"] == 1 and not status["contour"]["counts"]
     assert all(s["to_qualify"] for s in status.values())
     # every attribute the comparison reads is in the registry (one that is not would never count, silently)
-    names = {attr for _, attr in ca._CATEGORIES} | {"involvement", "density_bands", "shape", "volume", "spicules"}
+    names = {attr for _, attr in ca._CATEGORIES} | {"involvement", "density_bands", "shape", "volume", "spicules", "outline"}
     density = (ROOT / "src/melampo/imaging/density.py").read_text()
     names |= {f"flag:{x}" for x in re.findall(r'flags\.append\("(\w+)"\)', density)}
     assert names == set(status)

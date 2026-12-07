@@ -96,6 +96,8 @@ def _categories(image: dict[str, Any]) -> dict[str, str]:
     out = {attr: v for part, attr in _CATEGORIES if (v := (image.get(part) or {}).get(attr))}
     if spicules := (image.get("spicules") or {}).get("category"):
         out["spicules"] = spicules              # the contour read on the image (``imaging.spicules``)
+    if outline := (image.get("spicules") or {}).get("outline"):
+        out["outline"] = outline                # polygonal / angular / rounded, traced on the image
     return out
 
 
@@ -229,7 +231,7 @@ def _finding_match(a: dict[str, Any], b: dict[str, Any], counting: frozenset[str
             recorded["alike" if same else "differ"].append(text)
 
     ca, cb = _categories(ia), _categories(ib)
-    for attr in (a for a in [x for _, x in _CATEGORIES] + ["spicules"] if a in ca and a in cb):
+    for attr in (a for a in [x for _, x in _CATEGORIES] + ["spicules", "outline"] if a in ca and a in cb):
         note(attr, ca[attr] == cb[attr], f"{attr}={ca[attr]}" if ca[attr] == cb[attr] else
              f"{attr}: {ca[attr]} / {cb[attr]}")
     fa, fb = _flags(ia), _flags(ib)

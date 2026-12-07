@@ -69,8 +69,9 @@ def value_of(image: dict[str, Any] | None, attribute: str) -> Any:
         return d.get(attribute) or None
     if attribute in ("contour", "sharpness"):
         return g.get(attribute) or None
-    if attribute == "spicules":
-        return (image.get("spicules") or {}).get("category") or None
+    if attribute in ("spicules", "outline"):
+        key = "category" if attribute == "spicules" else "outline"
+        return (image.get("spicules") or {}).get(key) or None
     if attribute in ("zone", "host"):
         return p.get(attribute) or None
     if attribute.startswith("flag:"):

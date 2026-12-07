@@ -48,6 +48,11 @@
       "measures": [],
       "to_qualify": "the spiculation and lobulation ratings of the four LIDC-IDRI readers on patients outside the pilot release (no known issue there), its thresholds chosen on the 'misura' group and verified on the 'verifica' group of data/lidc/selection_contour_*.json"
     },
+    "outline": {
+      "read_by": "imaging.spicules: the outline of the section in the axial, coronal and sagittal planes, traced on the image; polygonal (three corners or more in a plane), angular (two), rounded",
+      "measures": [],
+      "to_qualify": "no public dataset with several readers' judgement of a polygonal, triangular or lentiform outline is known yet (the LIDC-IDRI sphericity rates linear / ovoid / round, not corners); the readers of perifissural nodules in the literature disagree on it (Radiology: Cardiothoracic Imaging 2020, e190159)"
+    },
     "sharpness": {
       "read_by": "imaging.margins: sharp / blurred, from the width of the transition at the edge",
       "measures": [
