@@ -28,6 +28,10 @@ Con "contorno" (29 novembre 2026) i noduli per il contorno, fuori dai 399 casi d
 tabella TCIA NBIAtoTCIA-patientIDs-official.xls caricata come dataset Kaggle "lidc-nbia-to-tcia" (privato).
   python kaggle_api.py push lidc contorno       poi status lidc contorno, output lidc contorno
   python kaggle_api.py push lidc contorno verifica
+Una sessione Kaggle dura al massimo 12 ore (8 dicembre 2026): dopo 10 ore il giro non comincia altri noduli e finisce
+da solo. Se ne restano, "riprendi" lancia un secondo giro che monta l'output del primo e legge solo i mancanti.
+  python kaggle_api.py push lidc contorno riprendi            poi status/output lidc contorno riprendi
+  python kaggle_api.py push lidc contorno verifica riprendi
 """
 import base64, json, os, sys, urllib.parse, urllib.request
 
@@ -39,12 +43,17 @@ HOLDOUT = "holdout" in sys.argv[2:]
 LIDC = "lidc" in sys.argv[2:]
 VERIFICA = LIDC and "verifica" in sys.argv[2:]
 CONTORNO = LIDC and "contorno" in sys.argv[2:]
+RIPRENDI = LIDC and "riprendi" in sys.argv[2:]
+FIRST_SLUG = ""
 if LIDC:
     GPU_SLUG = "melampo-lidc" + ("-contorno" if CONTORNO else "") + ("-verifica" if VERIFICA else "")
-    SLUG = "melampo-lidc-replay" + ("-verifica" if VERIFICA else "") if REPLAY else GPU_SLUG
+    if RIPRENDI:   # il giro che continua quello interrotto: ne monta l'output (righe e maschere)
+        FIRST_SLUG, GPU_SLUG = GPU_SLUG, GPU_SLUG + "-riprendi"
+    SLUG = "melampo-lidc-replay" + ("-contorno" if CONTORNO else "") + ("-verifica" if VERIFICA else "") + \
+        ("-riprendi" if RIPRENDI else "") if REPLAY else GPU_SLUG
     NOTEBOOK = os.path.join(HERE, "kaggle_lidc.ipynb")
     OUT = "output" + ("_replay" if REPLAY else "") + "_lidc" + ("_contorno" if CONTORNO else "") + \
-        ("_verifica" if VERIFICA else "")
+        ("_verifica" if VERIFICA else "") + ("_riprendi" if RIPRENDI else "")
 else:
     GPU_SLUG = "melampo-imaging-holdout" if HOLDOUT else "melampo-imaging-probe"   # the run whose masks are read back
     SLUG = GPU_SLUG
@@ -124,7 +133,7 @@ def main():
             "enableInternet": True, "competitionDataSources": [],
             "datasetDataSources": [f"{user}/lidc-nbia-to-tcia"] if CONTORNO else [],
             # la rilettura monta l'output dell'ultimo giro con GPU (le maschere salvate) in /kaggle/input
-            "kernelDataSources": [f"{user}/{GPU_SLUG}"] if REPLAY else [],
+            "kernelDataSources": [f"{user}/{GPU_SLUG}"] if REPLAY else [f"{user}/{FIRST_SLUG}"] if FIRST_SLUG else [],
             "modelDataSources": [], "categoryIds": []}
         if not REPLAY:
             body["machineShape"] = "NvidiaTeslaT4"

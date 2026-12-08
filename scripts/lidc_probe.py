@@ -25,7 +25,11 @@ Nothing here is tuned: the numbers are a measure of what radiologists do. A rule
 verified on the set "verifica" of the same file, never seen while choosing.
 
     python scripts/lidc_probe.py --set misura --dicom-root DIR --out lidc.json [--device cuda] [--limit N]
-        [--save-masks DIR | --from-masks DIR] [--isolate]
+        [--save-masks DIR | --from-masks DIR] [--isolate] [--resume OLD.json] [--stop-after-hours H]
+
+A Kaggle session ends at 12 hours and a nodule takes about ten minutes (8 December 2026: the contour run was cut
+at 72 of 80). ``--stop-after-hours`` starts no nodule after that many hours, so the session ends by itself with its
+output; ``--resume`` keeps the rows of an earlier run and reads only the nodules it did not finish.
 
 The DICOM series are read from ``DIR/<SeriesInstanceUID>/`` (as ``tcia_utils.nbia.downloadSeries`` writes them).
 """
@@ -336,9 +340,30 @@ def probe_nodule(item: dict, dicom_root: Path, lesion_seg, organ_seg, save_masks
     return row
 
 
+def item_id(item: dict) -> str:
+    return f"{item.get('patient')}_{(item.get('annotation_ids') or ['?'])[0]}"
+
+
+def resumed(items: list[dict], old: Path | None) -> tuple[list[dict], list[dict]]:
+    """(rows kept from an earlier run, items still to read): a row with an error is read again."""
+    if old is None or not old.exists():
+        return [], items
+    wanted = {item_id(i) for i in items}
+    kept = [r for r in json.loads(old.read_text()) if r.get("id") in wanted and "error" not in r]
+    done = {r["id"] for r in kept}
+    return kept, [i for i in items if item_id(i) not in done]
+
+
+def time_left(started: float, hours: float) -> bool:
+    return not hours or time.time() - started < hours * 3600
+
+
 def run(items: list[dict], dicom_root: Path, device: str, out_path: Path | None, save_masks: Path | None = None,
-        from_masks: Path | None = None, prompt_from_texture: bool = False) -> list[dict]:
+        from_masks: Path | None = None, prompt_from_texture: bool = False, rows: list[dict] | None = None,
+        stop_after_hours: float = 0.0) -> list[dict]:
     from imaging_probe import ReplaySegmenters, _free_memory
+
+    started = time.time()
 
     if from_masks is not None:
         lesion_seg = organ_seg = ReplaySegmenters(from_masks)
@@ -347,14 +372,16 @@ def run(items: list[dict], dicom_root: Path, device: str, out_path: Path | None,
 
         lesion_seg = VoxTellSegmenter(device=device)
         organ_seg = TotalSegmentatorSegmenter(fast=True, device="gpu" if device == "cuda" else "cpu")
-    rows = []
-    for item in items:
+    rows = list(rows or [])
+    for n, item in enumerate(items):
+        if not time_left(started, stop_after_hours):
+            print(f"stopped after {stop_after_hours} h: {len(items) - n} nodules left", flush=True)
+            break
         try:
             row = probe_nodule(item, dicom_root, lesion_seg, organ_seg, save_masks,
                                prompt_from_texture=prompt_from_texture)
         except Exception as error:  # noqa: BLE001 -- one nodule failing must not lose the others
-            row = {"id": f"{item.get('patient')}_{(item.get('annotation_ids') or ['?'])[0]}",
-                   "error": f"{type(error).__name__}: {error}"[:500]}
+            row = {"id": item_id(item), "error": f"{type(error).__name__}: {error}"[:500]}
         rows.append(row)
         print(json.dumps(row, default=float), flush=True)
         if out_path is not None:
@@ -363,12 +390,16 @@ def run(items: list[dict], dicom_root: Path, device: str, out_path: Path | None,
     return rows
 
 
-def run_isolated(items, args, out_path: Path) -> list[dict]:
+def run_isolated(items, args, out_path: Path, rows: list[dict] | None = None) -> list[dict]:
     import subprocess
     import tempfile
 
-    rows = []
-    for item in items:
+    started = time.time()
+    rows = list(rows or [])
+    for n, item in enumerate(items):
+        if not time_left(started, args.stop_after_hours):
+            print(f"stopped after {args.stop_after_hours} h: {len(items) - n} nodules left", flush=True)
+            break
         with tempfile.TemporaryDirectory() as tmp:
             sel, res = Path(tmp) / "one.json", Path(tmp) / "row.json"
             sel.write_text(json.dumps({args.set: [item]}))
@@ -383,7 +414,7 @@ def run_isolated(items, args, out_path: Path) -> list[dict]:
             try:
                 row = json.loads(res.read_text())[0]
             except Exception:  # noqa: BLE001
-                row = {"id": f"{item.get('patient')}_{item['annotation_ids'][0]}",
+                row = {"id": item_id(item),
                        "error": f"process ended with code {done.returncode} (killed: -9 is the system out of memory)"}
         rows.append(row)
         print(json.dumps(row, default=float), flush=True)
@@ -402,6 +433,8 @@ def main(argv=None) -> int:
     ap.add_argument("--save-masks", metavar="DIR")
     ap.add_argument("--from-masks", metavar="DIR")
     ap.add_argument("--isolate", action="store_true")
+    ap.add_argument("--resume", metavar="OLD.json", help="keep the rows of an earlier run; read only the others")
+    ap.add_argument("--stop-after-hours", type=float, default=0.0, help="start no nodule after these hours")
     ap.add_argument("--prompt-from-texture", action="store_true",
                     help="ask VoxTell with the report's words for the nodule's kind (solid, part-solid, ground glass)")
     args = ap.parse_args(argv)
@@ -409,12 +442,16 @@ def main(argv=None) -> int:
     if args.limit:
         items = items[: args.limit]
     out = Path(args.out)
+    kept, items = resumed(items, Path(args.resume) if args.resume else None)
+    if kept:
+        print(f"resumed: {len(kept)} nodules kept, {len(items)} to read", flush=True)
     if args.isolate and len(items) > 1:
-        rows = run_isolated(items, args, out)
+        rows = run_isolated(items, args, out, kept)
     else:
         rows = run(items, Path(args.dicom_root), args.device, out,
                    Path(args.save_masks) if args.save_masks else None,
-                   Path(args.from_masks) if args.from_masks else None, args.prompt_from_texture)
+                   Path(args.from_masks) if args.from_masks else None, args.prompt_from_texture, kept,
+                   args.stop_after_hours)
     out.write_text(json.dumps(rows, indent=1, default=float))
     return 0
 

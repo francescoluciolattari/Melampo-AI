@@ -1,0 +1,3149 @@
+{
+ "description": "LIDC-IDRI (TCIA, CC BY 3.0) outside the pilot release of 399 cases (TCIA's NBIA-to-TCIA table): nodules outlined by all four radiologists, slices <= 2.5 mm, one nodule per patient, stratified by the readers' median spiculation (1 none, 2-3 some, 4-5 marked) and mean diameter; order by SHA-1 of series UID + annotation ids; up to 12 per stratum and group. Fixed on 2026-12-07 before any run. 'misura': to choose the thresholds of the reading of the contour; 'verifica': kept apart to verify them.",
+ "source": "pylidc annotation database; TCIA NBIAtoTCIA-patientIDs-official.xls",
+ "pilot_left_out": 399,
+ "misura": [
+  {
+   "patient": "LIDC-IDRI-0060",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.463214953282361219537913355115",
+   "scan_id": 71,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    619,
+    627,
+    630,
+    631
+   ],
+   "spiculation": 3.5,
+   "lobulation": 2.5,
+   "texture": 4.5,
+   "diameter_mean": 13.906047066969784,
+   "stratum": "spiculation marked, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0106",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.712472578497712558367294720243",
+   "scan_id": 113,
+   "slice_thickness": 2.0,
+   "pixel_spacing": 0.698,
+   "readers": 4,
+   "annotation_ids": [
+    907,
+    908,
+    913,
+    916
+   ],
+   "spiculation": 3.5,
+   "lobulation": 3.0,
+   "texture": 3.5,
+   "diameter_mean": 11.112191314168816,
+   "stratum": "spiculation marked, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0037",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.219909753224298157409438012179",
+   "scan_id": 48,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.625,
+   "readers": 4,
+   "annotation_ids": [
+    348,
+    351,
+    352,
+    353
+   ],
+   "spiculation": 4.0,
+   "lobulation": 2.5,
+   "texture": 4.5,
+   "diameter_mean": 18.53994128243076,
+   "stratum": "spiculation marked, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0203",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.329404588567903628160652715124",
+   "scan_id": 204,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1710,
+    1712,
+    1714,
+    1716
+   ],
+   "spiculation": 3.5,
+   "lobulation": 2.5,
+   "texture": 4.0,
+   "diameter_mean": 32.818535053820376,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0007",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.272348349298439120568330857680",
+   "scan_id": 18,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    124,
+    126,
+    127,
+    128
+   ],
+   "spiculation": 5.0,
+   "lobulation": 3.5,
+   "texture": 5.0,
+   "diameter_mean": 34.442065596612395,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0108",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.251215764736737018371915284679",
+   "scan_id": 115,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    923,
+    925,
+    927,
+    928
+   ],
+   "spiculation": 4.5,
+   "lobulation": 4.0,
+   "texture": 5.0,
+   "diameter_mean": 23.932305526406957,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0001",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.179049373636438705059720603192",
+   "scan_id": 12,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    84,
+    85,
+    86,
+    87
+   ],
+   "spiculation": 4.5,
+   "lobulation": 3.0,
+   "texture": 5.0,
+   "diameter_mean": 32.755812386471106,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0515",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.168737928729363683423228050295",
+   "scan_id": 521,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.763672,
+   "readers": 4,
+   "annotation_ids": [
+    3769,
+    3770,
+    3771,
+    3772
+   ],
+   "spiculation": 3.5,
+   "lobulation": 2.5,
+   "texture": 4.5,
+   "diameter_mean": 21.156858804261113,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0187",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.102681962408431413578140925249",
+   "scan_id": 188,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.859375,
+   "readers": 4,
+   "annotation_ids": [
+    1582,
+    1584,
+    1588,
+    1589
+   ],
+   "spiculation": 3.5,
+   "lobulation": 3.0,
+   "texture": 5.0,
+   "diameter_mean": 26.56394524812244,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0183",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.153732973534937692357111055819",
+   "scan_id": 184,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.820312,
+   "readers": 4,
+   "annotation_ids": [
+    1541,
+    1542,
+    1544,
+    1546
+   ],
+   "spiculation": 3.5,
+   "lobulation": 3.0,
+   "texture": 5.0,
+   "diameter_mean": 27.57791032491152,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0116",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.202811684116768680758082619196",
+   "scan_id": 121,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.976562,
+   "readers": 4,
+   "annotation_ids": [
+    963,
+    964,
+    965,
+    966
+   ],
+   "spiculation": 4.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 27.555149278567374,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0313",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.123697637451437522065941162930",
+   "scan_id": 313,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.701172,
+   "readers": 4,
+   "annotation_ids": [
+    2291,
+    2292,
+    2293,
+    2294
+   ],
+   "spiculation": 4.0,
+   "lobulation": 3.0,
+   "texture": 4.0,
+   "diameter_mean": 31.894440068747876,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0884",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.892375496445736188832556446335",
+   "scan_id": 771,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.664062,
+   "readers": 4,
+   "annotation_ids": [
+    5205,
+    5207,
+    5208,
+    5209
+   ],
+   "spiculation": 3.5,
+   "lobulation": 4.0,
+   "texture": 5.0,
+   "diameter_mean": 21.30152168055806,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0240",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.187451715205085403623595258748",
+   "scan_id": 240,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    1908,
+    1910,
+    1912,
+    1914
+   ],
+   "spiculation": 4.5,
+   "lobulation": 3.5,
+   "texture": 5.0,
+   "diameter_mean": 27.11470683956389,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0057",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.252634638822000832774167856951",
+   "scan_id": 68,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.730469,
+   "readers": 4,
+   "annotation_ids": [
+    602,
+    603,
+    604,
+    605
+   ],
+   "spiculation": 4.5,
+   "lobulation": 4.0,
+   "texture": 5.0,
+   "diameter_mean": 30.851935468563035,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0076",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.479402560265137632920333093071",
+   "scan_id": 86,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.787109,
+   "readers": 4,
+   "annotation_ids": [
+    747,
+    750,
+    751,
+    753
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 10.519987979517683,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0213",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.200841000324240313648595016964",
+   "scan_id": 214,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.742188,
+   "readers": 4,
+   "annotation_ids": [
+    1766,
+    1767,
+    1768,
+    1769
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 10.11921758038433,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0195",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.826829446346820089862659555750",
+   "scan_id": 196,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.664062,
+   "readers": 4,
+   "annotation_ids": [
+    1657,
+    1659,
+    1666,
+    1674
+   ],
+   "spiculation": 1.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 14.334662342463018,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0300",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.324290109423920971676288828329",
+   "scan_id": 300,
+   "slice_thickness": 1.0,
+   "pixel_spacing": 0.6640625,
+   "readers": 4,
+   "annotation_ids": [
+    2214,
+    2218,
+    2221,
+    2225
+   ],
+   "spiculation": 1.0,
+   "lobulation": 2.5,
+   "texture": 5.0,
+   "diameter_mean": 10.778828535869604,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0109",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.276710697414087561012670296643",
+   "scan_id": 116,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    929,
+    930,
+    931,
+    932
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 15.303940259392615,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0879",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.134519406153127654901640638633",
+   "scan_id": 776,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    5227,
+    5233,
+    5237,
+    5240
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 12.957043933528755,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0434",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.259543921154154401875872845498",
+   "scan_id": 438,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    3132,
+    3135,
+    3138,
+    3141
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 10.161206029443273,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0112",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.313334055029671473836954456733",
+   "scan_id": 118,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    951,
+    952,
+    953,
+    954
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 16.17675334483427,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0299",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.170921541362033046216100409521",
+   "scan_id": 299,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    2204,
+    2206,
+    2207,
+    2211
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 10.125743201199704,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0052",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.126631670596873065041988320084",
+   "scan_id": 63,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.742188,
+   "readers": 4,
+   "annotation_ids": [
+    552,
+    554,
+    557,
+    559
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 11.461238877374216,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0838",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.225227615446398900698431118292",
+   "scan_id": 817,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.585938,
+   "readers": 4,
+   "annotation_ids": [
+    5575,
+    5583,
+    5584,
+    5590
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 15.65896840730609,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0013",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.174907798609768549012640380786",
+   "scan_id": 24,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.585938,
+   "readers": 4,
+   "annotation_ids": [
+    204,
+    207,
+    209,
+    211
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 10.722210292715644,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0956",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.534083630500464995109143618896",
+   "scan_id": 699,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.654297,
+   "readers": 4,
+   "annotation_ids": [
+    4824,
+    4827,
+    4829,
+    4832
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 6.358678281698299,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0723",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.247060297988514823071467295949",
+   "scan_id": 932,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    6304,
+    6305,
+    6306,
+    6307
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 7.517222228053221,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0430",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.323899724653546164058849558431",
+   "scan_id": 434,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    3108,
+    3109,
+    3110,
+    3112
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 9.590565471948965,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0671",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.964952370561266624992539111877",
+   "scan_id": 984,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.683594,
+   "readers": 4,
+   "annotation_ids": [
+    6614,
+    6615,
+    6624,
+    6628
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 7.188209607336297,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0785",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.148447286464082095534651426689",
+   "scan_id": 870,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    5883,
+    5884,
+    5898,
+    5903
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 7.623500685463828,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0171",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.283569726884265181140892667131",
+   "scan_id": 172,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.859375,
+   "readers": 4,
+   "annotation_ids": [
+    1447,
+    1451,
+    1460,
+    1464
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 7.654790875664507,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0144",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.249404938669582150398726875826",
+   "scan_id": 147,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.742188,
+   "readers": 4,
+   "annotation_ids": [
+    1240,
+    1246,
+    1251,
+    1253
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 8.771967949936792,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0263",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.200513183558872708878454294671",
+   "scan_id": 263,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.742188,
+   "readers": 4,
+   "annotation_ids": [
+    2037,
+    2038,
+    2039,
+    2040
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 6.953128258076962,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0031",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.124663713663969377020085460568",
+   "scan_id": 42,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.859375,
+   "readers": 4,
+   "annotation_ids": [
+    321,
+    323,
+    328,
+    332
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 8.776028352426358,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0443",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.202464973819273687476049035824",
+   "scan_id": 448,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    3220,
+    3221,
+    3222,
+    3224
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 8.395895314758244,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0461",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.183184435049555024219115904825",
+   "scan_id": 466,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.566406,
+   "readers": 4,
+   "annotation_ids": [
+    3362,
+    3363,
+    3369,
+    3372
+   ],
+   "spiculation": 1.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 5.59415244397133,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0284",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.832260670372728970918746541371",
+   "scan_id": 284,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.820312,
+   "readers": 4,
+   "annotation_ids": [
+    2120,
+    2122,
+    2125,
+    2127
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 8.440468048287116,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0064",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.487268565754493433372433148666",
+   "scan_id": 75,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    661,
+    664,
+    666,
+    667
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 29.790759554522907,
+   "stratum": "spiculation none, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0546",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.204802250386343794613980417281",
+   "scan_id": 552,
+   "slice_thickness": 2.0,
+   "pixel_spacing": 0.634765625,
+   "readers": 4,
+   "annotation_ids": [
+    3921,
+    3922,
+    3923,
+    3924
+   ],
+   "spiculation": 1.0,
+   "lobulation": 2.5,
+   "texture": 5.0,
+   "diameter_mean": 22.034755982388777,
+   "stratum": "spiculation none, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0681",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.277662902666135640561346462196",
+   "scan_id": 974,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.761719,
+   "readers": 4,
+   "annotation_ids": [
+    6569,
+    6570,
+    6571,
+    6572
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 1.0,
+   "diameter_mean": 21.815009903115403,
+   "stratum": "spiculation none, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0172",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.752756872840730509471096155114",
+   "scan_id": 173,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    1465,
+    1466,
+    1467,
+    1468
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 21.509363570001078,
+   "stratum": "spiculation none, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0209",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.805925269324902055566754756843",
+   "scan_id": 210,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.820312,
+   "readers": 4,
+   "annotation_ids": [
+    1750,
+    1751,
+    1752,
+    1753
+   ],
+   "spiculation": 1.0,
+   "lobulation": 3.0,
+   "texture": 5.0,
+   "diameter_mean": 20.564869436827536,
+   "stratum": "spiculation none, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0129",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.176030616406569931557298712518",
+   "scan_id": 133,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.742188,
+   "readers": 4,
+   "annotation_ids": [
+    1075,
+    1094,
+    1102,
+    1120
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 10.033096697479207,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0619",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.167237290696350215427953159586",
+   "scan_id": 624,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.722656,
+   "readers": 4,
+   "annotation_ids": [
+    4364,
+    4367,
+    4369,
+    4371
+   ],
+   "spiculation": 2.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 16.08863592642026,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0164",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.219428004988664846407984058588",
+   "scan_id": 165,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.859375,
+   "readers": 4,
+   "annotation_ids": [
+    1378,
+    1387,
+    1402,
+    1408
+   ],
+   "spiculation": 1.5,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 15.117406438763492,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0182",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.100953483028192176989979435275",
+   "scan_id": 183,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    1533,
+    1534,
+    1535,
+    1539
+   ],
+   "spiculation": 1.5,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 12.843645671786998,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0095",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.137773550852881583165286615668",
+   "scan_id": 103,
+   "slice_thickness": 2.0,
+   "pixel_spacing": 0.599609375,
+   "readers": 4,
+   "annotation_ids": [
+    866,
+    868,
+    871,
+    873
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 18.833078147983546,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0775",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.280072876841890439628529365478",
+   "scan_id": 880,
+   "slice_thickness": 1.0,
+   "pixel_spacing": 0.5859375,
+   "readers": 4,
+   "annotation_ids": [
+    5951,
+    5956,
+    5966,
+    5976
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.0,
+   "texture": 3.5,
+   "diameter_mean": 10.394386631167121,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0277",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.141149610914910880857802344415",
+   "scan_id": 277,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.722656,
+   "readers": 4,
+   "annotation_ids": [
+    2092,
+    2093,
+    2094,
+    2095
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 14.007818882041677,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0220",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.208737629504245244513001631764",
+   "scan_id": 221,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1806,
+    1808,
+    1810,
+    1812
+   ],
+   "spiculation": 2.0,
+   "lobulation": 2.5,
+   "texture": 4.5,
+   "diameter_mean": 16.16116997394051,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0250",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.230491296081537726468075344411",
+   "scan_id": 250,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.820312,
+   "readers": 4,
+   "annotation_ids": [
+    1968,
+    1970,
+    1973,
+    1975
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 15.02363578122153,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0925",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.140239815496047437552471323962",
+   "scan_id": 730,
+   "slice_thickness": 1.0,
+   "pixel_spacing": 0.5859375,
+   "readers": 4,
+   "annotation_ids": [
+    4961,
+    4962,
+    4963,
+    4964
+   ],
+   "spiculation": 3.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 17.105905967796463,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0208",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.310395752124284049604069960014",
+   "scan_id": 209,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.664062,
+   "readers": 4,
+   "annotation_ids": [
+    1739,
+    1742,
+    1746,
+    1748
+   ],
+   "spiculation": 2.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 10.792718181164876,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0940",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.317087518531899043292346860596",
+   "scan_id": 715,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.625,
+   "readers": 4,
+   "annotation_ids": [
+    4899,
+    4900,
+    4902,
+    4903
+   ],
+   "spiculation": 2.0,
+   "lobulation": 3.5,
+   "texture": 3.0,
+   "diameter_mean": 14.657480563087459,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0341",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.111496024928645603833332252962",
+   "scan_id": 343,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.617188,
+   "readers": 4,
+   "annotation_ids": [
+    2463,
+    2470,
+    2474,
+    2476
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 5.70694316273833,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0810",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.114914167428485563471327801935",
+   "scan_id": 845,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.585938,
+   "readers": 4,
+   "annotation_ids": [
+    5734,
+    5738,
+    5740,
+    5741
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 9.69250448007417,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0402",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.169128136262002764211589185953",
+   "scan_id": 406,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.742188,
+   "readers": 4,
+   "annotation_ids": [
+    2898,
+    2906,
+    2911,
+    2919
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 9.284054874807527,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0321",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.231002159523969307155990628066",
+   "scan_id": 322,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.664062,
+   "readers": 4,
+   "annotation_ids": [
+    2347,
+    2349,
+    2352,
+    2357
+   ],
+   "spiculation": 2.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 9.982676954060448,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0594",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.797637294244261543517154417124",
+   "scan_id": 599,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.59375,
+   "readers": 4,
+   "annotation_ids": [
+    4206,
+    4207,
+    4209,
+    4211
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 8.880316766310921,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0450",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.215640837032688688030770057224",
+   "scan_id": 455,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.537109,
+   "readers": 4,
+   "annotation_ids": [
+    3260,
+    3271,
+    3277,
+    3284
+   ],
+   "spiculation": 1.5,
+   "lobulation": 2.0,
+   "texture": 4.5,
+   "diameter_mean": 8.161934970267186,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0145",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.333145094436144085379032922488",
+   "scan_id": 148,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1256,
+    1257,
+    1259,
+    1261
+   ],
+   "spiculation": 2.5,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 9.060708703743092,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0394",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.295420274214095686326263147663",
+   "scan_id": 398,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.525391,
+   "readers": 4,
+   "annotation_ids": [
+    2820,
+    2824,
+    2833,
+    2836
+   ],
+   "spiculation": 2.5,
+   "lobulation": 1.5,
+   "texture": 1.0,
+   "diameter_mean": 9.602725192069293,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0633",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.281489753704424911132261151767",
+   "scan_id": 638,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.585938,
+   "readers": 4,
+   "annotation_ids": [
+    4427,
+    4428,
+    4429,
+    4430
+   ],
+   "spiculation": 1.5,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 6.969648400005011,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0090",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.733642690503782454656013446707",
+   "scan_id": 98,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    822,
+    823,
+    824,
+    825
+   ],
+   "spiculation": 2.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 7.955320614849357,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0358",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.179209990684978588019929720099",
+   "scan_id": 361,
+   "slice_thickness": 2.0,
+   "pixel_spacing": 0.642578125,
+   "readers": 4,
+   "annotation_ids": [
+    2588,
+    2590,
+    2598,
+    2600
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 8.694087459142628,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0169",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.935683764293840351008008793409",
+   "scan_id": 170,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.625,
+   "readers": 4,
+   "annotation_ids": [
+    1432,
+    1434,
+    1436,
+    1439
+   ],
+   "spiculation": 2.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 7.080823937840341,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0003",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.170706757615202213033480003264",
+   "scan_id": 14,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.820312,
+   "readers": 4,
+   "annotation_ids": [
+    90,
+    93,
+    98,
+    99
+   ],
+   "spiculation": 2.5,
+   "lobulation": 2.0,
+   "texture": 4.0,
+   "diameter_mean": 31.001964027750965,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0489",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.290135156874098366424871975734",
+   "scan_id": 495,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    3583,
+    3592,
+    3597,
+    3602
+   ],
+   "spiculation": 2.0,
+   "lobulation": 3.5,
+   "texture": 5.0,
+   "diameter_mean": 22.353782146454172,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0044",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.511347030803753100045216493273",
+   "scan_id": 55,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    422,
+    425,
+    428,
+    431
+   ],
+   "spiculation": 3.0,
+   "lobulation": 4.0,
+   "texture": 5.0,
+   "diameter_mean": 31.086422592000407,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0211",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.173931884906244951746140865701",
+   "scan_id": 212,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.742188,
+   "readers": 4,
+   "annotation_ids": [
+    1758,
+    1760,
+    1761,
+    1762
+   ],
+   "spiculation": 3.0,
+   "lobulation": 4.0,
+   "texture": 5.0,
+   "diameter_mean": 28.721955057149458,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0073",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.279300249795483097365868125932",
+   "scan_id": 83,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    729,
+    730,
+    732,
+    734
+   ],
+   "spiculation": 1.5,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 21.662939739215172,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-1011",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.272123398257168239653655006815",
+   "scan_id": 644,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.859375,
+   "readers": 4,
+   "annotation_ids": [
+    4482,
+    4485,
+    4488,
+    4494
+   ],
+   "spiculation": 2.5,
+   "lobulation": 2.5,
+   "texture": 5.0,
+   "diameter_mean": 22.721655181024957,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0890",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.107109359065300889765026303943",
+   "scan_id": 765,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.732422,
+   "readers": 4,
+   "annotation_ids": [
+    5185,
+    5188,
+    5189,
+    5191
+   ],
+   "spiculation": 2.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 26.84485833376783,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0089",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.146987333806092287055399155268",
+   "scan_id": 97,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.820312,
+   "readers": 4,
+   "annotation_ids": [
+    818,
+    819,
+    820,
+    821
+   ],
+   "spiculation": 3.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 30.531885774843712,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0054",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.174449669706458092793093760291",
+   "scan_id": 65,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    568,
+    569,
+    570,
+    571
+   ],
+   "spiculation": 1.5,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 20.01522705521207,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0094",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.143622857676008763729469324839",
+   "scan_id": 102,
+   "slice_thickness": 2.0,
+   "pixel_spacing": 0.736328125,
+   "readers": 4,
+   "annotation_ids": [
+    861,
+    862,
+    863,
+    864
+   ],
+   "spiculation": 2.0,
+   "lobulation": 4.0,
+   "texture": 5.0,
+   "diameter_mean": 31.420372465854868,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0796",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.801945620899034889998809817499",
+   "scan_id": 859,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    5820,
+    5821,
+    5822,
+    5823
+   ],
+   "spiculation": 2.5,
+   "lobulation": 2.0,
+   "texture": 4.0,
+   "diameter_mean": 33.07131803026549,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0163",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.271307051432838466826189754230",
+   "scan_id": 164,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    1374,
+    1375,
+    1376,
+    1377
+   ],
+   "spiculation": 2.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 23.68494457249823,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  }
+ ],
+ "verifica": [
+  {
+   "patient": "LIDC-IDRI-0011",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.140253591510022414496468423138",
+   "scan_id": 22,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.742188,
+   "readers": 4,
+   "annotation_ids": [
+    149,
+    151,
+    154,
+    166
+   ],
+   "spiculation": 4.5,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 15.267015577693435,
+   "stratum": "spiculation marked, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0186",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.204566802718283633558802774757",
+   "scan_id": 187,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.644531,
+   "readers": 4,
+   "annotation_ids": [
+    1571,
+    1573,
+    1577,
+    1581
+   ],
+   "spiculation": 3.5,
+   "lobulation": 2.5,
+   "texture": 5.0,
+   "diameter_mean": 17.44550398094146,
+   "stratum": "spiculation marked, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0111",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.257383535269991165447822992959",
+   "scan_id": 117,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    935,
+    939,
+    944,
+    949
+   ],
+   "spiculation": 3.5,
+   "lobulation": 3.5,
+   "texture": 5.0,
+   "diameter_mean": 20.06080710456995,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0194",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.198698492013538481395497694975",
+   "scan_id": 195,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1642,
+    1645,
+    1648,
+    1652
+   ],
+   "spiculation": 4.5,
+   "lobulation": 3.0,
+   "texture": 4.5,
+   "diameter_mean": 20.142049815077268,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0772",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.112740418331256326754121315800",
+   "scan_id": 883,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    5994,
+    5995,
+    5997,
+    5999
+   ],
+   "spiculation": 4.5,
+   "lobulation": 3.0,
+   "texture": 4.5,
+   "diameter_mean": 28.446711851192624,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0265",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.217955041973656886482758642958",
+   "scan_id": 265,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    2049,
+    2050,
+    2051,
+    2052
+   ],
+   "spiculation": 4.5,
+   "lobulation": 2.5,
+   "texture": 4.5,
+   "diameter_mean": 35.0459106731404,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0023",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.487745546557477250336016826588",
+   "scan_id": 34,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.742188,
+   "readers": 4,
+   "annotation_ids": [
+    275,
+    276,
+    277,
+    278
+   ],
+   "spiculation": 5.0,
+   "lobulation": 3.5,
+   "texture": 5.0,
+   "diameter_mean": 37.48782414749885,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0242",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.905371958588660410240398317235",
+   "scan_id": 242,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1930,
+    1931,
+    1932,
+    1933
+   ],
+   "spiculation": 5.0,
+   "lobulation": 3.0,
+   "texture": 5.0,
+   "diameter_mean": 28.162037460647962,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0050",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.183982839679953938397312236359",
+   "scan_id": 61,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    539,
+    540,
+    541,
+    542
+   ],
+   "spiculation": 4.0,
+   "lobulation": 3.5,
+   "texture": 5.0,
+   "diameter_mean": 32.72064289205031,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0191",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.194766721609772924944646251928",
+   "scan_id": 192,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.898438,
+   "readers": 4,
+   "annotation_ids": [
+    1622,
+    1623,
+    1624,
+    1625
+   ],
+   "spiculation": 5.0,
+   "lobulation": 2.5,
+   "texture": 5.0,
+   "diameter_mean": 46.83820778134822,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0080",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.613212850444255764524630781782",
+   "scan_id": 88,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    760,
+    761,
+    764,
+    765
+   ],
+   "spiculation": 5.0,
+   "lobulation": 3.0,
+   "texture": 5.0,
+   "diameter_mean": 35.04495685148284,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0221",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.272344603176687884771013620823",
+   "scan_id": 222,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1815,
+    1816,
+    1817,
+    1818
+   ],
+   "spiculation": 5.0,
+   "lobulation": 3.5,
+   "texture": 5.0,
+   "diameter_mean": 30.62199294247728,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0069",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.131939324905446238286154504249",
+   "scan_id": 2,
+   "slice_thickness": 2.0,
+   "pixel_spacing": 0.741,
+   "readers": 4,
+   "annotation_ids": [
+    14,
+    17,
+    19,
+    21
+   ],
+   "spiculation": 3.5,
+   "lobulation": 4.5,
+   "texture": 5.0,
+   "diameter_mean": 24.299615255500765,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0698",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.208511362832825683639135205368",
+   "scan_id": 957,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    6466,
+    6468,
+    6469,
+    6472
+   ],
+   "spiculation": 4.5,
+   "lobulation": 3.0,
+   "texture": 5.0,
+   "diameter_mean": 26.182772685964906,
+   "stratum": "spiculation marked, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0278",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.106379658920626694402549886949",
+   "scan_id": 278,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    2096,
+    2097,
+    2100,
+    2101
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 10.391162175274724,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0018",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.882070241245008756731854510592",
+   "scan_id": 29,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.664062,
+   "readers": 4,
+   "annotation_ids": [
+    248,
+    252,
+    256,
+    258
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 11.562617089904565,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0067",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.228511122591230092662900221600",
+   "scan_id": 78,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    682,
+    688,
+    692,
+    693
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 11.605210960735686,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0140",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.139258777898746693365877042411",
+   "scan_id": 143,
+   "slice_thickness": 0.6,
+   "pixel_spacing": 0.513671875,
+   "readers": 4,
+   "annotation_ids": [
+    1206,
+    1207,
+    1208,
+    1209
+   ],
+   "spiculation": 1.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 11.23421825372607,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0249",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.321935195060268166151738328001",
+   "scan_id": 249,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.820312,
+   "readers": 4,
+   "annotation_ids": [
+    1959,
+    1961,
+    1963,
+    1964
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 14.059477186192275,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0160",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.603126300703296693942875967838",
+   "scan_id": 161,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1344,
+    1347,
+    1352,
+    1355
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 10.888334407760745,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0686",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.195557219224169985110295082004",
+   "scan_id": 969,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    6512,
+    6518,
+    6540,
+    6553
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 1.0,
+   "diameter_mean": 14.903035255115954,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0124",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.112767175295249119452142211437",
+   "scan_id": 129,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1029,
+    1035,
+    1041,
+    1051
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 12.266415446902549,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0033",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.513023675145166449943177283490",
+   "scan_id": 44,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    333,
+    334,
+    336,
+    337
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 4.5,
+   "diameter_mean": 10.139131648461492,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0217",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.313283554967554803238484128406",
+   "scan_id": 218,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1788,
+    1791,
+    1796,
+    1797
+   ],
+   "spiculation": 1.0,
+   "lobulation": 2.5,
+   "texture": 5.0,
+   "diameter_mean": 12.411920209220014,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0051",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.779493719385047675154892222907",
+   "scan_id": 62,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.9375,
+   "readers": 4,
+   "annotation_ids": [
+    543,
+    546,
+    549,
+    550
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 15.322426360220854,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0902",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.275766318636944297772360944907",
+   "scan_id": 753,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    5117,
+    5119,
+    5120,
+    5121
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 11.774629083233677,
+   "stratum": "spiculation none, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0093",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.227707494413800460340110762069",
+   "scan_id": 101,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.664062,
+   "readers": 4,
+   "annotation_ids": [
+    856,
+    857,
+    858,
+    860
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 9.021667754353764,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0122",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.108197895896446896160048741492",
+   "scan_id": 127,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.742188,
+   "readers": 4,
+   "annotation_ids": [
+    1013,
+    1014,
+    1015,
+    1016
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 6.589714769588703,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0496",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.504845428620607044098514803031",
+   "scan_id": 502,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.585938,
+   "readers": 4,
+   "annotation_ids": [
+    3657,
+    3661,
+    3664,
+    3665
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 8.863407981929155,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0673",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.119209873306155771318545953948",
+   "scan_id": 982,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.644531,
+   "readers": 4,
+   "annotation_ids": [
+    6597,
+    6603,
+    6605,
+    6606
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 9.30979623797839,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0273",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.268992195564407418480563388746",
+   "scan_id": 273,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    2076,
+    2078,
+    2080,
+    2081
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 6.586494473419139,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0568",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.156016499715048493339281864474",
+   "scan_id": 574,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    4029,
+    4033,
+    4034,
+    4039
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 7.134192232018082,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0017",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.108231420525711026834210228428",
+   "scan_id": 28,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.728516,
+   "readers": 4,
+   "annotation_ids": [
+    243,
+    244,
+    245,
+    246
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 7.817360901635803,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0020",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.315214756157389122376518747372",
+   "scan_id": 31,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.828125,
+   "readers": 4,
+   "annotation_ids": [
+    263,
+    264,
+    266,
+    267
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 7.211083302823991,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0045",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.910435939545691201820711078950",
+   "scan_id": 56,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.664062,
+   "readers": 4,
+   "annotation_ids": [
+    441,
+    448,
+    451,
+    466
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 4.5,
+   "diameter_mean": 8.78272639969489,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0535",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.275986221854423197884953496664",
+   "scan_id": 541,
+   "slice_thickness": 1.0,
+   "pixel_spacing": 0.716796875,
+   "readers": 4,
+   "annotation_ids": [
+    3878,
+    3880,
+    3885,
+    3887
+   ],
+   "spiculation": 1.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 6.317099294853149,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0181",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.243094273518213382155770295147",
+   "scan_id": 182,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1510,
+    1517,
+    1523,
+    1529
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 9.698494672158064,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0184",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.106630482085576298661469304872",
+   "scan_id": 185,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.625,
+   "readers": 4,
+   "annotation_ids": [
+    1547,
+    1548,
+    1549,
+    1550
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 7.7680144839642296,
+   "stratum": "spiculation none, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0423",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.282512043257574309474415322775",
+   "scan_id": 427,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.761719,
+   "readers": 4,
+   "annotation_ids": [
+    3072,
+    3073,
+    3074,
+    3075
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 25.84320409415158,
+   "stratum": "spiculation none, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0061",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.287966244644280690737019247886",
+   "scan_id": 72,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.820312,
+   "readers": 4,
+   "annotation_ids": [
+    632,
+    636,
+    643,
+    645
+   ],
+   "spiculation": 1.0,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 23.580196468599585,
+   "stratum": "spiculation none, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0521",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.187694838527128312070807533473",
+   "scan_id": 527,
+   "slice_thickness": 1.0,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    3788,
+    3789,
+    3791,
+    3792
+   ],
+   "spiculation": 1.0,
+   "lobulation": 2.5,
+   "texture": 5.0,
+   "diameter_mean": 21.21251478013602,
+   "stratum": "spiculation none, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0190",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.306948744223170422945185006551",
+   "scan_id": 191,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    1615,
+    1617,
+    1618,
+    1620
+   ],
+   "spiculation": 1.0,
+   "lobulation": 3.5,
+   "texture": 5.0,
+   "diameter_mean": 28.044705162145423,
+   "stratum": "spiculation none, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0234",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.178680586845223339579041794709",
+   "scan_id": 235,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    1881,
+    1882,
+    1883,
+    1884
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 12.062739575938766,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0260",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.121993590721161347818774929286",
+   "scan_id": 260,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.664062,
+   "readers": 4,
+   "annotation_ids": [
+    2022,
+    2024,
+    2026,
+    2032
+   ],
+   "spiculation": 1.5,
+   "lobulation": 2.5,
+   "texture": 5.0,
+   "diameter_mean": 17.387220200786437,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0415",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.312127933722985204808706697221",
+   "scan_id": 419,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.605469,
+   "readers": 4,
+   "annotation_ids": [
+    3023,
+    3032,
+    3034,
+    3045
+   ],
+   "spiculation": 1.5,
+   "lobulation": 3.5,
+   "texture": 4.5,
+   "diameter_mean": 13.472252373367237,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0497",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.265780642925621389994857727416",
+   "scan_id": 503,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    3668,
+    3669,
+    3670,
+    3671
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.5,
+   "texture": 1.0,
+   "diameter_mean": 18.388957804876817,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0066",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.430109407146633213496148200410",
+   "scan_id": 77,
+   "slice_thickness": 0.6,
+   "pixel_spacing": 0.63671875,
+   "readers": 4,
+   "annotation_ids": [
+    672,
+    675,
+    678,
+    681
+   ],
+   "spiculation": 2.5,
+   "lobulation": 3.0,
+   "texture": 5.0,
+   "diameter_mean": 11.536296924432145,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0919",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.235364978775280910367690540811",
+   "scan_id": 736,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.566406,
+   "readers": 4,
+   "annotation_ids": [
+    4992,
+    4993,
+    4994,
+    4995
+   ],
+   "spiculation": 2.5,
+   "lobulation": 3.0,
+   "texture": 5.0,
+   "diameter_mean": 15.511176922369103,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0049",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.239358021703233250639913775427",
+   "scan_id": 60,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.644531,
+   "readers": 4,
+   "annotation_ids": [
+    502,
+    506,
+    529,
+    531
+   ],
+   "spiculation": 2.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 11.566282571330039,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0148",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.128881800399702510818644205032",
+   "scan_id": 151,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1281,
+    1283,
+    1286,
+    1288
+   ],
+   "spiculation": 2.5,
+   "lobulation": 4.0,
+   "texture": 5.0,
+   "diameter_mean": 14.668066544616542,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0161",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.189483585244687808087477024767",
+   "scan_id": 162,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.820312,
+   "readers": 4,
+   "annotation_ids": [
+    1359,
+    1362,
+    1364,
+    1367
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 10.279976832996189,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0135",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.294120933998772507043263238704",
+   "scan_id": 139,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.859375,
+   "readers": 4,
+   "annotation_ids": [
+    1170,
+    1173,
+    1177,
+    1183
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 12.156517010762594,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0056",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.161067514225109999586362698069",
+   "scan_id": 67,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.826172,
+   "readers": 4,
+   "annotation_ids": [
+    592,
+    595,
+    597,
+    601
+   ],
+   "spiculation": 1.5,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 12.94819895725476,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0936",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.296738183013079390785739615169",
+   "scan_id": 719,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.585938,
+   "readers": 4,
+   "annotation_ids": [
+    4915,
+    4916,
+    4919,
+    4921
+   ],
+   "spiculation": 2.5,
+   "lobulation": 3.0,
+   "texture": 2.5,
+   "diameter_mean": 16.70914171960789,
+   "stratum": "spiculation some, 10-20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0770",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.265453131727473342790950829556",
+   "scan_id": 885,
+   "slice_thickness": 1.0,
+   "pixel_spacing": 0.625,
+   "readers": 4,
+   "annotation_ids": [
+    6005,
+    6014,
+    6025,
+    6028
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 8.376718681308072,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0042",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.280125803152924778388346920341",
+   "scan_id": 53,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    390,
+    395,
+    403,
+    409
+   ],
+   "spiculation": 2.5,
+   "lobulation": 1.0,
+   "texture": 4.0,
+   "diameter_mean": 9.251339511067872,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0549",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.154837327827713479309898027966",
+   "scan_id": 555,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.673828,
+   "readers": 4,
+   "annotation_ids": [
+    3931,
+    3941,
+    3945,
+    3948
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.0,
+   "texture": 4.5,
+   "diameter_mean": 8.026005127850889,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0185",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.197063290812663596858124411210",
+   "scan_id": 186,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1553,
+    1560,
+    1565,
+    1568
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 9.084158062564256,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0372",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.292994770358625142596171316474",
+   "scan_id": 376,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    2681,
+    2683,
+    2684,
+    2685
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 7.363073380133972,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0083",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.204287915902811325371247860532",
+   "scan_id": 91,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.820312,
+   "readers": 4,
+   "annotation_ids": [
+    777,
+    779,
+    780,
+    782
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 7.367912071266442,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0858",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.309955999522338651429118207446",
+   "scan_id": 797,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    5398,
+    5409,
+    5415,
+    5421
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 9.166378685368002,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0326",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.302403227435841351528721627052",
+   "scan_id": 327,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.625,
+   "readers": 4,
+   "annotation_ids": [
+    2375,
+    2377,
+    2379,
+    2381
+   ],
+   "spiculation": 1.5,
+   "lobulation": 2.0,
+   "texture": 4.5,
+   "diameter_mean": 5.938996985765269,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0210",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.193808128386712859512130599234",
+   "scan_id": 211,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.78125,
+   "readers": 4,
+   "annotation_ids": [
+    1754,
+    1755,
+    1756,
+    1757
+   ],
+   "spiculation": 2.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 8.747124875635595,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0658",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.167919147233131417984739058859",
+   "scan_id": 997,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.669922,
+   "readers": 4,
+   "annotation_ids": [
+    6690,
+    6691,
+    6692,
+    6693
+   ],
+   "spiculation": 2.0,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 9.193352093533393,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0227",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.518487185634324801733841260431",
+   "scan_id": 228,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.820312,
+   "readers": 4,
+   "annotation_ids": [
+    1831,
+    1832,
+    1833,
+    1834
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.0,
+   "texture": 5.0,
+   "diameter_mean": 9.004239296683238,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0452",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.230416590143922549745658357505",
+   "scan_id": 457,
+   "slice_thickness": 1.0,
+   "pixel_spacing": 0.5859375,
+   "readers": 4,
+   "annotation_ids": [
+    3293,
+    3295,
+    3296,
+    3298
+   ],
+   "spiculation": 2.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 9.106185035346108,
+   "stratum": "spiculation some, <10",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0053",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.300136985030081433029390459071",
+   "scan_id": 64,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    560,
+    563,
+    565,
+    566
+   ],
+   "spiculation": 1.5,
+   "lobulation": 2.5,
+   "texture": 5.0,
+   "diameter_mean": 25.56026919328538,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0043",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.503980049263254396021509831276",
+   "scan_id": 54,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.742188,
+   "readers": 4,
+   "annotation_ids": [
+    414,
+    415,
+    416,
+    421
+   ],
+   "spiculation": 2.0,
+   "lobulation": 4.5,
+   "texture": 5.0,
+   "diameter_mean": 20.25775981902453,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0015",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.227962600322799211676960828223",
+   "scan_id": 26,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.693359,
+   "readers": 4,
+   "annotation_ids": [
+    218,
+    219,
+    220,
+    221
+   ],
+   "spiculation": 3.0,
+   "lobulation": 3.0,
+   "texture": 4.0,
+   "diameter_mean": 23.470773711989402,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0170",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.948414623428298219623354433437",
+   "scan_id": 171,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.898438,
+   "readers": 4,
+   "annotation_ids": [
+    1440,
+    1442,
+    1444,
+    1445
+   ],
+   "spiculation": 2.5,
+   "lobulation": 3.0,
+   "texture": 5.0,
+   "diameter_mean": 28.3981606074757,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0697",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.943403138251347598519939390311",
+   "scan_id": 958,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.878906,
+   "readers": 4,
+   "annotation_ids": [
+    6473,
+    6474,
+    6475,
+    6476
+   ],
+   "spiculation": 2.0,
+   "lobulation": 4.0,
+   "texture": 5.0,
+   "diameter_mean": 39.62516134864617,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0850",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.144883090372691745980459537053",
+   "scan_id": 805,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.626953,
+   "readers": 4,
+   "annotation_ids": [
+    5499,
+    5501,
+    5503,
+    5506
+   ],
+   "spiculation": 2.5,
+   "lobulation": 2.0,
+   "texture": 3.0,
+   "diameter_mean": 22.285499772889448,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0058",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.323408652979949774528873200770",
+   "scan_id": 69,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    607,
+    608,
+    611,
+    613
+   ],
+   "spiculation": 2.0,
+   "lobulation": 3.5,
+   "texture": 5.0,
+   "diameter_mean": 29.761583388436105,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0464",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.558286136379689377915919180358",
+   "scan_id": 469,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.585938,
+   "readers": 4,
+   "annotation_ids": [
+    3391,
+    3392,
+    3394,
+    3395
+   ],
+   "spiculation": 1.5,
+   "lobulation": 4.0,
+   "texture": 1.5,
+   "diameter_mean": 22.790354890904016,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0041",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.138813197521718693188313387015",
+   "scan_id": 52,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.820312,
+   "readers": 4,
+   "annotation_ids": [
+    383,
+    384,
+    386,
+    388
+   ],
+   "spiculation": 2.5,
+   "lobulation": 3.5,
+   "texture": 5.0,
+   "diameter_mean": 24.049692690127316,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0470",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.625270601160880745954773142570",
+   "scan_id": 475,
+   "slice_thickness": 1.25,
+   "pixel_spacing": 0.703125,
+   "readers": 4,
+   "annotation_ids": [
+    3427,
+    3429,
+    3430,
+    3431
+   ],
+   "spiculation": 3.0,
+   "lobulation": 2.0,
+   "texture": 5.0,
+   "diameter_mean": 29.075968562408164,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  },
+  {
+   "patient": "LIDC-IDRI-0077",
+   "series": "1.3.6.1.4.1.14519.5.2.1.6279.6001.669435869708883155232318480131",
+   "scan_id": 87,
+   "slice_thickness": 2.5,
+   "pixel_spacing": 0.664062,
+   "readers": 4,
+   "annotation_ids": [
+    755,
+    756,
+    757,
+    759
+   ],
+   "spiculation": 1.5,
+   "lobulation": 1.5,
+   "texture": 5.0,
+   "diameter_mean": 23.488189715600278,
+   "stratum": "spiculation some, >=20",
+   "pilot": false
+  }
+ ]
+}
