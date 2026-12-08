@@ -92,9 +92,13 @@ def test_one_real_lidc_nodule_on_a_synthetic_series(tmp_path):
     from melampo.imaging.involvement import StructureLabels
     from melampo.imaging.segmenters import MaskSegmenter
 
+    class AnyPrompt(dict):   # the prompts follow the report (lp.report_prompts): every one finds the nodule
+        def get(self, key, default=None):
+            return union
+
     class Lesions(MaskSegmenter):
         def __init__(self):
-            super().__init__({p: union for p in lp.PROMPTS.values()}, "fake")
+            super().__init__(AnyPrompt(), "fake")
 
     class Organs:
         def all_structures(self, volume, affine):
