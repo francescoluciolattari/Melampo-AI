@@ -14,10 +14,20 @@
   part of the region; detached parts are reported beside it (``other_regions``). Every region has a density
   profile (``density``: distribution, composition, behaviour from core to border and around). How well the
   measure is supported is recorded (``measure_support``: the report's size, the second reading of
-  ``threshold_check``, or a single reading). A finding goes to a person (``needs_review``, with the reasons) only
-  when the lesion the report describes is not identified in the image (not found, several comparable regions,
-  outside the named structure, the structure not checked) or the image differs from what the report writes (a
-  size, a density or a composition clearly against the report's words);
+  ``threshold_check``, or a single reading).
+
+  **Only a manifest error goes to a person** (8 December 2026: Melampo does not judge the report, it finds its
+  errors if there are any). The image contradicts the report only where what the report says is physically
+  impossible beyond the error of the measure: a size outside the limits of agreement between two radiologists, a
+  density clearly the opposite (a "calcified" lesion with no calcium, a "hypodense" one clearly denser than the
+  tissue around), a lesion "on the surface" well below it, a structure the report says is involved lying apart
+  from the lesion by more than the error of the two borders. Everything the image cannot settle is a **doubt**
+  (``doubts``), kept with the finding in the diagnostic path and sent to no one: the lesion not found by the
+  segmenter (a doubt on the instrument, not on the report), several comparable regions, a region outside the
+  named structure, a structure not checked, a composition word ("solida", "a vetro smerigliato": two expert
+  radiologists agree with kappa 0.62-0.67, Radiology 2015;278:845). Margins as words (spiculated, lobulated,
+  sharp, angular) are not read on the image at all: radiologists disagree on them (LIDC: disagreement 0.16-0.22),
+  so the report's words stay in the graph as the report's, and no image reading can contradict them;
 * **the vectors**: the shape descriptors and the density profile (no encoder behind them, comparable across
   lesions). Decision D21 (``imaging-vector-model``) was closed on 28 November 2026 for these explicit vectors: no
   learned space shared by text and image; a case is compared with the confirmed ones on what the interpreters read
@@ -26,8 +36,8 @@
 
 The image side also records every anatomical structure the lesion involves (``involvement``: inside, crossing
 the border, in contact, with the shares and the gap) and its position in the structure that holds it (depth,
-on the surface or not), and its margins (``margins``: sharpness of the border, spicules, lobulation) -- data for
-the finding's branch, compared with the report's words where the report has them (18 October 2026).
+on the surface or not) -- data for the finding's branch, compared with the report's words only where the
+comparison can show a manifest error (18 October 2026; 8 December 2026).
 
 The graph (FalkorDB): ``(:Patient)-[:HAS_STUDY]->(:Study)-[:HAS_FINDING]->(:Finding)-[:AT]->(:Structure)``, the
 structures the image shows the lesion involves as ``(:Finding)-[:INVOLVES {relation, lesion_share,
@@ -52,9 +62,7 @@ from .segmenters import Segmentation
 from .density import DensityProfile, compare_with_report, density_profile
 from .threshold_check import APPLIED, ground_glass_extent, second_reading
 from .involvement import compare_position_with_report, involvement
-from .margins import MarginProfile, compare_margins_with_report, is_a_doubt, margin_profile
-from .spicules import SpiculeProfile, spicule_profile
-from .size_tolerance import FIXED, tolerance_mm
+from .size_tolerance import READERS, tolerance_mm
 
 AGREE, DISAGREE, NOT_FOUND, AMBIGUOUS, UNCHECKED, NO_IMAGE = (
     "agree", "disagree", "not_found", "ambiguous", "unchecked", "no_image")
@@ -69,6 +77,15 @@ DETACHED_SHARE = 0.10         # a detached part of at least a tenth of the main 
 OUTSIDE_STRUCTURE, NOT_IN_IMAGE, SEVERAL_REGIONS = "outside_the_named_structure", "not_found_in_image", "several_regions"
 SIZE_DIFFERS, CHARACTER_DIFFERS = "size_differs_from_report", "character_differs_from_report"
 STRUCTURE_UNCHECKED = "structure_not_checked"
+NOT_IN_CONTACT = "apart_from_the_structure_the_report_says_is_involved"
+# the report's words of composition: a judgement on which expert radiologists disagree (kappa 0.62-0.67 between
+# solid and subsolid, Radiology 2015;278:845; Fleiss 0.65 among 107 radiologists): the image never contradicts
+# them, a difference is a doubt
+JUDGED_WORDS = ("composition:solid", "composition:part_solid", "composition:ground_glass",
+                "composition:not_solid", "composition:not_part_solid", "composition:not_ground_glass")
+# the border of each region is known to one voxel: two regions are apart beyond doubt only when the gap is larger
+# than one voxel of each, along the coarsest axis
+BORDER_VOXELS = 2
 
 def sizes_in_text(text: str) -> list[dict[str, Any]]:
     """Every size written in the text, in millimetres, with the words and their offsets ("2,1 x 1,5 cm"). The one
@@ -129,12 +146,9 @@ class ImageSide:
     measured_on: str = "segmenter_region"             # the region the measures are taken on (always the segmenter's)
     involvement: tuple[dict[str, Any], ...] = ()      # every structure the region involves (``involvement``)
     position: dict[str, Any] = field(default_factory=dict)   # in the structure that holds it
-    margins: MarginProfile | None = None
-    # the report's words the image does not confirm (a contour not calibrated, 29 November 2026): doubts that stay
-    # with the finding, in the diagnostic path, and go to no one
-    character_doubts: tuple[str, ...] = ()
-    # spicules and lobulation read on the image (``imaging.spicules``, 29 November 2026): recorded
-    spicules: SpiculeProfile | None = None
+    # what the image cannot settle (8 December 2026): the lesion not identified, a judged word the image reads
+    # otherwise. Doubts stay with the finding, in the diagnostic path, and go to no one
+    doubts: tuple[str, ...] = ()
 
     @property
     def needs_review(self) -> bool:
@@ -173,9 +187,8 @@ class Finding:
             "second_reading": json.dumps(self.image.second, default=float) if self.image.second else "",
             "measure_support": list(self.image.measure_support) or ["single_reading"],
             "character_differences": list(self.image.character_differences),
-            "character_doubts": list(self.image.character_doubts),
+            "image_doubts": list(self.image.doubts),
             "measured_on": self.image.measured_on,
-            "spicules": json.dumps(self.image.spicules.as_dict(), default=float) if self.image.spicules else "",
         }
         if self.image.with_ground_glass_axial_mm is not None:
             row["with_ground_glass_axial_mm"] = self.image.with_ground_glass_axial_mm
@@ -203,11 +216,6 @@ class Finding:
             row.update(host_structure=p["host"], gap_to_surface_mm=p["gap_to_surface_mm"],
                        touches_surface=p["touches_surface"], position_zone=p["zone"],
                        relative_depth=p["relative_depth"])
-        g = self.image.margins
-        if g is not None and self.image.status in (AGREE, UNCHECKED, AMBIGUOUS):
-            row.update(margin_contour=g.contour, margin_sharpness=g.sharpness, margins_json=json.dumps(g.as_dict()))
-            if g.transition_mm is not None:
-                row["margin_transition_mm"] = g.transition_mm
         for name, vec in self.vectors.items():
             row[f"vec_{re.sub(r'[^a-z0-9]+', '_', name.lower())}"] = [float(x) for x in vec]
         return row
@@ -245,30 +253,100 @@ def _components_numpy(mask: np.ndarray) -> list[int]:
     return sorted(sizes, reverse=True)
 
 
+def _gap_mm(region: np.ndarray, structure: np.ndarray, affine, reach_mm: float = 30.0) -> float:
+    """The shortest distance between two regions of the same grid, in millimetres (``reach_mm`` or more when the
+    structure is not within that reach of the region)."""
+    from .density import distance_mm, spacing_zyx
+
+    if region is None or structure is None or not np.any(region) or not np.any(structure):
+        return float("inf")
+    if np.any(region & structure):
+        return 0.0
+    sp = spacing_zyx(affine)
+    idx = np.argwhere(region)
+    pad = np.ceil(reach_mm / sp).astype(int)
+    lo = np.maximum(idx.min(0) - pad, 0)
+    hi = np.minimum(idx.max(0) + pad + 1, region.shape)
+    box = tuple(slice(a, b) for a, b in zip(lo, hi))
+    st = np.asarray(structure[box], dtype=bool)
+    if not st.any():
+        return reach_mm
+    to_structure, _ = distance_mm(~st, sp)       # inside the complement: the distance to the structure
+    return float(to_structure[np.asarray(region[box], dtype=bool)].min())
+
+
+def _choose_part(mask: np.ndarray, affine, organ_mask: np.ndarray | None, text_size_mm: float | None,
+                 size_policy: str) -> tuple[np.ndarray | None, str]:
+    """Of several comparable regions, the one the report names, as a radiologist finds it: the one in the named
+    structure, then the one of the size the report writes (8 December 2026: identifying the lesion, never
+    measuring it -- the measure stays that of the region chosen). None when no single region qualifies."""
+    labels, sizes = label_parts(mask)
+    comparable = [k + 1 for k, n in enumerate(sizes) if n >= SECOND_COMPONENT_SHARE * sizes[0]]
+    if len(comparable) < 2:
+        return None, ""
+    if organ_mask is not None and np.any(organ_mask):
+        inside = [k for k in comparable if overlap_inside(labels == k, organ_mask) >= IN_ORGAN_SHARE]
+        if len(inside) == 1:
+            return labels == inside[0], "chosen_by_the_named_structure"
+        comparable = inside or comparable
+    if text_size_mm:
+        tol = tolerance_mm(text_size_mm, size_policy)
+        fits = [k for k in comparable
+                if abs((measure_region(labels == k, affine).longest_axial_diameter_mm or 0.0) - text_size_mm) <= tol]
+        if len(fits) == 1:
+            return labels == fits[0], "chosen_by_the_size_written"
+    return None, ""
+
+
 def image_evidence(seg: Segmentation | None, affine, image: np.ndarray | None = None,
                    organ_mask: np.ndarray | None = None, text_size_mm: float | None = None,
                    frame_of_reference: str = "", modality: str = "", structure=None,
                    character: list[str] | tuple[str, ...] = (), contrast: str = "unknown",
                    organ_parts=None, structures: dict[str, np.ndarray] | None = None,
-                   size_policy: str = FIXED) -> ImageSide:
-    """The image side of a finding: the checks of decision D19, the measures and the density of the region,
-    and the reasons a person must look (the lesion is not identified, or the image differs from the report)."""
+                   size_policy: str = READERS, statement: str = "") -> ImageSide:
+    """The image side of a finding: the checks of decision D19, the measures and the density of the region, the
+    manifest errors of the report a person must see (``review``) and what the image cannot settle (``doubts``).
+    ``statement`` "involved": the named structure is one the lesion of another structure touches -- the lesion is
+    not looked for inside it, and only a gap beyond the error of the borders contradicts the report."""
     if seg is None:
         return ImageSide(NO_IMAGE)
     if seg.mask is None or not seg.mask.any():
-        return ImageSide(NOT_FOUND, seg.provider, seg.version, seg.prompt, notes=seg.notes, review=(NOT_IN_IMAGE,))
+        # the segmenter found nothing: a doubt on the instrument, not an error of the report
+        return ImageSide(NOT_FOUND, seg.provider, seg.version, seg.prompt, notes=seg.notes, doubts=(NOT_IN_IMAGE,))
     if organ_mask is None and structures and isinstance(structure, str) and structure in structures:
         organ_mask = structures[structure]
-    main, fragments = split_main_part(seg.mask, affine)
     seg_notes_extra: list[str] = []
-    share = overlap_inside(seg.mask, organ_mask) if organ_mask is not None and np.any(organ_mask) else None
+    full_mask = seg.mask
+    main, fragments = split_main_part(full_mask, affine)
+    if fragments and fragments[0].share_of_main >= SECOND_COMPONENT_SHARE and statement != "involved":
+        chosen, how = _choose_part(full_mask, affine, organ_mask, text_size_mm, size_policy)
+        if chosen is not None:
+            main = chosen
+            seg_notes_extra.append(how)
+    has_organ = organ_mask is not None and np.any(organ_mask)
+    share = overlap_inside(main, organ_mask) if has_organ else None
     review: list[str] = []
-    if fragments and fragments[0].share_of_main >= SECOND_COMPONENT_SHARE:
+    doubts: list[str] = []
+    chosen_note = any(n.startswith("chosen_by") for n in seg_notes_extra)
+    if statement == "involved":
+        # the lesion belongs to another structure: only its distance from the named one is checked
+        status = AGREE if has_organ else UNCHECKED
+        if has_organ:
+            from .density import spacing_zyx
+
+            gap = _gap_mm(main, np.asarray(organ_mask, dtype=bool), affine)
+            margin = BORDER_VOXELS * float(spacing_zyx(affine).max())
+            seg_notes_extra.append(f"gap_to_the_involved_structure_mm:{min(gap, 999.0):.1f}")
+            if gap > margin:
+                review.append(NOT_IN_CONTACT)
+        else:
+            doubts.append(STRUCTURE_UNCHECKED)
+    elif fragments and fragments[0].share_of_main >= SECOND_COMPONENT_SHARE and not chosen_note:
         status = AMBIGUOUS
-        review.append(SEVERAL_REGIONS)
+        doubts.append(SEVERAL_REGIONS)
     elif share is None:
         status = UNCHECKED
-        review.append(STRUCTURE_UNCHECKED)
+        doubts.append(STRUCTURE_UNCHECKED)
     else:
         status = AGREE if share >= IN_ORGAN_SHARE else DISAGREE
         if status == DISAGREE and share >= TOUCH_SHARE:
@@ -278,9 +356,11 @@ def image_evidence(seg: Segmentation | None, affine, image: np.ndarray | None = 
                 status = AGREE
                 seg_notes_extra.append(f"inside_the_outline_of_the_structure:{hull:.2f}")
         if status == DISAGREE:
-            review.append(OUTSIDE_STRUCTURE)
+            # the region the segmenter returned lies elsewhere: a doubt on which region it is, not on the report
+            doubts.append(OUTSIDE_STRUCTURE)
     measures = measure_region(main, affine, image)
-    whole = measure_region(seg.mask, affine).longest_axial_diameter_mm if fragments else measures.longest_axial_diameter_mm
+    whole = measure_region(full_mask, affine).longest_axial_diameter_mm if fragments else \
+        measures.longest_axial_diameter_mm
     # in aerated lung the lesion may have a ground-glass part the segmenter left out: measured beside it
     extent, ext_notes = ground_glass_extent(main, image, affine, modality, organ_mask)
     ext_measures = None
@@ -289,22 +369,13 @@ def image_evidence(seg: Segmentation | None, affine, image: np.ndarray | None = 
     region, measured_on = main, "segmenter_region"
     support: list[str] = []
     size_check = ""
-    if text_size_mm:
-        # FIXED is max(SIZE_TOLERANCE_MM, SIZE_TOLERANCE_SHARE x size); READERS the limits of agreement between
-        # two radiologists (size_tolerance.py)
+    identified = status in (AGREE, UNCHECKED) and statement != "involved"
+    if text_size_mm and identified:
+        # READERS: the limits of agreement between two radiologists (size_tolerance.py): beyond them the report's
+        # size is manifestly not this lesion's. The measure is the segmenter's region, whatever the report says.
         tol = tolerance_mm(text_size_mm, size_policy)
-
-        def error(m):
-            return abs((m.longest_axial_diameter_mm or m.longest_diameter_mm) - text_size_mm)
-
-        # The measure is the segmenter's region, whatever the report says. Until the ninth probe the reading
-        # nearest the report's size was kept between this and the lesion with its ground-glass part (``extent``);
-        # that is a choice made with the answer in hand: two windows of acceptance instead of one (on the 29
-        # isolated lesions of the eighth and ninth probes the share of other lesions' reports passing the size
-        # check went from 9.6% to 12.6%, for 4 more right ones passed in 29). The extension is kept as an
-        # attribute (``with_ground_glass_axial_mm``) and as the evidence of a part-solid lesion, never chosen
-        # by the report.
-        size_check = "consistent" if error(measures) <= tol else "inconsistent"
+        error = abs((measures.longest_axial_diameter_mm or measures.longest_diameter_mm) - text_size_mm)
+        size_check = "consistent" if error <= tol else "inconsistent"
         if size_check == "inconsistent":
             review.append(SIZE_DIFFERS)
         else:
@@ -312,23 +383,17 @@ def image_evidence(seg: Segmentation | None, affine, image: np.ndarray | None = 
     second = second_reading(region, image, affine, modality, organ_mask) if image is not None else None
     if second is not None and second.status == APPLIED and second.agree:
         support.append("second_reading")
-    density = differences = None
-    if image is not None:
-        # the density of the whole lesion: with its ground-glass part when there is one (a part-solid lesion
-        # measured on its solid part alone reads "solid")
-        # fifth probe: computed on the extended region whenever there was one, two solid tumours read "part_solid"
-        # (the extension had grown into the lung around them): the density is that of the region measured
-        dens_region = region
-        density = density_profile(image, dens_region, affine, modality, organ_mask, contrast=contrast)
-        differences = compare_with_report(character, density)
-    margins = margin_profile(region, affine, density) if image is not None else None
-    spicules = spicule_profile(image, region, affine, organ_mask) if image is not None else None
+    density = None
+    differences: list[str] = []
     involved, position = involvement(region, structures, affine) if structures else ([], None)
-    differences = list(differences or ()) + compare_margins_with_report(character, margins, spicules) \
-        + compare_position_with_report(character, position)
-    # a word the image does not confirm is a doubt: it stays with the finding and goes to no one (29 November 2026)
-    doubts = tuple(d for d in differences if is_a_doubt(d))
-    differences = [d for d in differences if not is_a_doubt(d)]
+    if image is not None:
+        density = density_profile(image, region, affine, modality, organ_mask, contrast=contrast)
+        if identified:
+            differences = list(compare_with_report(character, density)) + \
+                list(compare_position_with_report(character, position))
+    # a judged word the image reads otherwise is a doubt (8 December 2026)
+    doubts += [d for d in differences if d.split("~", 1)[0] in JUDGED_WORDS]
+    differences = [d for d in differences if d.split("~", 1)[0] not in JUDGED_WORDS]
     if differences:
         review.append(CHARACTER_DIFFERS)
     frags = tuple({"voxels": f.voxels, "volume_mm3": round(f.volume_mm3, 1), "share_of_main": round(f.share_of_main, 4),
@@ -338,10 +403,10 @@ def image_evidence(seg: Segmentation | None, affine, image: np.ndarray | None = 
                      frame_of_reference, tuple(seg.notes) + tuple(seg_notes_extra), tuple(dict.fromkeys(review)), frags,
                      whole,
                      second.as_dict() if second is not None else {}, tuple(support), others, density,
-                     tuple(differences or ()),
+                     tuple(differences),
                      ext_measures.longest_axial_diameter_mm if ext_measures is not None else None, measured_on,
                      tuple(i.as_dict() for i in involved), position.as_dict() if position is not None else {},
-                     margins, doubts, spicules)
+                     tuple(dict.fromkeys(doubts)))
 
 
 def build_finding(patient: str, study: str, study_date: str, modality: str, text: TextSide,
@@ -395,6 +460,6 @@ def findings_of(graph, patient: str) -> list[dict[str, Any]]:
 
 
 __all__ = ["AGREE", "AMBIGUOUS", "CHARACTER_DIFFERS", "OUTSIDE_STRUCTURE", "SEVERAL_REGIONS", "SIZE_DIFFERS",
-           "NOT_IN_IMAGE", "STRUCTURE_UNCHECKED", "DISAGREE", "NOT_FOUND", "NO_IMAGE", "UNCHECKED", "Finding", "ImageSide",
+           "NOT_IN_IMAGE", "NOT_IN_CONTACT", "STRUCTURE_UNCHECKED", "DISAGREE", "NOT_FOUND", "NO_IMAGE", "UNCHECKED", "Finding", "ImageSide",
            "TextSide", "build_finding", "finding_id", "findings_of", "image_evidence", "load_findings",
            "sizes_in_text", "asdict"]

@@ -180,7 +180,7 @@ def interpret_exam(patient: str, study: str, study_date: str, modality: str, rep
                 image = image_evidence(seg, affine, volume, organ, text.largest_size_mm, frame_of_reference,
                                        modality=modality, structure=site["cid"],
                                        character=qd.get("character", ()), contrast=contrast,
-                                       structures=structures)
+                                       structures=structures, statement=statement)
             except SegmenterUnavailable as error:
                 image = ImageSide(NO_IMAGE, notes=(f"segmenter_unavailable:{error}",))
         if owner is not None and owner.verdict == "unsure":

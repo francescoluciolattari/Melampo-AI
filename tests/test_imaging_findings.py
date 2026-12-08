@@ -239,9 +239,13 @@ def test_another_region_is_recorded_but_does_not_send_the_finding_to_a_person():
 
 
 def test_a_size_different_from_the_report_goes_to_a_person_and_is_not_used_for_growth():
-    image = fd.image_evidence(seg(ball(CENTER, 9)), AFFINE, organ_mask=LIVER, text_size_mm=30.0)
+    """Beyond the limits of agreement between two radiologists (8 December 2026: the default tolerance): an 18 mm
+    lesion written 30 mm is within them for that size band, written 45 mm it is manifestly another size."""
+    within = fd.image_evidence(seg(ball(CENTER, 9)), AFFINE, organ_mask=LIVER, text_size_mm=30.0)
+    assert within.size_check == "consistent" and not within.review
+    image = fd.image_evidence(seg(ball(CENTER, 9)), AFFINE, organ_mask=LIVER, text_size_mm=45.0)
     assert image.status == fd.AGREE and image.size_check == "inconsistent" and fd.SIZE_DIFFERS in image.review
-    f = fd.build_finding("pt1", "st1", "2026-01-10", "CT", text("3 cm"), image)
+    f = fd.build_finding("pt1", "st1", "2026-01-10", "CT", text("4,5 cm"), image)
     assert f.as_row()["needs_review"] and "shape" not in f.vectors
 
 
@@ -252,10 +256,13 @@ def test_a_single_reading_is_recorded_as_such_not_sent_to_a_person():
     assert row["measure_support"] == ["single_reading"]
 
 
-def test_not_found_and_outside_say_why():
-    assert fd.image_evidence(seg(np.zeros(SHAPE, bool)), AFFINE).review == (fd.NOT_IN_IMAGE,)
+def test_not_found_and_outside_are_doubts_not_errors_of_the_report():
+    """The segmenter not finding the lesion, or finding a region elsewhere, is a doubt on the instrument: it stays
+    with the finding and goes to no one (8 December 2026)."""
+    none = fd.image_evidence(seg(np.zeros(SHAPE, bool)), AFFINE)
+    assert none.doubts == (fd.NOT_IN_IMAGE,) and not none.review
     out = fd.image_evidence(seg(ball((-10, -30, 100), 6)), AFFINE, organ_mask=LIVER, text_size_mm=12.0)
-    assert fd.OUTSIDE_STRUCTURE in out.review
+    assert fd.OUTSIDE_STRUCTURE in out.doubts and not out.review and out.size_check == ""
 
 
 def test_the_half_way_threshold_confirms_a_solid_nodule_with_a_vessel_attached():
@@ -333,8 +340,13 @@ def test_the_report_and_the_image_compared_only_where_clearly_opposite():
     assert dn.compare_with_report(["composition:calcified"], solid)
     assert dn.compare_with_report(["composition:not_calcified"], solid) == []
     assert dn.compare_with_report(["signal:high"], solid) == []          # nothing to judge it with
+    # a composition word is a judgement radiologists disagree on: a doubt, not an error (8 December 2026)
     ev = fd.image_evidence(seg(ball(CENTER, 9)), AFFINE, ct_with(lesion_hu=-600.0), organ_mask=LUNG,
                            text_size_mm=18.0, modality="CT", character=["composition:solid"])
+    assert not ev.review and not ev.character_differences and ev.doubts[0].startswith("composition:solid~")
+    # "calcified" with no calcium at all is manifest
+    ev = fd.image_evidence(seg(ball(CENTER, 9)), AFFINE, ct_with(), organ_mask=LUNG, text_size_mm=18.0,
+                           modality="CT", character=["composition:calcified"], contrast="unenhanced")
     assert ev.review == (fd.CHARACTER_DIFFERS,) and ev.character_differences
 
 
@@ -423,3 +435,41 @@ def test_contrast_phase_from_the_dicom_header():
     assert contrast_phase({"SeriesDescription": "Torace senza mdc"}) == "unenhanced"
     assert contrast_phase({"SeriesDescription": "Addome fase portale"}) == "enhanced"
     assert contrast_phase({"SeriesDescription": "Torace 1.25"}) == "unknown"
+
+
+# -- only manifest errors go to a person (8 December 2026) ---------------------------------------------------------
+def test_a_solid_nodule_with_a_blurred_border_is_solid_not_part_solid():
+    """The border holds partial volume (a voxel half lesion and half lung): a region two voxels wider than the
+    nodule has values in the ground-glass band only there. That is not a ground-glass part."""
+    rng = np.random.default_rng(0)
+    blurred = np.full(SHAPE, -850.0) + rng.normal(0, 20, SHAPE)
+    blurred[ball(CENTER, 6.5)] = -400.0                       # half way between the nodule and the lung: the border
+    blurred[ball(CENTER, 5)] = 40.0                           # a 10 mm solid nodule in a 13 mm region
+    prof = dn.density_profile(blurred, ball(CENTER, 6.5), AFFINE, "CT", LUNG)
+    assert prof.composition == "solid" and "non_solid_only_at_the_border" in prof.notes
+    # a real ground-glass part, deep inside the region, is still a part-solid lesion
+    part = ct_with(lesion_hu=-600.0, core_hu=40.0)
+    assert dn.density_profile(part, ball(CENTER, 9), AFFINE, "CT", LUNG).composition == "part_solid"
+
+
+def test_of_two_comparable_regions_the_one_in_the_named_structure_is_the_lesion():
+    lung_left = ball((-50, -70, 100), 30)
+    elsewhere = ball((-5, -70, 100), 6)
+    out = fd.image_evidence(seg(ball(CENTER, 6) | elsewhere), AFFINE, organ_mask=lung_left, text_size_mm=12.0)
+    assert out.status == fd.AGREE and "chosen_by_the_named_structure" in out.notes and not out.doubts
+    # neither in the structure: still two candidates, a doubt for no one
+    out = fd.image_evidence(seg(ball((-5, -70, 100), 6) | ball((-50, -110, 100), 6)), AFFINE, organ_mask=lung_left)
+    assert out.status == fd.AMBIGUOUS and fd.SEVERAL_REGIONS in out.doubts and not out.review
+
+
+def test_a_structure_the_report_says_is_involved_contradicts_only_when_clearly_apart():
+    """'invade X': the lesion is not looked for inside X; only a gap beyond one voxel of each border (the coarsest
+    axis, 2.5 mm here) is a manifest error."""
+    near = ball((-50, -70, 100), 20)                         # the lesion's surface at 20 mm from the centre
+    lesion = ball((-50, -70, 100 + 26), 6)                   # 26 - 6 - 20 = 0: in contact, partial volume aside
+    ok = fd.image_evidence(seg(lesion), AFFINE, organ_mask=near, statement="involved")
+    assert ok.status == fd.AGREE and not ok.review
+    far = ball((-50, -70, 100 + 45), 6)                      # about 19 mm apart
+    apart = fd.image_evidence(seg(far), AFFINE, organ_mask=near, statement="involved")
+    assert apart.review == (fd.NOT_IN_CONTACT,)
+    assert fd.image_evidence(seg(far), AFFINE, statement="involved").doubts == (fd.STRUCTURE_UNCHECKED,)

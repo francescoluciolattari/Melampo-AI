@@ -102,8 +102,10 @@ _COMPOSITION = (
     (re.compile(r"\b(cistic[oaihe]\w*|cystic|fluid[oa]?|fluid-filled|liquid[oaie])\b", re.I), "fluid"),
     (re.compile(r"\b(cavitat\w*|cavitazion\w*|cavitary|cavitation|escavat\w*)\b", re.I), "cavitated"),
 )
-# Margins as reports write them (18 Oct 2026), compared with the margins measured in the image
-# (``imaging.margins``). Words that are margins on their own ("spiculato", "sfumato", "ill-defined") stand alone;
+
+# Margins as reports write them (18 Oct 2026): the report's words, kept in the graph as the report's. Since 8
+# December 2026 the image does not read margins (radiologists disagree on them), so these words are never compared
+# with the image. Words that are margins on their own ("spiculato", "sfumato", "ill-defined") stand alone;
 # the adjectives that need a margin noun ("netti", "regolari", "irregolari", "smooth", "sharp", "irregular":
 # "forma irregolare" is a shape, "contorni irregolari" a margin) are read only next to one.
 _MARGIN_NOUN = r"(?:margin[ei]|margins?|contorn[oi]|profil[oi]|bord[oi]|borders?|edges?|outlines?)"

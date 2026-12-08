@@ -20,9 +20,10 @@ border and beyond, in the units the modality allows:
 
 The profile is also a vector (``vector``) for search and comparison across lesions, beside the shape vector.
 
-The comparison with the report (``compare_with_report``) is what can send a finding to a person: the image
-clearly says the opposite of what the report writes (a "solida" lesion that is ground glass, "iperdensa" that is
-clearly hypodense, "calcifica" with no calcium). A ground-glass lesion is not a problem in itself: it is a
+The comparison with the report (``compare_with_report``) lists what the image clearly says against the report's
+words. Only a manifest opposite goes to a person ("iperdensa" that is clearly hypodense, "calcifica" with no
+calcium): a composition word ("solida", "a vetro smerigliato") is a judgement on which radiologists disagree, and a
+difference there is a doubt (``findings.JUDGED_WORDS``, 8 December 2026). A ground-glass lesion is not a problem in itself: it is a
 lesion with a density, recorded as such.
 
 Thresholds are starting values written here, to be calibrated on annotated data, not tuned to pass tests.
@@ -49,6 +50,11 @@ ISO_RATIO = 0.15               # MR/US: within +-15% of the surroundings: iso
 SOLID_RATIO, GGO_SOLID_MM = 0.8, 2.0   # solid: solid component >= 80% of the diameter; ground glass: < 2 mm
 CALCIUM_SHARE, CAVITY_SHARE = 0.02, 0.05   # cavity: share of the interior (>= 2 mm deep)
 FAT_FOCUS_MM3 = 10.0           # a fat focus inside a lesion (hamartoma, lipoma): at least this volume
+# (8 December 2026) the border of a region holds partial volume: a voxel half lesion and half lung reads between
+# them, in the ground-glass or fat band. On LIDC 'misura' 8 solid nodules read part-solid and a solid one held 21%
+# "fat" for that. The composition and the bands are read on the interior, without the outer voxels: one of partial
+# volume and one of uncertainty of the border (as ``findings.BORDER_VOXELS``)
+RIM_VOXELS = 2
 
 
 def spacing_zyx(affine) -> np.ndarray:
@@ -210,8 +216,12 @@ def density_profile(image: np.ndarray, mask: np.ndarray, affine, modality: str =
             profile.relative_value = float(ratio)
             profile.relative = "iso" if abs(ratio - 1) <= ISO_RATIO else ("hyper" if ratio > 1 else "hypo")
 
+    interior_vox = m & ~_grow_vox(~m, RIM_VOXELS)
     if hu:
-        profile.bands = {name: float(((vals >= lo) & (vals < hi)).mean()) for name, lo, hi in BANDS_HU}
+        inner = img[interior_vox] if interior_vox.sum() >= 10 else vals
+        if inner is not vals:
+            notes.append("bands_on_the_interior")
+        profile.bands = {name: float(((inner >= lo) & (inner < hi)).mean()) for name, lo, hi in BANDS_HU}
         flags = []
         if profile.bands["calcium"] >= CALCIUM_SHARE and (vals >= 200).sum() >= 3:
             flags.append("high_density_focus")
@@ -245,10 +255,23 @@ def density_profile(image: np.ndarray, mask: np.ndarray, affine, modality: str =
                 profile.composition = "ground_glass"
             elif profile.solid_axial_mm >= SOLID_RATIO * total:
                 profile.composition = "solid"
+            elif not interior_vox.any():
+                # too thin to tell a ground-glass part from the partial volume of the border: not judged
+                notes.append("composition_not_judged:no_interior")
+            elif not (interior_vox & (img < SOLID_HU)).any():
+                # the only values below the solid threshold are at the border: partial volume, not ground glass
+                profile.composition = "solid"
+                notes.append("non_solid_only_at_the_border")
             else:
                 profile.composition = "part_solid"
     profile.notes = tuple(notes)
     return profile
+
+
+def _grow_vox(mask: np.ndarray, voxels: int) -> np.ndarray:
+    from .threshold_check import grow
+
+    return grow(mask, (voxels, voxels, voxels))
 
 
 def _grow_mm(mask: np.ndarray, spacing, mm: float) -> np.ndarray:

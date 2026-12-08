@@ -14,13 +14,12 @@ from melampo.imaging import attribute_measures as am
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def image(composition="solid", contour="spiculated", sharpness="sharp", host="lung_upper_lobe_right",
+def image(composition="solid", host="lung_upper_lobe_right",
           zone="peripheral", volume=1000.0, sphericity=0.6, bands=None, flags=(), involved=("inside",)):
     return {"status": "unchecked",
             "shape": {"sphericity": sphericity, "elongation": 0.8, "flatness": 0.7, "volume_mm3": volume},
             "density": {"units": "HU", "composition": composition, "relative": "hyper",
                         "bands": bands or {"soft_tissue": 0.9, "ground_glass": 0.1}, "flags": list(flags)},
-            "margins": {"contour": contour, "sharpness": sharpness},
             "involvement": [{"structure": host, "relation": r} for r in involved],
             "position": {"host": host, "zone": zone, "touches_surface": False}}
 
@@ -47,16 +46,11 @@ def test_the_readers_ratings_read_as_our_categories():
     table = lcb.load_ratings()
     assert [lcb.rated(rating(texture=t), "composition", table) for t in (1, 2, 3, 4, 5)] == [
         "ground_glass", "ground_glass", "part_solid", "part_solid", "solid"]
-    assert [lcb.rated(rating(margin=m), "sharpness", table) for m in (1, 3, 5)] == ["blurred", None, "sharp"]
-    assert lcb.rated(rating(spiculation=5, lobulation=5), "contour", table) == "spiculated"
-    assert lcb.rated(rating(spiculation=2, lobulation=4), "contour", table) == "lobulated"
-    assert lcb.rated(rating(spiculation=1, lobulation=2), "contour", table) == "smooth"
-    assert lcb.rated(rating(spiculation=3, lobulation=1), "contour", table) is None      # medium: no judgement
     assert lcb.rated(rating(calcification=3), "flag:contains_calcium", table) is True
     assert lcb.rated(rating(calcification=6), "flag:contains_calcium", table) is False
     assert lcb.rated({}, "composition", table) is None
-    # the contour's ratings carry the issue TCIA has not corrected
-    assert "not corrected" in table["attributes"]["contour"]["reference_issue"]
+    # margins are not read on the image (8 December 2026): their ratings are not read as ours
+    assert not {"contour", "sharpness", "spicules"} & set(table["attributes"])
 
 
 def test_the_fifth_reader_for_a_category():
@@ -68,7 +62,7 @@ def test_the_fifth_reader_for_a_category():
     assert lcb.as_a_reader(None, ["solid"] * 4, "composition") == lcb.ABSTAINED
     assert lcb.as_a_reader("solid", ["solid", None, None, None], "composition") == lcb.NOT_JUDGED
     # a tie between the readers: either value is one most of them give
-    assert lcb.as_a_reader("sharp", ["sharp", "sharp", "blurred", "blurred"], "sharpness") == lcb.LIKE
+    assert lcb.as_a_reader("solid", ["solid", "solid", "part_solid", "part_solid"], "composition") == lcb.LIKE
 
 
 def test_the_fifth_reader_for_a_set_and_a_measure():
@@ -107,76 +101,59 @@ def test_the_agreement_comes_out_as_a_measure_of_the_registry():
     assert (composition["lesions"], composition["like_a_reader"], composition["unlike"]) == (38, 36, 2)
     assert composition["measure"]["by_category"] == {"ground_glass": {"lesions": 19, "like_a_reader": 18},
                                                       "solid": {"lesions": 19, "like_a_reader": 18}}
-    assert composition["qualifies"] and composition["share"] == pytest.approx(36 / 38, abs=1e-4)
+    assert composition["share"] == pytest.approx(36 / 38, abs=1e-4)
+    # (8 December 2026) every reader agrees on all 38: two differences there are two errors, and 38 lesions are
+    # too few for the upper bound of the errors to fall below 2%
+    assert composition["measure"]["concordant"] == {"lesions": 38, "like_a_reader": 36}
+    assert not composition["qualifies"]
     assert composition["unlike_examples"] == ["n18", "n37"]
     # one category only (every host the same): the commonest answer cannot qualify, whatever the share
     assert out["host"]["reference"] == "readers_contours" and out["host"]["share"] > 0.9
     assert not out["host"]["qualifies"]
-    # the contour's ratings carry a known issue: never qualifying, whatever the share
-    assert out["contour"]["like_a_reader"] == 0 and not out["contour"]["qualifies"]
-    assert out["contour"]["measure"]["reference_issue"]
     assert out["relative"] == {"reference": "", "note": "no reader judgement of it in LIDC-IDRI"}
     # on the group the rule was chosen on, nothing qualifies
     again = lcb.attribute_agreement(rows, held_out=False)
     assert not again["composition"]["qualifies"]
-    # the measure is what is copied into the registry, and the registry's rule reads it the same way
-    assert am.qualifies(composition["measure"], am.load()["rule"])
+    # enough concordant lesions without an error: it qualifies, and the registry's rule reads the measure the same
+    many = [_nodule(i, image(), [image()] * 4, [rating()] * 4) for i in range(80)]
+    many += [_nodule(80 + i, image(composition="ground_glass"), [image()] * 4, [rating(texture=1)] * 4)
+             for i in range(80)]
+    good = lcb.attribute_agreement(many, held_out=True)["composition"]
+    assert good["measure"]["concordant"] == {"lesions": 160, "like_a_reader": 160} and good["qualifies"]
+    assert am.qualifies(good["measure"], am.load()["rule"])
     assert set(out) == set(am.load()["attributes"])
 
 
-def test_the_spicules_against_the_readers_outside_the_pilot_release():
-    spiculated = image()
-    spiculated["spicules"] = {"category": "spiculated", "spicules": 4, "lobulation": 0.01}
-    smooth = image()
-    smooth["spicules"] = {"category": "smooth", "spicules": 0, "lobulation": 0.01}
-    rows = [_nodule(i, spiculated, [image()] * 4, [rating(spiculation=5)] * 4) for i in range(10)]
-    rows += [_nodule(10 + i, smooth, [image()] * 4, [rating(spiculation=1)] * 4) for i in range(10)]
-    for r in rows:
-        r["pilot"] = False
-    out = lcb.attribute_agreement(rows, held_out=True)["spicules"]
-    assert out["reference"] == "ratings:spiculation+lobulation" and "reference_issue" not in out["measure"]
-    assert out["measure"]["by_category"] == {"smooth": {"lesions": 10, "like_a_reader": 10},
-                                             "spiculated": {"lesions": 10, "like_a_reader": 10}}
-    assert out["qualifies"]
-    # one nodule from the pilot release, or a selection that does not say: the issue holds
-    rows[0]["pilot"] = True
-    assert not lcb.attribute_agreement(rows, held_out=True)["spicules"]["qualifies"]
-    del rows[0]["pilot"]
-    assert "reference_issue" in lcb.attribute_agreement(rows, held_out=True)["spicules"]["measure"]
-    # the reading that always says smooth: right on the smooth ones, wrong on every spiculated one
-    for r in rows:
-        r["pilot"] = False
-        r["prompt"]["image"] = smooth
-    constant = lcb.attribute_agreement(rows, held_out=True)["spicules"]
-    assert constant["measure"]["by_category"]["spiculated"]["like_a_reader"] == 0 and not constant["qualifies"]
-
-
 def test_retrieval_by_diagnosis_counts_ties_against_the_target():
-    items = [{"id": "a", "label": "primary", "image": image(contour="spiculated", volume=2000)},
-             {"id": "b", "label": "primary", "image": image(contour="spiculated", volume=2100)},
-             {"id": "c", "label": "benign", "image": image(contour="smooth", volume=300)},
-             {"id": "d", "label": "benign", "image": image(contour="smooth", volume=320)}]
+    items = [{"id": "a", "label": "primary", "image": image(composition="part_solid", volume=2000)},
+             {"id": "b", "label": "primary", "image": image(composition="part_solid", volume=2100)},
+             {"id": "c", "label": "benign", "image": image(composition="solid", volume=300)},
+             {"id": "d", "label": "benign", "image": image(composition="solid", volume=320)}]
     # nothing counts: every lesion is as similar as any other, and a tie goes against the target
     none = lcb.retrieval_by_label(items, ())
     assert none["n"] == 4 and none["recall_at_1"] == 0.0 and none["chance_at_1"] == pytest.approx(1 / 3, abs=1e-4)
-    counted = lcb.retrieval_by_label(items, {"contour", "volume"})
+    counted = lcb.retrieval_by_label(items, {"composition", "volume"})
     assert counted["recall_at_1"] == 1.0 and counted["mrr"] == 1.0
     runs = lcb.retrieval_ablation(items)
     assert runs["counted_today"]["attributes"] == [] and runs["counted_today"]["recall_at_1"] == 0.0
-    assert runs["only:contour"]["recall_at_1"] == 1.0 and "only:relative" in runs
-    assert lcb.retrieval_by_label(items[:1], {"contour"}) == {"n": 0}
+    assert runs["only:composition"]["recall_at_1"] == 1.0 and "only:relative" in runs
+    assert lcb.retrieval_by_label(items[:1], {"composition"}) == {"n": 0}
 
 
 def test_the_same_lesion_scanned_again():
     pairs = [{"id": f"p{i}", "a": image(volume=v, sphericity=s), "b": image(volume=v * 1.05, sphericity=s + 0.01)}
              for i, (v, s) in enumerate([(500, 0.4), (2000, 0.6), (8000, 0.8)])]
-    pairs[2]["b"]["margins"]["sharpness"] = "blurred"
+    pairs[2]["b"]["density"]["composition"] = "part_solid"
     out = lcb.reidentification(pairs, {"volume", "shape"})
     assert out["n"] == 3 and out["recall_at_1"] == 1.0 and out["triplets"]["n"] == 6
     assert out["triplets"]["accuracy"] == 1.0
     assert lcb.reidentification(pairs, ())["recall_at_1"] == 0.0           # nothing counts: all ties
-    rep = lcb.repeatability(pairs, ["volume", "sharpness", "involvement"])
-    assert rep["sharpness"]["same"] == 2 and rep["involvement"]["share"] == 1.0
+    rep = lcb.repeatability(pairs, ["volume", "composition", "involvement", "shape"])
+    assert rep["composition"]["same"] == 2 and rep["involvement"]["share"] == 1.0
+    # (8 December 2026) Lin's concordance, the lowest of the components of a measure, as a registry measure
+    assert rep["volume"]["ccc"] > 0.99 and rep["volume"]["measure"]["kind"] == "repeatability"
+    assert rep["volume"]["qualifies"] and not rep["composition"]["qualifies"]            # 2 of 3 read the same
+    assert rep["shape"]["ccc"] == min(rep["shape"]["ccc"], 1.0) and "ccc" in rep["shape"]["measure"]
     assert rep["volume"]["repeatability_coefficient"] == pytest.approx(2.77 * rep["volume"]["within_subject_sd"],
                                                                       abs=1e-3)
     assert rep["volume"]["within_subject_cv"] == pytest.approx(0.0345, abs=1e-3)

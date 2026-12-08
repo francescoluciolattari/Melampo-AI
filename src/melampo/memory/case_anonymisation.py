@@ -12,8 +12,8 @@ installation, another centre, a published dataset); the cases themselves are nev
    reports (a finding is its concept, or its short name when it has none and that name is no more than four
    words with nothing replaced in it); a laboratory value is its analyte and its direction, without the number;
    a drug is its ATC chemical subgroup (level 4), or its ingredient when the ATC is unknown; the lesion keeps its
-   categories (composition, density relative to the surroundings, contour, sharpness, zone, structures
-   involved, flags) and its measures in coarse classes (shape descriptors to one decimal, the volume to half an
+   categories (composition, density relative to the surroundings, zone, structures involved, flags; margins
+   are not read on the image since 8 December 2026) and its measures in coarse classes (shape descriptors to one decimal, the volume to half an
    order of magnitude, the largest axial diameter to 5 mm, the density bands to a tenth).
 2. **No record isolation** (``k``): the attributes someone may know of a person without their record are taken
    as quasi-identifiers -- the diseases (confirmed and already present) and the drugs. A case leaves only in a
@@ -49,8 +49,7 @@ RISK_THRESHOLD = 0.09
 SOURCES = ("EDPB Guidelines 02/2026 on Anonymisation (draft for consultation, 7 July 2026)",
            "CJEU C-413/23 P, EDPS v SRB, 4 September 2025 (identifiability assessed from each entity's means)",
            "EMA Policy 0070, anonymisation of clinical reports: re-identification probability threshold 0.09")
-_CATEGORIES = (("density", "composition"), ("density", "relative"), ("margins", "contour"), ("margins", "sharpness"),
-               ("position", "zone"))
+_CATEGORIES = (("density", "composition"), ("density", "relative"), ("position", "zone"))
 MAX_NAME_WORDS = 4
 
 

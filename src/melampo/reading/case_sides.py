@@ -244,9 +244,9 @@ def _image_dict(image: Any) -> dict:
 
     out = {"status": image.status, "provider": image.provider, "version": image.version,
            "size_check": image.size_check, "notes": list(image.notes), "review": list(image.review)}
-    if image.character_doubts:
-        # the report's words the image does not confirm: doubts kept in the case, for no one (29 November 2026)
-        out["doubts"] = list(image.character_doubts)
+    if image.doubts:
+        # what the image cannot settle: doubts kept in the case, for no one (29 November, 8 December 2026)
+        out["doubts"] = list(image.doubts)
     if image.in_organ_share is not None:
         out["in_organ_share"] = image.in_organ_share
     if image.status in (AGREE, UNCHECKED, AMBIGUOUS):
@@ -257,15 +257,11 @@ def _image_dict(image: Any) -> dict:
         if image.frame_of_reference:
             out["frame_of_reference"] = image.frame_of_reference
         # (28 November 2026) what the interpreter measured of the lesion, kept in the case: the density from core to
-        # border, the margins and the position in its structure. Until then they stayed in the image side and the
-        # case had only the measures: the comparison with other cases (``reasoning.case_analogy``) needs them
+        # border and the position in its structure. The comparison with other cases (``reasoning.case_analogy``)
+        # needs them. Margins and spicules are no longer read on the image (8 December 2026): radiologists disagree
+        # on them, so they stay the report's words
         if image.density is not None:
             out["density"] = _plain(image.density.as_dict())
-        if image.margins is not None:
-            out["margins"] = _plain(image.margins.as_dict())
-        if image.spicules is not None and image.spicules.status == "read":
-            # spicules and lobulation read on the image (29 November 2026)
-            out["spicules"] = _plain(image.spicules.as_dict())
         if image.position:
             out["position"] = _plain(dict(image.position))
     return out

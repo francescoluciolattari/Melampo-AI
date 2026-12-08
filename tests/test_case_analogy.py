@@ -90,20 +90,19 @@ def graph_of(case_id, findings=(), labs=(), drugs=(), present=()):
 
 
 # -- what the image side gives the case ---------------------------------------------------------------------------
-def test_the_density_margins_and_position_reach_the_case_from_the_image_side():
+def test_the_density_and_position_reach_the_case_from_the_image_side():
     import numpy as np
 
     from melampo.imaging.density import DensityProfile
     from melampo.imaging.findings import ImageSide
-    from melampo.imaging.margins import MarginProfile
     from melampo.reading.case_sides import _image_dict
 
     side = ImageSide("agree", density=DensityProfile("HU", 10, np.float64(40.0), 3.0, {"p50": 41.0}, 2.0,
                                                      bands={"soft_tissue": np.float32(1.0)}, composition="solid"),
-                     margins=MarginProfile(contour="lobulated"), position={"host": "liver", "zone": "central",
-                                                                          "touches_surface": False})
+                     position={"host": "liver", "zone": "central", "touches_surface": False},
+                     doubts=("several_regions",))
     out = _image_dict(side)
-    assert out["density"]["composition"] == "solid" and out["margins"]["contour"] == "lobulated"
+    assert out["density"]["composition"] == "solid" and "margins" not in out and out["doubts"] == ["several_regions"]
     assert out["position"]["host"] == "liver"
     json.dumps(out)                                     # plain data: numbers from numpy are floats
 
@@ -225,18 +224,19 @@ def test_mac_fac_chooses_the_case_with_the_same_lesion_and_says_what_to_look_for
     # but no attribute of a lesion is measured against experts yet: they are recorded, not counted
     assert "site" not in pair["alike"] and pair["alike"] == [] and pair["score"] == 1.0
     recorded = set(pair["recorded"]["alike"])
-    assert {"composition=solid", "contour=spiculated", "sharpness=sharp", "zone=peripheral"} <= recorded
+    assert {"composition=solid", "zone=peripheral"} <= recorded
+    assert not any(x.startswith(("contour", "sharpness", "spicules")) for x in recorded)   # not read on the image
     assert "volume=0.67" in recorded and "density_bands=1.00" in recorded
     assert out["rule"]["lesion_attributes_counted"] == []
     looked = {(x["kind"], x.get("analyte") or x.get("words")) for x in chosen["to_look_for"]}
     assert looked == {("measurement", "CEA"), ("finding", "tosse")}
     assert 0 < chosen["similarity"] < 1
     # an attribute that qualified would count, in FAC and in the content vector of MAC
-    counted = ca.similar(new, base, counted={"composition", "contour", "volume"})
+    counted = ca.similar(new, base, counted={"composition", "volume"})
     (pair,) = [m for m in counted["chosen"][0]["mapping"] if m["kind"] == "finding"]
-    assert set(pair["alike"]) == {"composition=solid", "contour=spiculated", "volume=0.67"}
-    assert pair["score"] == pytest.approx(3.67, abs=0.01)
-    assert "sharpness=sharp" in pair["recorded"]["alike"]
+    assert set(pair["alike"]) == {"composition=solid", "volume=0.67"}
+    assert pair["score"] == pytest.approx(2.67, abs=0.01)
+    assert "zone=peripheral" in pair["recorded"]["alike"]
 
 
 def test_an_attribute_counts_only_with_a_qualifying_measure(tmp_path):
@@ -245,8 +245,14 @@ def test_an_attribute_counts_only_with_a_qualifying_measure(tmp_path):
     registry = am.load()
     rule = registry["rule"]
     assert (rule["experts_at_least"], rule["held_out"], rule["like_a_reader_at_least"]) == (2, True, 0.9)
-    four = {"experts": 4, "lesions": 38, "like_a_reader": 35, "held_out": True}
+    four = {"experts": 4, "lesions": 38, "like_a_reader": 35, "held_out": True,
+            "concordant": {"lesions": 150, "like_a_reader": 150}}
     assert am.qualifies(four, rule)
+    # (8 December 2026) on the lesions where every expert agrees, the errors' upper 95% bound must be below 2%
+    assert not am.qualifies({**four, "concordant": {"lesions": 100, "like_a_reader": 100}}, rule)    # 3.0%
+    assert am.qualifies({**four, "concordant": {"lesions": 300, "like_a_reader": 299}}, rule)        # 1.6%
+    assert not am.qualifies({**four, "concordant": {"lesions": 200, "like_a_reader": 198}}, rule)    # 3.1%
+    assert not am.qualifies({k: v for k, v in four.items() if k != "concordant"}, rule)
     assert not am.qualifies({**four, "like_a_reader": 34}, rule)           # 89%
     assert not am.qualifies({**four, "held_out": False}, rule)             # the group the rule was chosen on
     assert not am.qualifies({**four, "experts": 1}, rule)                  # one contour: no readers' variability
@@ -263,17 +269,23 @@ def test_an_attribute_counts_only_with_a_qualifying_measure(tmp_path):
     # today: the measures made (MSD against one contour, the diameter on the LIDC 'misura' group) qualify nothing
     assert am.counted() == frozenset()
     status = am.status()
-    assert status["contour"]["measures"] == 1 and not status["contour"]["counts"]
+    assert status["volume"]["measures"] == 1 and not status["volume"]["counts"]
+    # margins are not read on the image (8 December 2026): not in the registry, with the reason
+    assert {"spicules", "contour", "outline", "sharpness"} == set(registry["not_read_on_the_image"]["attributes"])
     assert all(s["to_qualify"] for s in status.values())
     # every attribute the comparison reads is in the registry (one that is not would never count, silently)
-    names = {attr for _, attr in ca._CATEGORIES} | {"involvement", "density_bands", "shape", "volume", "spicules", "outline"}
+    names = {attr for _, attr in ca._CATEGORIES} | {"involvement", "density_bands", "shape", "volume"}
     density = (ROOT / "src/melampo/imaging/density.py").read_text()
     names |= {f"flag:{x}" for x in re.findall(r'flags\.append\("(\w+)"\)', density)}
     assert names == set(status)
     path = tmp_path / "r.json"
     registry["attributes"]["host"]["measures"].append({**four, "source": "a test"})
     path.write_text(json.dumps(registry))
-    assert am.counted(path) == frozenset({"host"})
+    assert am.counted(path) == frozenset()                                  # no repeatability measure yet
+    registry["attributes"]["host"]["measures"].append({"kind": "repeatability", "pairs": 30, "share": 0.97})
+    both = tmp_path / "r2.json"
+    both.write_text(json.dumps(registry))
+    assert am.counted(both) == frozenset({"host"})
 
 
 def test_what_the_new_case_denies_is_a_difference_not_a_thing_to_look_for(base):
@@ -428,6 +440,6 @@ def test_the_anonymised_export_keeps_only_classes_of_twelve_without_keys_words_d
     assert record["diagnoses"] == ["MONDO:0005061"] and record["measurements"] == [
         {"analyte": "LOINC:2039-6", "interpretation": "above"}]
     lesion_out = record["findings"][0]["lesion"]
-    assert lesion_out["contour"] == "spiculated" and lesion_out["longest_axial_mm_class"] == 15
+    assert "contour" not in lesion_out and lesion_out["longest_axial_mm_class"] == 15
     assert lesion_out["log10_volume_mm3"] == 3.5 and lesion_out["sphericity"] == 0.6
     assert record["findings"][0]["site"] == "lung_upper_lobe"

@@ -14,9 +14,8 @@ Cognitive Science 19, 1995), in two stages:
    laboratory value to the same analyte in the same direction; a drug to the same ingredient; a present disease to
    the same disease. The mapping is built as SME builds it, the best correspondences first (greedy merge). What a
    correspondence scores is counted, not weighted: one for the correspondence, one for the same site, one for each
-   attribute of the lesion read alike (composition, density relative to the surroundings, contour, sharpness, zone,
-   host, each flag, each structure involved the same way), and for what is measured, its similarity, between 0 and
-   1: the overlap of the density bands (histogram intersection), one less the mean difference of sphericity,
+   attribute of the lesion read alike (composition, density relative to the surroundings, zone, host, each flag,
+   each structure involved the same way), and for what is measured, its similarity, between 0 and 1: the overlap of the density bands (histogram intersection), one less the mean difference of sphericity,
    elongation and flatness, the ratio of the smaller volume to the larger. The similarity of two cases is the score
    of the mapping against the self-score of each (``2 S / (S_new + S_confirmed)``); again the best and every case
    within 10% of it.
@@ -53,8 +52,9 @@ from ..memory.case_base import CaseBase, ConfirmedCase, abstract_of
 from ..memory.profile_library import norm
 
 WITHIN = 0.10                     # Forbus, Gentner & Law 1995: the selector keeps the best and those within 10%
-_CATEGORIES = (("density", "composition"), ("density", "relative"), ("margins", "contour"), ("margins", "sharpness"),
-               ("position", "zone"), ("position", "host"))
+# what the interpreter measures of a lesion, as categories; margins and spicules are not read on the image (8
+# December 2026: radiologists disagree on them, they stay the report's words)
+_CATEGORIES = (("density", "composition"), ("density", "relative"), ("position", "zone"), ("position", "host"))
 
 
 # -- the keys of the facts --------------------------------------------------------------------------------------
@@ -93,12 +93,7 @@ def _counting(counted: Iterable[str] | None) -> frozenset[str]:
 
 
 def _categories(image: dict[str, Any]) -> dict[str, str]:
-    out = {attr: v for part, attr in _CATEGORIES if (v := (image.get(part) or {}).get(attr))}
-    if spicules := (image.get("spicules") or {}).get("category"):
-        out["spicules"] = spicules              # the contour read on the image (``imaging.spicules``)
-    if outline := (image.get("spicules") or {}).get("outline"):
-        out["outline"] = outline                # polygonal / angular / rounded, traced on the image
-    return out
+    return {attr: v for part, attr in _CATEGORIES if (v := (image.get(part) or {}).get(attr))}
 
 
 def _flags(image: dict[str, Any]) -> set[str]:
@@ -231,7 +226,7 @@ def _finding_match(a: dict[str, Any], b: dict[str, Any], counting: frozenset[str
             recorded["alike" if same else "differ"].append(text)
 
     ca, cb = _categories(ia), _categories(ib)
-    for attr in (a for a in [x for _, x in _CATEGORIES] + ["spicules", "outline"] if a in ca and a in cb):
+    for attr in (a for a in [x for _, x in _CATEGORIES] if a in ca and a in cb):
         note(attr, ca[attr] == cb[attr], f"{attr}={ca[attr]}" if ca[attr] == cb[attr] else
              f"{attr}: {ca[attr]} / {cb[attr]}")
     fa, fb = _flags(ia), _flags(ib)

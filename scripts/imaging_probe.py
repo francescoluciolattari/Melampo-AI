@@ -399,13 +399,12 @@ def _radiologist_summary(volume, main, ref_main, affine, modality, host, structu
 
 
 def _anatomy_summary(region, affine, structures, density=None) -> dict:
-    """The structures a region involves, its position in its host and its margins (18 Oct 2026)."""
+    """The structures a region involves and its position in its host (18 Oct 2026; margins are no longer read on
+    the image, 8 December 2026)."""
     from melampo.imaging.involvement import involvement
-    from melampo.imaging.margins import margin_profile
 
     got, pos = involvement(region, structures, affine) if structures else ([], None)
-    return {"involvement": [i.as_dict() for i in got[:8]], "position": pos.as_dict() if pos else None,
-            "margins": margin_profile(region, affine, density).as_dict()}
+    return {"involvement": [i.as_dict() for i in got[:8]], "position": pos.as_dict() if pos else None}
 
 
 def probe_case(case: dict, lesion_seg, organ_seg, refiner=None, diagnose: bool = False,
@@ -503,8 +502,7 @@ def probe_case(case: dict, lesion_seg, organ_seg, refiner=None, diagnose: bool =
             row[key]["radiologist"] = _radiologist_summary(volume, main, ref_main, affine, modality,
                                                            (ev.position or {}).get("host") or names[0], structures)
         if anatomy:
-            row[key]["anatomy"] = {"involvement": list(ev.involvement)[:8], "position": ev.position or None,
-                                   "margins": ev.margins.as_dict() if ev.margins is not None else None}
+            row[key]["anatomy"] = {"involvement": list(ev.involvement)[:8], "position": ev.position or None}
         if overlays is not None and key == keys[0] and main.any() and reference.any() \
                 and (overlays_all or not row[key]["within_strict"]):
             try:   # the lesion as the reference and the found region draw it, where the measure is off

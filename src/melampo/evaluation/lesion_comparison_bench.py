@@ -7,16 +7,18 @@ data only, offline, without any model call:
 
 1. **Agreement with experts, as a fifth reader** (LIDC-IDRI, four readers per nodule). For each attribute, on each
    nodule, our value is set beside the readers': their ratings read as our categories (``data/imaging/
-   lidc_ratings.json``: texture as composition, margin as sharpness, spiculation and lobulation as contour,
-   calcification as the calcium flag), or the same attribute read by the same code on each reader's contour (host,
+   lidc_ratings.json``: texture as composition, calcification as the calcium flag; margins are not read on the
+   image since 8 December 2026), or the same attribute read by the same code on each reader's contour (host,
    zone, the structures involved, the density bands, the shape, the volume). Our reading is *like a reader* when its
    disagreement with the readers is not beyond the disagreement of the worst reader with the others (the criterion
    of the LIDC probe, 28-29 October 2026): for a category, our value against the value most readers give, against
    each reader's against the value most of the others give; for a set, the same with the pairs most readers give
    and the Jaccard distance; for a measure, our distance from the readers' mean against each reader's distance from
    the mean of the others. Four outcomes per nodule: like a reader, unlike, abstained (we give no value: a contour
-   under 8 mm), not judged (fewer than two readers give one). Each result comes out in the format of a measure of
-   the registry, with ``qualifies`` computed by its rule; it is copied into the registry by hand, with its source.
+   under 8 mm), not judged (fewer than two readers give one). The nodules on which every reader gives the same
+   value are counted apart (``concordant``, 8 December 2026): only there can a difference be an error. Each result
+   comes out in the format of a measure of the registry, with ``qualifies`` computed by its rule; it is copied into
+   the registry by hand, with its source.
 2. **Retrieval by diagnosis** (LIDC-IDRI patients with a diagnosis: benign, primary lung cancer, metastatic): each
    lesion against the others with the similarity of ``case_analogy.compare``, for the attributes that count today,
    for all of them, and for each alone. The rank of the first lesion with the same diagnosis counts ties against it
@@ -26,7 +28,9 @@ data only, offline, without any model call:
    (the second scan of the same lesion among the second scans of all), triplets (same lesion against another
    patient's, with the margin), and the repeatability of each attribute: the share read the same for a category; for
    a measure the within-subject standard deviation and the repeatability coefficient 2.77 s_w (Bland & Altman,
-   "Measurement error", BMJ 1996;313:744), and for the volume the within-subject coefficient of variation.
+   "Measurement error", BMJ 1996;313:744), for the volume the within-subject coefficient of variation, and Lin's
+   concordance correlation coefficient (the lowest of the components of a measure), as a measure of kind
+   ``repeatability`` of the registry.
 
 Nothing here runs in the diagnostic flow: the flow reads only the registry the measures are copied into.
 """
@@ -63,15 +67,9 @@ def value_of(image: dict[str, Any] | None, attribute: str) -> Any:
     """The value of one attribute in an image abstract (``memory.case_base.image_abstract``); None when not read."""
     if not image:
         return None
-    d, g, p, s = (image.get("density") or {}), (image.get("margins") or {}), (image.get("position") or {}), \
-        (image.get("shape") or {})
+    d, p, s = (image.get("density") or {}), (image.get("position") or {}), (image.get("shape") or {})
     if attribute in ("composition", "relative"):
         return d.get(attribute) or None
-    if attribute in ("contour", "sharpness"):
-        return g.get(attribute) or None
-    if attribute in ("spicules", "outline"):
-        key = "category" if attribute == "spicules" else "outline"
-        return (image.get("spicules") or {}).get(key) or None
     if attribute in ("zone", "host"):
         return p.get(attribute) or None
     if attribute.startswith("flag:"):
@@ -94,26 +92,9 @@ def load_ratings(path: Path | str = RATINGS) -> dict[str, Any]:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def _contour_from(spiculation: Any, lobulation: Any) -> str | None:
-    """Spiculated when spiculation is 4-5; else lobulated when lobulation is 4-5; smooth when both are 1-2."""
-    try:
-        sp, lo = int(spiculation), int(lobulation)
-    except (TypeError, ValueError):
-        return None
-    if sp >= 4:
-        return "spiculated"
-    if lo >= 4:
-        return "lobulated"
-    if sp <= 2 and lo <= 2:
-        return "smooth"
-    return None
-
-
 def rated(rating: dict[str, Any], attribute: str, table: dict[str, Any]) -> Any:
     """One reader's rating of a nodule, read as our value of ``attribute`` (None: no judgement)."""
     entry = table["attributes"][attribute]
-    if attribute == "contour" or entry.get("as") == "contour":
-        return _contour_from(rating.get("spiculation"), rating.get("lobulation"))
     raw = rating.get(entry["rating"])
     if raw is None:
         return None
@@ -240,6 +221,7 @@ def attribute_agreement(rows: Iterable[dict[str, Any]], *, held_out: bool, promp
             out[attribute] = {"reference": "", "note": "no reader judgement of it in LIDC-IDRI"}
             continue
         counts: Counter = Counter()
+        concordant: Counter = Counter()
         experts, unlike = 0, []
         reference = ""
         by: dict[str, Counter] = {}
@@ -254,12 +236,17 @@ def attribute_agreement(rows: Iterable[dict[str, Any]], *, held_out: bool, promp
                 # the category most readers give (ties: each of them)
                 for c in _most(given):
                     by.setdefault(str(c), Counter())[outcome] += 1
+            if outcome in (LIKE, UNLIKE) and (not categorical or len(set(map(str, given))) == 1):
+                # every reader gives the same value (a measure: every lesion judged): there a difference can be an
+                # error; for a category, like means our value is theirs
+                concordant[LIKE if (not categorical or ours in given) else UNLIKE] += 1
             experts = max(experts, sum(v is not None for v in values))
             if outcome == UNLIKE and len(unlike) < _MAX_EXAMPLES:
                 unlike.append(row.get("id"))
         judged = counts[LIKE] + counts[UNLIKE]
         measure = {"date": date, "data": data, "reference": reference, "experts": experts, "lesions": judged,
-                   LIKE: counts[LIKE], "held_out": held_out, "source": source}
+                   LIKE: counts[LIKE], "held_out": held_out, "source": source,
+                   "concordant": {"lesions": concordant[LIKE] + concordant[UNLIKE], LIKE: concordant[LIKE]}}
         entry = table["attributes"].get(attribute, {})
         issue = entry.get("reference_issue")
         # an issue of one part of the data (the pilot release) does not touch a selection outside it
@@ -373,8 +360,28 @@ def reidentification(pairs: list[dict[str, Any]], counted: Iterable[str]) -> dic
                          "failures": failures}}
 
 
-def repeatability(pairs: list[dict[str, Any]], attributes: Iterable[str]) -> dict[str, Any]:
-    """How much each attribute changes between two scans of the same lesion."""
+def _ccc(xs: list[float], ys: list[float]) -> float | None:
+    """Lin's concordance correlation coefficient of paired values (Lin, Biometrics 1989;45:255)."""
+    n = len(xs)
+    if n < 2:
+        return None
+    mx, my = sum(xs) / n, sum(ys) / n
+    vx = sum((x - mx) ** 2 for x in xs) / n
+    vy = sum((y - my) ** 2 for y in ys) / n
+    cov = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / n
+    denominator = vx + vy + (mx - my) ** 2
+    return 2 * cov / denominator if denominator > 0 else None
+
+
+def _components(value: Any) -> dict[str, float]:
+    return {"value": float(value)} if isinstance(value, (int, float)) else {k: float(v) for k, v in value.items()}
+
+
+def repeatability(pairs: list[dict[str, Any]], attributes: Iterable[str], *, date: str = "", data: str = "",
+                  source: str = "", registry: dict[str, Any] | None = None) -> dict[str, Any]:
+    """How much each attribute changes between two scans of the same lesion, with the measure of kind
+    ``repeatability`` it makes for the registry."""
+    rule = (registry or am.load())["rule"]
     out: dict[str, Any] = {}
     for attribute in attributes:
         values = [(value_of(p["a"], attribute), value_of(p["b"], attribute)) for p in pairs]
@@ -387,9 +394,19 @@ def repeatability(pairs: list[dict[str, Any]], attributes: Iterable[str]) -> dic
             if attribute == "volume":
                 cv = math.sqrt(sum(((a - b) / ((a + b) / 2)) ** 2 for a, b in both) / (2 * len(both)))
                 row["within_subject_cv"] = round(cv, 4)
+            keys = set.intersection(*(set(_components(a)) & set(_components(b)) for a, b in both))
+            cccs = [c for k in sorted(keys)
+                    if (c := _ccc([_components(a)[k] for a, _ in both], [_components(b)[k] for _, b in both])) is not None]
+            if cccs:
+                row["ccc"] = round(min(cccs), 4)
         elif both:
             same = sum(1 for a, b in both if (_jaccard_distance(a, b) == 0 if attribute == "involvement" else a == b))
             row |= {"same": same, "share": round(same / len(both), 4), "share_ci": _interval(same, len(both))}
+        measure = {"kind": "repeatability", "date": date, "data": data, "source": source, "pairs": row["pairs"]}
+        if "ccc" in row or "share" in row:
+            measure[("ccc" if "ccc" in row else "share")] = row.get("ccc", row.get("share"))
+        row["measure"] = measure
+        row["qualifies"] = am.qualifies(measure, rule)
         out[attribute] = row
     return out
 

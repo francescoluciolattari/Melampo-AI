@@ -114,7 +114,7 @@ def test_isolated_run_turns_a_dead_process_into_a_row(tmp_path):
     assert (tmp_path / "out.json").exists()
 
 
-def test_anatomy_records_the_zones_the_position_and_the_margins(tmp_path, monkeypatch):
+def test_anatomy_records_the_zones_and_the_position(tmp_path, monkeypatch):
     lesion = _ball((48, 48, 20), 10)
     ct = np.full(SHAPE_XYZ, -850.0)
     ct[lesion] = 35.0
@@ -142,7 +142,7 @@ def test_anatomy_records_the_zones_the_position_and_the_margins(tmp_path, monkey
     got = row["prompt"]["anatomy"]
     assert got["position"]["host"] == "lung_upper_lobe_right" and got["position"]["zone"] == "central"
     assert got["involvement"][0]["structure"] == "lung_upper_lobe_right"
-    assert got["margins"]["sharpness"] == "sharp" and row["reference_anatomy"]["position"] == got["position"]
+    assert "margins" not in got and row["reference_anatomy"]["position"] == got["position"]
     rad = row["prompt"]["radiologist"]
     assert rad["window"]["window"] == "lung" and rad["window"]["dice"] > 0.9
     assert abs(rad["window"]["axial_long_mm"] - rad["reference"]["axial_long_mm"]) < 2.0
@@ -281,4 +281,5 @@ def test_a_report_that_names_the_lobe_stops_a_same_size_nodule_in_another_lobe(t
     sited = probe.run(cases, "cpu", True, anatomy=True, report_site=True)[0]
     sides = {"lung_upper_lobe_left", "lung_upper_lobe_right"}
     assert sited["report_site"] in sides and "lobo superiore" in sited["report_clause"]
-    assert sited["prompt"]["needs_review"] and "outside_the_named_structure" in sited["prompt"]["review"]
+    # the other lobe's nodule is a doubt on which region it is, not an error of the report (8 December 2026)
+    assert sited["prompt"]["status"] == "disagree" and not sited["prompt"]["needs_review"]

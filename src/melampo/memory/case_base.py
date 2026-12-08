@@ -216,7 +216,8 @@ def _number(value: Any) -> float | None:
 def image_abstract(image: dict[str, Any]) -> dict[str, Any]:
     """What the imaging interpreter measured of one lesion, as the comparison reads it: the shape descriptors and
     the volume, the largest axial diameter, the density bands and its words (composition, relative to the
-    surroundings, flags), the margins, the structures involved with their relation, the position in the host."""
+    surroundings, flags), the structures involved with their relation, the position in the host. Margins and
+    spicules are not read on the image (8 December 2026)."""
     out: dict[str, Any] = {"status": str(image.get("status") or "")}
     if out["status"] not in _IMAGE_READ:
         return out
@@ -234,13 +235,6 @@ def image_abstract(image: dict[str, Any]) -> dict[str, Any]:
             out["density"]["bands"] = {k: round(float(v), 4) for k, v in d["bands"].items()}
         if d.get("flags"):
             out["density"]["flags"] = sorted(str(f) for f in d["flags"])
-    g = image.get("margins") or {}
-    if g.get("contour") or g.get("sharpness"):
-        out["margins"] = {k: g[k] for k in ("contour", "sharpness") if g.get(k)}
-    s = image.get("spicules") or {}
-    if s.get("category"):
-        out["spicules"] = {"category": s["category"], "spicules": int(s.get("spicules") or 0),
-                           "lobulation": float(s.get("lobulation") or 0.0), "outline": str(s.get("outline") or "")}
     involved = [{"structure": str(i.get("structure")), "relation": str(i.get("relation"))}
                 for i in image.get("involvement") or () if i.get("structure") and i.get("relation")]
     if involved:

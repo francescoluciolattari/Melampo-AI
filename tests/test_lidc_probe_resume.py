@@ -27,3 +27,16 @@ def test_a_second_run_reads_only_what_the_first_did_not_finish(tmp_path):
 def test_no_nodule_is_started_after_the_time_given():
     assert time_left(time.time(), 0) and time_left(time.time(), 10)
     assert not time_left(time.time() - 11 * 3600, 10)
+
+
+def test_voxtell_is_asked_as_a_report_asks():
+    """8 December 2026: the term (a mass over 3 cm), the kind, the size and the lobe."""
+    from lidc_probe import report_prompts
+
+    small = report_prompts(7.6, "lung_lower_lobe_left")
+    assert small == {"prompt": "nodulo di 8 mm nel lobo inferiore sinistro",
+                     "prompt_en": "8 mm nodule in the left lower lobe"}
+    mass = report_prompts(32.2, "lung_upper_lobe_right", "parzialmente_solido")
+    assert mass["prompt"] == "massa parzialmente solida di 32 mm nel lobo superiore destro"
+    assert mass["prompt_en"] == "32 mm part-solid mass in the right upper lobe"
+    assert report_prompts(None, None) == {"prompt": "nodulo polmonare", "prompt_en": "lung nodule"}
