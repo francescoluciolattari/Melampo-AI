@@ -1,0 +1,320 @@
+# What the sentence states of the linked structure, claim by claim: labels of the tenth CT-RATE sample (chest CT,
+# drawn 8 December 2026), from CT-RATE's TRAINING reports the eighth and ninth did not use (ids ctrate-train-N).
+# First labeller: Claude, with data/reading/labelling_convention.md (convention of 13 November 2026). Written BEFORE
+# any reader was run on these items: the labeller saw the whole clause (never cut), the marked mention and the linked
+# class. While checking that the sample was not empty, the first 38 lines of the second labeller's file were shown
+# once on the screen before these labels were written; they were not used.
+# Items: owner-probe workflow (sample_only, owner-probe_36), scripts/owner_probe.py sample --seed 20261202 --n-en
+# 300 --n-it 0 --per-structure 24, excluding the reports of ctrate8 and ctrate9: 300 items from 155 reports.
+# For the bench of the one reading procedure (data/report_reading.py, reader "one").
+# The texts are CT-RATE's (CC BY-NC-SA 4.0) and are not here: only the labels.
+# "?" at the end of the note, after a space: the label is doubtful (out of the criteria).
+# 300 English items: 191 finding, 36 finding+uncertain, 23 normal, 18 finding+measure, 13 finding+uncertain_high,
+# 11 aside, 2 measure, 1 involved, 1 involved+uncertain, 1 nothing, 1 history+finding+uncertain_high, 1 device,
+# 1 procedure+normal; 9 doubtful (1 made so on the second labeller's disagreement, before any reading).
+# Adjudicated before any reading with the second labeller (mistralai/mistral-large-4-0, from the sentence alone,
+# owner-probe_36: 267 items answered, 33 left without an answer; outcome agreement 92.5%, kappa 0.736; uncertainty
+# 94.4%, kappa 0.705): every disagreement re-read against the convention. None changed: the second labeller, without
+# the convention, reads an abnormal size as "measure" alone, an accessory spleen as an aside of the spleen and "in
+# favour of" as high; the convention says finding+measure, finding, uncertain. One made doubtful (3929-en-2).
+# Format: item|claims|note
+ctrate-train-736-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-8586-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-6541-en-0|finding|ground-glass appearance and interlobular septal thickening in the anterior segment
+ctrate-train-6541-en-1|finding+uncertain|ground-glass appearance; "evaluated in favor of" viral pneumonia, a hypothesis
+ctrate-train-7361-en-0|finding|calcified atherosclerotic plaques
+ctrate-train-7361-en-1|finding|calcified atherosclerotic plaques
+ctrate-train-13777-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-16295-en-0|finding|multiloculated diverticulum of 14x10 mm ("stable" is time)
+ctrate-train-16295-en-1|normal|calibre normal, no significant wall thickening
+ctrate-train-16295-en-2|finding+uncertain|millimetric hyperdense appearance; "may be compatible with" a lymph node is uncertain, not high
+ctrate-train-20324-en-0|finding|nodular consolidated area of 7 mm ("faint" borders: an approximator of the border, not a doubt)
+ctrate-train-20324-en-1|aside|the portal vein places the hypodense area of the liver ("adjacent to"); the doubt goes with the liver
+ctrate-train-20324-en-2|finding+uncertain|hypodense area in segment 4b; "(focal adiposity?)"
+ctrate-train-10899-en-0|measure|the arch's calibre, 32 mm, without a judgement
+ctrate-train-10899-en-1|finding|calcific atheroma plaques
+ctrate-train-10899-en-2|finding|calcific atheroma plaques
+ctrate-train-9106-en-0|finding|linear atelectasis and sequelae changes in the lingular segment, a part of the upper lobe
+ctrate-train-9106-en-1|finding|linear atelectasis and sequelae changes in the lingular segment
+ctrate-train-9106-en-2|finding|linear atelectasis and sequelae changes
+ctrate-train-4248-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-4248-en-1|finding|calcific nodule of 4 mm ("approximately": an approximator)
+ctrate-train-23013-en-0|finding|calcific atheroma plaques
+ctrate-train-23013-en-1|normal|calibre normal, no significant wall thickening
+ctrate-train-23013-en-2|finding|calcific atheroma plaques
+ctrate-train-12922-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-12922-en-1|finding+uncertain|hypodense lesion of 4 mm; "(cyst?)"
+ctrate-train-23457-en-0|aside|"narrow diameter of the pulmonary aorta" places lymph nodes (the aortopulmonary window, translated); nothing of the aorta is stated ?
+ctrate-train-23457-en-1|finding|calcific plaques in the arch
+ctrate-train-23457-en-2|finding|the body and the medial crus slightly thickened ("slightly": an approximator)
+ctrate-train-7848-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-7848-en-1|finding|nodules of 2-5 mm in the anterior segment
+ctrate-train-7848-en-2|finding|nodules adjacent to each other in the middle lobe, superposed on the fissure
+ctrate-train-5466-en-0|finding+measure|cardiothoracic ratio slightly increased, attributed to the heart ("in favor of the heart" is an attribution)
+ctrate-train-5466-en-1|measure|the arch's calibre, 34 mm, without a judgement
+ctrate-train-5466-en-2|finding|calcific atheroma plaques
+ctrate-train-14963-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-22225-en-0|finding|mild ground glass density around the segmental bronchi
+ctrate-train-22225-en-1|finding|ground-glass density around the basal segment bronchi (impression)
+ctrate-train-2769-en-0|normal|calibre normal, no significant wall thickness increase ("in the examination limits": the exam's limit)
+ctrate-train-5343-en-0|finding+measure|ectatic, 39 mm
+ctrate-train-5343-en-1|normal|calibre normal, no significant wall thickening
+ctrate-train-5343-en-2|finding|pelvicalyceal ectasia and a stone of 12 mm
+ctrate-train-21777-en-0|finding+measure|heart size significantly increased
+ctrate-train-21777-en-1|normal|calibre normal, no significant wall thickening
+ctrate-train-17689-en-0|finding|the largest nodule, 6.5 mm, in the lateral segment
+ctrate-train-17689-en-1|finding|stone of 2 mm
+ctrate-train-17689-en-2|finding|accessory spleen of 1.5 cm at the inferior pole (a variant of the spleen)
+ctrate-train-15224-en-0|finding|calcified atheroma plaques
+ctrate-train-15224-en-1|finding|calcified atheroma plaques on the descending aortic wall
+ctrate-train-15224-en-2|normal|calibre normal, no significant wall thickening
+ctrate-train-880-en-0|finding+measure|40 mm, increased (enlarged for an ascending aorta; the second labeller read a change in time)
+ctrate-train-880-en-1|finding+measure|29 mm, wider than normal
+ctrate-train-880-en-2|normal|calibre normal, no significant wall thickening
+ctrate-train-5093-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-9830-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-9830-en-1|finding|stone of 9x7 mm
+ctrate-train-11657-en-0|finding|calcific atheroma plaque
+ctrate-train-11657-en-1|finding|calcification of the mitral valve, a part of the heart
+ctrate-train-11657-en-2|involved|slightly compressed between the trachea and the aberrant subclavian artery
+ctrate-train-21252-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-21252-en-1|finding|linear ground-glass density in the inferior lingula
+ctrate-train-21252-en-2|finding|linear ground-glass density in the inferior lingula
+ctrate-train-10295-en-0|finding|the largest nodule in the superior segment
+ctrate-train-12855-en-0|finding|calcified atheroma plaques
+ctrate-train-12855-en-1|normal|calibre normal, no significant wall thickening
+ctrate-train-12855-en-2|finding|nonspecific nodule of 4 mm ("nonspecific": the nature is open)
+ctrate-train-20657-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-17416-en-0|finding+measure|ectatic, 41 mm
+ctrate-train-17416-en-1|normal|calibre normal, no significant wall thickening
+ctrate-train-17416-en-2|finding|tubular opacity in segment 8
+ctrate-train-13278-en-0|finding+measure|fusiform dilatation, diameter stated ("as far as can be observed": the exam's limit)
+ctrate-train-13278-en-1|finding|calcific atherosclerotic changes of the wall
+ctrate-train-13278-en-2|normal|calibre normal, no significant wall thickening
+ctrate-train-2799-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-20784-en-0|normal|calibre normal, no significant wall thickening
+ctrate-train-11374-en-0|finding|calcified atherosclerotic changes of the wall
+ctrate-train-11374-en-2|finding+uncertain|ground glass density increases; "(viral pneumonia?)"
+ctrate-train-11374-en-3|finding+uncertain|hypodense lesion of 3 cm; "(cyst?)"
+ctrate-train-5104-en-0|finding|the largest calcific nodule
+ctrate-train-14832-en-0|finding|hypodense heterogeneous nodule of 47 mm in the right thyroid lobe
+ctrate-train-14832-en-1|finding|nodular ground glass density increases (no difference: time)
+ctrate-train-14832-en-3|finding|consolidation with air bronchograms
+ctrate-train-10563-en-0|finding|calcific atheromatous plaques
+ctrate-train-10563-en-1|finding|ground glass areas in the posterior segment, short axes under 1 cm
+ctrate-train-10563-en-2|finding|ground glass areas in the superior segment
+ctrate-train-19992-en-1|finding|patchy ground glass densities
+ctrate-train-19992-en-2|finding|non-specific nodule of 4 mm in the apicoposterior segment
+ctrate-train-11668-en-0|finding|calcified atheroma plaques
+ctrate-train-11668-en-1|finding|consolidation with calcified foci and cystic areas
+ctrate-train-11668-en-2|finding|pleural-based nodular lesion of 11x5 mm
+ctrate-train-21558-en-1|finding|subpleural nodule of 6 mm
+ctrate-train-14185-en-1|finding|calcific nodular densities up to 5 mm and atelectatic changes
+ctrate-train-4401-en-1|finding|paraseptal emphysematous changes in the posterior segment
+ctrate-train-10806-en-1|finding|nodule of 3 mm ("stable": time)
+ctrate-train-10806-en-2|finding|mild sequelae changes in the inferior lingular segment
+ctrate-train-10806-en-3|finding|hypodense nonspecific lesion of about 3 mm
+ctrate-train-2632-en-0|finding+uncertain_high|decreased density "compatible with" advanced adiposity
+ctrate-train-10122-en-1|finding|the largest nodule, 4.5 mm, in the anterior segment
+ctrate-train-10122-en-2|finding|minimally displaced fracture line
+ctrate-train-6233-en-1|finding|patchy ground-glass density in the inferior lingula ("slight": an approximator)
+ctrate-train-6233-en-2|finding|slight patchy ground-glass density in the inferior lingula
+ctrate-train-6233-en-3|finding|slight patchy ground-glass density in the inferior lingula
+ctrate-train-18691-en-2|finding+uncertain|minimal consolidation area "interpreted in favor of" atelectasis
+ctrate-train-19890-en-1|finding|millimetric calcific nodule in the posterior segment
+ctrate-train-19890-en-2|finding|millimetric calcific nodule (impression)
+ctrate-train-3929-en-1|finding|ground-glass-like density increases, most in the left lower lobe
+ctrate-train-3929-en-2|finding+uncertain|ground-glass-like density increases; features "frequently reported" in Covid-19 pneumonia, a hypothesis ?
+ctrate-train-8486-en-0|finding|ground glass densities and centrilobular nodular appearances
+ctrate-train-8486-en-1|finding|parenchymal calcification
+ctrate-train-8486-en-2|finding|nodule in the thyroid (the doubt "pneumonic infiltration?" is of the lung)
+ctrate-train-3868-en-1|finding+uncertain_high|hypodense lesion "considered to be compatible with" a cortical cyst of 38 mm
+ctrate-train-17565-en-1|finding|nodule of 2 mm
+ctrate-train-8379-en-0|finding|millimetric calcifications
+ctrate-train-8379-en-1|involved+uncertain|a mediastinal mass whose relationship with the thyroid "cannot be clearly discerned" ?
+ctrate-train-19616-en-0|finding|hypodense cystic lesion of 7 mm in segment 8-4
+ctrate-train-19616-en-1|finding|millimetric cystic density lesion
+ctrate-train-6034-en-1|finding|lesion of 29 mm on the pleura, slightly spiculated
+ctrate-train-6034-en-2|finding|oval solid lesion of 28 mm, minimal spiculation
+ctrate-train-10603-en-1|finding|millimetric calcific focus in the pelvicalyceal structures
+ctrate-train-2996-en-0|finding+measure|cardiothoracic ratio slightly increased, attributed to the heart
+ctrate-train-2996-en-3|nothing|the "left lobe inferior pole" with a hypodense nodule is most likely the thyroid's: nothing of the lung's lower lobe ?
+ctrate-train-2996-en-5|finding+uncertain_high|hypodense lesion of 24 mm "consistent with" a cortical cyst
+ctrate-train-23390-en-0|finding+uncertain|tree-in-bud and consolidation; infectious pathologies "are considered" in the etiology
+ctrate-train-23390-en-1|finding+uncertain|tree-in-bud and consolidation; infectious pathologies "are considered" (impression)
+ctrate-train-12853-en-1|finding|ground glass density in the right lower lobes
+ctrate-train-12853-en-2|finding|ground glass density in the inferior lingular segment
+ctrate-train-12853-en-3|finding|crazy paving in the posterior segment
+ctrate-train-1420-en-3|finding+uncertain|millimetric nodular lesion "may be compatible with" accessory spleen "or" lymph node
+ctrate-train-1420-en-4|finding+uncertain|millimetric nodular lesion "may be compatible with" accessory spleen "or" lymph node
+ctrate-train-9577-en-1|finding|nonspecific subpleural nodule of 4.5 mm
+ctrate-train-23553-en-0|finding+measure|cardiothoracic index slightly increased, attributed to the heart
+ctrate-train-23553-en-3|finding|consolidations of ground glass density
+ctrate-train-23553-en-4|finding|nodule of 6 mm
+ctrate-train-17452-en-0|finding|nonspecific nodules of 3 and 5 mm
+ctrate-train-17452-en-1|finding|nonspecific nodule of 3 mm
+ctrate-train-9589-en-1|finding+uncertain|slight ground glass densities that "can also be seen in" Covid-19 pneumonia
+ctrate-train-9589-en-2|finding+uncertain|slight ground glass densities that "can also be seen in" Covid-19 pneumonia (impression)
+ctrate-train-7559-en-0|finding|hypertrophic parenchyma and multiple calcific nodules
+ctrate-train-7559-en-5|finding+uncertain_high|findings "consistent with" thyroiditis; calcific nodules
+ctrate-train-7559-en-6|aside|the carina places lymph nodes
+ctrate-train-12554-en-1|finding|faint ground-glass-like density increases
+ctrate-train-12554-en-2|finding|faint ground-glass-like density increases (impression)
+ctrate-train-20744-en-2|finding|calculi of 1.5 cm ("as far as can be seen": the exam's limit)
+ctrate-train-16742-en-3|aside|"at the T7-T8 level" places the narrowing of the canal; the doubt is of the disc
+ctrate-train-16742-en-4|aside|"at the T7-T8 level" places the narrowing of the canal; the doubt is of the disc
+ctrate-train-18437-en-2|finding|prominent corrugation of the contours
+ctrate-train-13181-en-5|finding|hypodense lesion of 6 mm that cannot be characterized (the nature is open)
+ctrate-train-13181-en-6|finding|cyst of 6 cm
+ctrate-train-13181-en-10|finding|a lesion that cannot be characterized
+ctrate-train-11497-en-0|finding|calcification of the mitral valve
+ctrate-train-11497-en-3|finding|calcification of the mitral valve (impression)
+ctrate-train-19878-en-0|finding|nodule of 18x18 mm, sharply circumscribed
+ctrate-train-20814-en-0|finding|acinar infiltrates and ground glass densities
+ctrate-train-20814-en-1|finding+uncertain|acinar infiltrates and ground glass densities that "suggest" an infective process
+ctrate-train-5993-en-1|finding|two semisolid nodules with ground glass around them
+ctrate-train-15694-en-0|finding+uncertain_high|ground glass and density increase "compatible with" consolidation
+ctrate-train-15694-en-1|finding+uncertain_high|ground glass and density increase "compatible with" consolidation
+ctrate-train-15694-en-2|finding|nodular lesion of 12x10 mm
+ctrate-train-626-en-1|finding|ground glass, septal thickening and atelectatic changes in the inferior lingula
+ctrate-train-626-en-2|finding|ground glass, septal thickening and atelectatic changes in the inferior lingula
+ctrate-train-626-en-3|finding|septal thickening, ground glass, mosaic attenuation and atelectatic changes in the inferior lingula
+ctrate-train-23515-en-1|finding+uncertain|nodular lesion adjacent to the fundus; "(Gastric diverticulum?)" ?
+ctrate-train-13265-en-0|finding+measure|cardiothoracic index slightly increased, attributed to the heart
+ctrate-train-13265-en-1|finding|low-density nodule of 5.5 mm
+ctrate-train-13265-en-2|finding+uncertain|minimal ground glass density "mostly evaluated as" secondary to an osteophyte
+ctrate-train-19649-en-1|finding|stone of up to 27 mm (cholelithiasis)
+ctrate-train-19649-en-2|finding|stones of up to 27 mm (impression)
+ctrate-train-14418-en-1|finding+uncertain_high|density decreased diffusely "in line with" adiposity
+ctrate-train-20965-en-0|finding|tree-in-bud and ground glass density
+ctrate-train-20965-en-1|finding|subpleural nodule of 3 mm (seen before: time)
+ctrate-train-12297-en-0|finding|nodule of 16 mm
+ctrate-train-12297-en-1|finding+measure|heart size slightly increased
+ctrate-train-12297-en-3|finding+measure|liver size slightly increased
+ctrate-train-17092-en-1|finding|fluid attenuation of 35 mm "evaluated as" a cortical cyst: the form of the judgement, stated
+ctrate-train-17092-en-2|finding+uncertain|linear density "evaluated for" atelectasis, too small to be characterized
+ctrate-train-2825-en-1|finding|minimal decrease of density, attributed to hepatosteatosis ("as far as can be observed": the exam's limit)
+ctrate-train-10467-en-1|finding|nonspecific nodular density of 4 mm
+ctrate-train-10467-en-2|finding|small cortical cyst
+ctrate-train-10467-en-3|finding|nonspecific nodular density of 4 mm (impression)
+ctrate-train-9018-en-4|finding+uncertain_high|crazy paving and consolidations "compatible with" Covid-19 pneumonia
+ctrate-train-7629-en-1|finding|subpleural millimetric nodule
+ctrate-train-7629-en-2|finding|calcific millimetric nodules
+ctrate-train-7629-en-3|finding+uncertain|oval finding of 14 mm "primarily evaluated in the direction of" adenoma
+ctrate-train-10413-en-4|finding|minimal focal loss of parenchyma (sequelae: an attribution)
+ctrate-train-10413-en-5|finding|adenoma of 9.5x7.5 mm
+ctrate-train-10413-en-6|aside|"in the inferior neighborhood of" the adrenal places an uncharacterized nodular density
+ctrate-train-12655-en-1|finding+uncertain_high|density decreased "in line with" adiposity
+ctrate-train-10997-en-1|aside|"at the level of the carina" places calcific lymph nodes
+ctrate-train-10997-en-2|finding|the spleen is not seen; calcifications and nodularities in its lodge ?
+ctrate-train-10997-en-3|finding+uncertain|"Autosplenectomy?" and "accessory spleen?"
+ctrate-train-15827-en-1|finding+uncertain|hypodense finding of 13 mm, "primarily cyst?"
+ctrate-train-15827-en-2|finding|two findings of 13 mm that cannot be characterized
+ctrate-train-22591-en-0|finding+uncertain|consolidation that "may be compatible with" bacterial pneumonia
+ctrate-train-9854-en-0|finding|slightly displaced to the right
+ctrate-train-9854-en-2|history+finding+uncertain_high|known splenectomy; in the spleen's lodge a collection "compatible with" abscess ?
+ctrate-train-9854-en-3|aside|the greater curvature places the collection ("adjacent to")
+ctrate-train-7742-en-1|finding|centriacinar opacities and ground glass
+ctrate-train-5203-en-0|finding|irregularly circumscribed mass of 35 mm
+ctrate-train-5203-en-1|finding|nodule with irregular borders of 15 mm
+ctrate-train-17048-en-3|finding+uncertain|hypodense areas that "may be compatible with" osteopenia (stable: time)
+ctrate-train-17048-en-4|finding+uncertain|focal ground-glass areas "which may also be compatible with" an infective process (recently developed: time)
+ctrate-train-17048-en-5|finding+uncertain|hypodense areas that "may be compatible with" osteopenia (stable: time)
+ctrate-train-14805-en-0|finding|nodular lesion of 9 mm
+ctrate-train-14805-en-1|finding|cyst of 30 mm
+ctrate-train-20697-en-1|finding|the largest nodule, 4 mm, in the lateral segment
+ctrate-train-20697-en-2|finding|diffuse hypodense appearance, attributed to hepatosteatosis
+ctrate-train-20697-en-3|finding|the largest fluid-density lesion, 20 mm, in the middle zone
+ctrate-train-9888-en-0|finding+measure|cardiothoracic index slightly increased, attributed to the heart
+ctrate-train-12911-en-0|finding|multiple hypodense lesions in both lobes
+ctrate-train-22839-en-1|finding|peribronchial thickening and mild sequelae changes
+ctrate-train-22839-en-2|finding|mild sequelae changes in the lingular segment
+ctrate-train-22839-en-3|finding|irregularly circumscribed nodule of 7 mm
+ctrate-train-16317-en-0|finding|similar appearances in a small area
+ctrate-train-16028-en-3|finding+measure|increased heart size (impression)
+ctrate-train-19969-en-0|finding|calcifications of the walls, attributed to degeneration
+ctrate-train-19969-en-3|finding|the largest nonspecific nodule, 4.4 mm, in the laterobasal segment
+ctrate-train-19969-en-4|finding|minimal fibroatelectatic changes in the anterobasal segment
+ctrate-train-11424-en-0|finding|hypodense nodules, some calcified, the largest 5.5 mm
+ctrate-train-11424-en-1|finding|several hypodense nodules (impression)
+ctrate-train-19632-en-0|finding|ground glass, peribronchial thickening, tree-in-bud and consolidations in the posterior segments
+ctrate-train-73-en-1|finding|calcific nodule of 2 mm
+ctrate-train-17537-en-0|finding|diverticulum of 5.5 mm on the posterolateral wall
+ctrate-train-17537-en-5|finding|parenchymal air cyst of 13 mm
+ctrate-train-16936-en-1|finding|pleural-based nodule of 6 mm
+ctrate-train-16936-en-2|finding|stone of 12 mm
+ctrate-train-23149-en-0|finding|mass of about 20 mm
+ctrate-train-23149-en-1|finding|minimal height loss of the superior end plate
+ctrate-train-5609-en-0|finding|azygos fissure-lobe variation and fissural-pleural calcification (a variant counts)
+ctrate-train-5768-en-1|finding+uncertain|hypodense lesion of 2.5 cm; "(cyst?)"
+ctrate-train-5768-en-2|device|surgical suture materials in the sternum, from bypass surgery
+ctrate-train-23200-en-1|finding|subtle fibrotic changes
+ctrate-train-10934-en-2|finding|pleuroparenchymal sequelae changes in the middle lobe
+ctrate-train-12121-en-0|finding+uncertain_high|decreased density "consistent with" advanced fat
+ctrate-train-2741-en-1|finding|tubular bronchiectasis, fibrotic changes and fissural thickenings
+ctrate-train-16124-en-1|finding+uncertain|minimal fibroatelectatic changes, "possibly" secondary to radiotherapy
+ctrate-train-16124-en-2|finding|stone of 4 mm
+ctrate-train-14658-en-1|finding|nonspecific nodules of 5.9x3.2 mm on the fissure in the anterobasal segment
+ctrate-train-22237-en-1|aside|the stranding is in the perinephric fat "around" the kidney; nothing of the kidney ?
+ctrate-train-10379-en-1|finding|calcified nodular lesion of the lateral crus (stable: time; the exam's limit)
+ctrate-train-10379-en-2|finding+uncertain|lesion of fluid density; "(cyst?)"
+ctrate-train-10379-en-4|finding|calcified nodular lesion of the lateral crus (impression)
+ctrate-train-9565-en-1|finding|the largest nodule, 3.5 mm, in the lateral basal segment
+ctrate-train-15705-en-1|finding+uncertain_high|density markedly decreased, "consistent with" hepatosteatosis
+ctrate-train-16660-en-1|finding|low-density nodule of 2.7 mm in the middle lobe
+ctrate-train-17627-en-0|finding|ground glass areas in the middle lobe
+ctrate-train-9432-en-5|finding|compression fracture and Schmorl nodule, loss of height
+ctrate-train-14484-en-4|finding|accessory spleen (impression list)
+ctrate-train-7735-en-1|finding|ground-glass nodular densities (newly developed: time)
+ctrate-train-7735-en-2|finding|ground-glass nodular pneumonic infiltrates (impression)
+ctrate-train-9863-en-0|finding|nodule of 3 cm
+ctrate-train-1332-en-0|finding|the largest metastatic nodule, 11 mm
+ctrate-train-1332-en-1|finding|nodular lesion of 15 mm that could not be characterized (the nature is open)
+ctrate-train-1332-en-2|finding|metastatic bone lesion with a soft tissue mass
+ctrate-train-21281-en-4|finding+uncertain|hyperdense nodular lesion of 1 cm; "(hemorrhagic cyst?)"
+ctrate-train-21281-en-5|aside|"at the level of the left kidney renal hilus" places a lesion of the psoas; the doubts are of that lesion
+ctrate-train-21281-en-6|finding+uncertain|hyperdense nodular lesion; "(hemorrhagic cyst?)"
+ctrate-train-2972-en-3|finding|calculus of 6x3.5 mm
+ctrate-train-20108-en-1|finding|subpleural nodule of 6 mm
+ctrate-train-20108-en-2|finding+uncertain|millimetric hyperdense finding "evaluated in favor of" a stone
+ctrate-train-20108-en-3|finding|subpleural nodule of 6 mm (impression)
+ctrate-train-8146-en-0|finding+measure|both lobes increased in size, hypodense nodules and calcification
+ctrate-train-8146-en-1|finding+measure|both lobes increased in size, hypodense nodules and calcification
+ctrate-train-8146-en-2|finding|the transverse diameter slightly reduced (at the level of the enlarged thyroid) ?
+ctrate-train-4916-en-3|finding|a cystic appearance ("as far as it enters the section": the exam's limit)
+ctrate-train-850-en-1|finding|compressive atelectasis in the subpleural areas
+ctrate-train-12619-en-1|finding|cortical hypodense lesion
+ctrate-train-7151-en-1|finding|nonspecific hypodense lesions, the largest 13 mm in subsegment 4b
+ctrate-train-7151-en-2|finding|two nonspecific hypodense lesions (impression)
+ctrate-train-11459-en-1|finding|slight patchy ground glass densities (seen before: time)
+ctrate-train-11459-en-4|finding|a hypodense lesion of the parenchyma, unchanged (time)
+ctrate-train-11459-en-5|finding|a hypodense lesion of the parenchyma, unchanged (impression)
+ctrate-train-18179-en-1|finding|well-circumscribed subpleural nodule of 6 mm
+ctrate-train-18179-en-3|finding|subpleural solitary nodule (impression)
+ctrate-train-11901-en-0|finding+uncertain_high|nodular calcifications "consistent with" tracheobronchopathia osteochondroplastica
+ctrate-train-11901-en-3|finding+uncertain|hypodense nodular lesion of 22 mm; "(cyst?)"
+ctrate-train-11901-en-6|finding+uncertain|hypodense nodular lesion; "(cyst?)"
+ctrate-train-17763-en-0|finding+measure|the right lobe large, parenchyma heterogeneous
+ctrate-train-17763-en-3|finding|sclerotic lesion of 8 mm with irregular border
+ctrate-train-23435-en-1|finding|hypodense lesion (stable: time)
+ctrate-train-23478-en-1|finding|diffuse calcification of the mitral valve
+ctrate-train-23478-en-3|finding|slight lobulation of the contours
+ctrate-train-23478-en-4|finding|diffuse calcifications of the mitral valve (impression)
+ctrate-train-5499-en-1|finding+uncertain|fat-density nodular lesion of 17 mm "evaluated in favor of" adenoma
+ctrate-train-5499-en-2|finding+uncertain|fat-density nodular lesion of 16 mm "evaluated in favor of" adenoma
+ctrate-train-4779-en-2|aside|"at the sub-carina level" places the thickening of the esophagus
+ctrate-train-15623-en-3|procedure+normal|subtotal gastrectomy done ("it was understood that": a source); no increase of mucosal thickness at the anastomosis
+ctrate-train-15623-en-4|finding+uncertain|hypodense appearances "evaluated in favor of" a cyst
+ctrate-train-6754-en-1|finding|millimetric calcification
+ctrate-train-9249-en-0|finding|stone of 4 mm
+ctrate-train-12839-en-2|finding|mild sequelae changes and a nodule of 3 mm in the lateral segment
+ctrate-train-5317-en-1|finding+measure|larger than normal, 147 mm
+ctrate-train-6240-en-1|finding|minimal passive atelectatic changes in the medial segment
+ctrate-train-6240-en-2|finding|the largest nonspecific nodule, 4.2 mm, in the lateral segment
+ctrate-train-6240-en-3|finding+uncertain_high|density decreased diffusely "consistent with" fatty deposits
+ctrate-train-19807-en-1|finding|hypodense lesion of 33 mm ("can hardly be distinguished": a limit of the exam)
+ctrate-train-5259-en-2|finding|calcification focus of about 9 mm in segment 8
+ctrate-train-5259-en-3|finding|accessory spleen of 1 cm at the lower pole (a variant of the spleen)
+ctrate-train-5259-en-4|finding|accessory spleen of 1 cm at the lower pole (a variant of the spleen)
+ctrate-train-21496-en-1|finding|dilatations of the proximal loops
+ctrate-train-21496-en-2|finding|distention of the stomach

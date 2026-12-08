@@ -90,6 +90,7 @@ CTRATE8_SEED = 20261114
 # structure a phenotype is of, a new phrase after a coordinator as its own conjunct; a structure that only places
 # something is said so by the models; a model whose words are not in the sentence is asked again
 CTRATE9_LABELS = ROOT / "data/gold/ctrate9/labels.txt"
+CTRATE10_LABELS = ROOT / "data/gold/ctrate10/labels.txt"
 CTRATE9_SEED = 20261115
 # the tenth (2 December 2026), for the one procedure of reading: training reports neither the eighth nor the ninth used
 CTRATE10_SEED = 20261202
@@ -98,12 +99,14 @@ SAMPLES = {"fresh": OWNER_LABELS, "statement": STATEMENT_LABELS, "claims": CLAIM
            "claims3": CLAIMS3_LABELS, "claims4": CLAIMS4_LABELS, "ctrate": CTRATE_LABELS, "ctrate2": CTRATE2_LABELS,
            "ctrate3": CTRATE3_LABELS, "ctrate4": CTRATE4_LABELS,
            "ctrate5": CTRATE5_LABELS, "ctrate6": CTRATE6_LABELS, "ctrate7": CTRATE7_LABELS,
-           "ctrate8": CTRATE8_LABELS, "ctrate9": CTRATE9_LABELS}
+           "ctrate8": CTRATE8_LABELS, "ctrate9": CTRATE9_LABELS,
+                "ctrate10": CTRATE10_LABELS}
 CLAIMS_FILES = {"claims": CLAIMS_LABELS, "claims2": CLAIMS2_LABELS, "claims3": CLAIMS3_LABELS,
                 "claims4": CLAIMS4_LABELS, "ctrate": CTRATE_LABELS, "ctrate2": CTRATE2_LABELS,
                 "ctrate3": CTRATE3_LABELS, "ctrate4": CTRATE4_LABELS,
                 "ctrate5": CTRATE5_LABELS, "ctrate6": CTRATE6_LABELS, "ctrate7": CTRATE7_LABELS,
-                "ctrate8": CTRATE8_LABELS, "ctrate9": CTRATE9_LABELS}
+                "ctrate8": CTRATE8_LABELS, "ctrate9": CTRATE9_LABELS,
+                "ctrate10": CTRATE10_LABELS}
 STATEMENT_SEED = 20261102
 CLAIMS_SEED = 20261103
 CLAIMS2_SEED = 20261104
