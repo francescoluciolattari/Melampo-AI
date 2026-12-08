@@ -1,5 +1,10 @@
 #!/usr/bin/env python
-"""The LIDC-IDRI nodules to measure the contour on, outside the pilot release (29 November 2026).
+"""The LIDC-IDRI nodules outside the pilot release (29 November 2026), first chosen to measure the contour on.
+
+Since 8 December 2026 margins are no longer read on the image (radiologists disagree on them): the selection made on
+7 December 2026 (``data/lidc/selection_contour_2026-12-07.json``) is kept as the four-reader set on which the
+measures of a lesion are checked (size, volume, shape, composition, density bands, host, involvement), 'misura' to
+choose and 'verifica' to qualify. The strata by spiculation stay: they spread the set over the kinds of nodule.
 
 TCIA: for about 100 of the 399 cases of the pilot release the five sites used inconsistent scales for spiculation
 and lobulation, and the issue is not corrected; which 100 is not known. The 399 are known: TCIA's table
