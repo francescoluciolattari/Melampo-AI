@@ -59,3 +59,32 @@ def test_the_readings_of_the_uncertainty_are_measured_apart():
     got = uncertainty_by_reading(rows)
     assert got["m1"]["8_given"] == 0 and got["m2"]["8_items"] == ["b"] and got["union"]["8_given"] == 1
     assert got["chosen"] == "m1"
+
+
+def test_a_sample_is_drawn_without_interpreters(tmp_path, monkeypatch):
+    """7 December 2026: with the one procedure as the default, a reader without interpreters read nothing and the
+    ctrate10 sample came out empty; the samples take the findings of the deterministic reader. PARROT's numbers,
+    now text, keep their "parrot-" ids; an empty sample stops the run."""
+    import json
+
+    from owner_probe import main
+
+    monkeypatch.delenv("MELAMPO_LOCAL_CHAT_MODELS", raising=False)
+    corpus = tmp_path / "corpus.jsonl"
+    rows = [{"no": "999925", "language": "English", "modality": "CT", "area": "chest",
+             "report": "x", "translation": "A 12 mm solid nodule in the right upper lobe. The liver is enlarged."},
+            {"no": "ctrate-train-7", "language": "English", "modality": "CT", "area": "chest",
+             "report": "x", "translation": "A 6 mm nodule in the left lower lobe."}]
+    corpus.write_text("\n".join(json.dumps(r) for r in rows) + "\n", "utf-8")
+    out = tmp_path / "items.jsonl"
+    monkeypatch.setattr(sys, "argv", ["owner_probe.py", "sample", "--parrot", str(corpus), "--out", str(out),
+                                      "--n-en", "10", "--n-it", "0", "--seed", "1"])
+    assert main() == 0
+    items = [json.loads(x) for x in out.read_text("utf-8").splitlines() if x.strip()]
+    pairs = {i["pair"] for i in items}
+    assert pairs == {"parrot-999925", "ctrate-train-7"}
+    empty = tmp_path / "empty.jsonl"
+    empty.write_text(json.dumps({**rows[0], "translation": "Normal study."}) + "\n", "utf-8")
+    monkeypatch.setattr(sys, "argv", ["owner_probe.py", "sample", "--parrot", str(empty), "--out", str(out),
+                                      "--n-en", "10", "--n-it", "0", "--seed", "1"])
+    assert main() == 2

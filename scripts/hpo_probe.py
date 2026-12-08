@@ -87,9 +87,11 @@ def build_sample(parrot: Path, n_en: int, n_it: int, per_structure: int, seed: i
                  exclude: set[str] | None = None) -> list[dict]:
     """``exclude``: the pairs of an earlier sample ("parrot-935"); their reports are never drawn again, so a new
     sample is held out from what the methods were developed on."""
-    from melampo.data.report_reading import ReportReaders, build_linker
+    from melampo.data.report_reading import ANATOMY, ReportReaders, build_linker
 
-    readers = ReportReaders(build_linker()[0])
+    # the findings as the deterministic reader makes them (8 December 2026): since the one procedure became the
+    # default (24 November) a reader without interpreters reads nothing, and every sample came out empty
+    readers = ReportReaders(build_linker()[0], reader=ANATOMY)
     rows = [json.loads(x) for x in parrot.read_text("utf-8").split("\n") if x.strip()]
     rows = [r for r in rows if f"parrot-{r['no']}" not in (exclude or set())]
     rng = random.Random(seed)

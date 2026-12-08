@@ -489,13 +489,17 @@ def build_fresh(parrot: Path, n_en: int, n_it: int, per_report: int, per_structu
     import random
 
     import hpo_probe as hp
-    from melampo.data.report_reading import ReportReaders, build_linker
+    from melampo.data.report_reading import ANATOMY, ReportReaders, build_linker
 
-    readers = ReportReaders(build_linker()[0])        # no owner: the findings as the interpreter makes them
+    # no owner: the findings as the deterministic reader makes them; the one procedure (the default since 24
+    # November) reads nothing without interpreters, and the samples of 7 December came out empty
+    readers = ReportReaders(build_linker()[0], reader=ANATOMY)
     rows = [json.loads(x) for x in parrot.read_text("utf-8").split("\n") if x.strip()]
     def pid(r: dict) -> str:
         # PARROT numbers its reports; another corpus converted to its form names them ("ctrate-17", 6 November)
-        return r["no"] if isinstance(r["no"], str) else f"parrot-{r['no']}"
+        # PARROT's own numbers came as numbers and now come as text ("925", 8 December 2026): both are PARROT's
+        no = str(r["no"])
+        return f"parrot-{no}" if no.isdigit() else no
 
     rows = [r for r in rows if pid(r) not in exclude and r.get("translation")]
     random.Random(seed).shuffle(rows)
@@ -563,6 +567,9 @@ def main(argv: list[str] | None = None) -> int:
         items = build_fresh(Path(a.parrot), a.n_en, a.n_it, a.per_report, a.per_structure, exclude, a.seed)
         Path(a.out).write_text("\n".join(json.dumps(i, ensure_ascii=False) for i in items) + "\n", "utf-8")
         print(f"{len(items)} items ({Counter(i['language'] for i in items)}) -> {a.out}")
+        if not items:      # an empty sample must stop the run (7 December 2026: it was labelled and uploaded)
+            print("::error::the sample is empty: no finding was read from the reports", file=sys.stderr)
+            return 2
         return 0
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--items", action="append", required=True, help="name=path (name: dev or heldout)")
