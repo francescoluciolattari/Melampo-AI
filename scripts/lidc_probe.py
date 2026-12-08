@@ -247,8 +247,33 @@ def attributes_of(ev) -> dict:
     return out
 
 
+# the grid on which the reading of spicules is chosen (8 December 2026, before the replay that measures it): the
+# threshold over the tissue around (robust deviations) and the least length of a strand beyond the edge
+SWEEP_NOISE_K = (2.0, 3.0, 4.0, 5.0, 6.0)
+SWEEP_MIN_STRAND_MM = (1.5, 2.0, 3.0, 4.0)
+
+
+def spicule_sweep(volume, region, affine, organ) -> dict:
+    """The reading of spicules on ``region`` under every pair of the grid, with each strand's facts: the rules
+    that turn strands into a category are then chosen on the 'misura' group without reading the images again."""
+    from melampo.imaging import spicules as spm
+
+    saved = spm.NOISE_K, spm.MIN_STRAND_MM
+    out = {}
+    try:
+        for k in SWEEP_NOISE_K:
+            for m in SWEEP_MIN_STRAND_MM:
+                spm.NOISE_K, spm.MIN_STRAND_MM = k, m
+                p = spm.spicule_profile(volume, region, affine, organ)
+                out[f"k{k:g}_m{m:g}"] = json.loads(json.dumps(p.as_dict(), default=float))
+    finally:
+        spm.NOISE_K, spm.MIN_STRAND_MM = saved
+    return out
+
+
 def probe_nodule(item: dict, dicom_root: Path, lesion_seg, organ_seg, save_masks: Path | None = None,
-                 annotations=reader_annotations, prompt_from_texture: bool = False) -> dict:
+                 annotations=reader_annotations, prompt_from_texture: bool = False,
+                 sweep_spicules: bool = False) -> dict:
     from melampo.imaging.involvement import involvement
     from melampo.imaging.radiologist_reading import radiologist_readings, readings_summary
     from imaging_probe import LOBES_IT, save_case_masks, synthetic_clause
@@ -316,6 +341,8 @@ def probe_nodule(item: dict, dicom_root: Path, lesion_seg, organ_seg, save_masks
                                structures=structures)
         out.update(status=ev.status, needs_review=ev.needs_review, review=list(ev.review))
         out["image"] = attributes_of(ev)
+        if sweep_spicules and key == keys[0]:
+            out["spicule_sweep"] = spicule_sweep(volume, comp, affine, organ)
         # the size check under each tolerance (only recorded: the measure is the same)
         m = ev.measures
         long_mm = (m.longest_axial_diameter_mm or m.longest_diameter_mm) if m is not None else None
@@ -360,7 +387,7 @@ def time_left(started: float, hours: float) -> bool:
 
 def run(items: list[dict], dicom_root: Path, device: str, out_path: Path | None, save_masks: Path | None = None,
         from_masks: Path | None = None, prompt_from_texture: bool = False, rows: list[dict] | None = None,
-        stop_after_hours: float = 0.0) -> list[dict]:
+        stop_after_hours: float = 0.0, sweep_spicules: bool = False) -> list[dict]:
     from imaging_probe import ReplaySegmenters, _free_memory
 
     started = time.time()
@@ -379,7 +406,7 @@ def run(items: list[dict], dicom_root: Path, device: str, out_path: Path | None,
             break
         try:
             row = probe_nodule(item, dicom_root, lesion_seg, organ_seg, save_masks,
-                               prompt_from_texture=prompt_from_texture)
+                               prompt_from_texture=prompt_from_texture, sweep_spicules=sweep_spicules)
         except Exception as error:  # noqa: BLE001 -- one nodule failing must not lose the others
             row = {"id": item_id(item), "error": f"{type(error).__name__}: {error}"[:500]}
         rows.append(row)
@@ -410,6 +437,8 @@ def run_isolated(items, args, out_path: Path, rows: list[dict] | None = None) ->
                     cmd += [flag, getattr(args, attr)]
             if getattr(args, "prompt_from_texture", False):
                 cmd.append("--prompt-from-texture")
+            if getattr(args, "sweep_spicules", False):
+                cmd.append("--sweep-spicules")
             done = subprocess.run(cmd, check=False)
             try:
                 row = json.loads(res.read_text())[0]
@@ -435,6 +464,8 @@ def main(argv=None) -> int:
     ap.add_argument("--isolate", action="store_true")
     ap.add_argument("--resume", metavar="OLD.json", help="keep the rows of an earlier run; read only the others")
     ap.add_argument("--stop-after-hours", type=float, default=0.0, help="start no nodule after these hours")
+    ap.add_argument("--sweep-spicules", action="store_true",
+                    help="read the spicules under every pair of SWEEP_NOISE_K x SWEEP_MIN_STRAND_MM (for the replay)")
     ap.add_argument("--prompt-from-texture", action="store_true",
                     help="ask VoxTell with the report's words for the nodule's kind (solid, part-solid, ground glass)")
     args = ap.parse_args(argv)
@@ -451,7 +482,7 @@ def main(argv=None) -> int:
         rows = run(items, Path(args.dicom_root), args.device, out,
                    Path(args.save_masks) if args.save_masks else None,
                    Path(args.from_masks) if args.from_masks else None, args.prompt_from_texture, kept,
-                   args.stop_after_hours)
+                   args.stop_after_hours, args.sweep_spicules)
     out.write_text(json.dumps(rows, indent=1, default=float))
     return 0
 

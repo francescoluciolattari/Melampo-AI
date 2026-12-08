@@ -84,6 +84,11 @@ class Strand:
     base_width_mm: float
     taper: float               # cross-section at 3/5 of the length over the one at 1/5 (below 1: it tapers)
     kind: str                  # spicule / vessel / pleural_tag / not_tapering / broad / fragment
+    # what the kind was decided on (8 December 2026), kept so that the rules can be chosen on LIDC 'misura'
+    continues: bool = False    # runs to the end of the reading or of the volume
+    lying: bool = False        # a long band of directions with a short reach
+    reaches_edge: bool = False # reaches the edge of the organ
+    span_mm: float = 0.0       # the width of its band of directions on the body
 
 
 @dataclass
@@ -106,6 +111,7 @@ class SpiculeProfile:
     corners: dict[str, int] = field(default_factory=dict)
     outline: str = ""
     reason: str = ""
+    notched: bool = False                         # notches between lobes in at least one plane (8 December 2026)
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -373,7 +379,8 @@ def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: n
         else:
             kind = "spicule"
             spicules += 1
-        strands.append(asdict(Strand(round(length, 2), round(base, 2), round(taper, 3), kind)))
+        strands.append(asdict(Strand(round(length, 2), round(base, 2), round(taper, 3), kind, continues, bool(lying),
+                                     bool(reaches_edge[g].any()), round(span, 2))))
 
     if spicules >= 2:
         category = "spiculated"
@@ -386,7 +393,7 @@ def spicule_profile(image: np.ndarray, region: np.ndarray, affine, organ_mask: n
         category = "irregular"
     return SpiculeProfile("read", category, spicules, round(mean_radius, 2), round(transition, 2), round(background, 1),
                           round(threshold, 1), round(lobulation, 4), round(roughness, 4), strands, vessels, tags,
-                          corners, outline)
+                          corners, outline, notched=notched)
 
 
 __all__ = ["SpiculeProfile", "Strand", "fibonacci_sphere", "spicule_profile"]
