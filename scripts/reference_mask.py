@@ -10,8 +10,9 @@ For each proposal (``data/gold/<set>/labels.txt``, the items not marked ``agree`
 marked words and the type the reference gives them (RaTE-NER, Radiopaedia part), and answers with a closed answer:
 the reference reads them right, it is manifestly wrong, or it is a doubt. The first labeller's label is shown only after the
 answer (a suggestion seen first steers it), and the others' answers are never shown. Since 9 December 2026 it
-asks one question at a time: the next one this person has not answered, with how many are left; an item decided
-(two equal answers, or a third person's) leaves everyone's list. Two people
+asks one question at a time, answered by both people in turn (the second does not see the first's answer, and
+the first labeller's label is shown only when both have answered); an item decided (two equal answers, or a third
+person's) leaves everyone's list. With one name only, the person answers alone and the second answers later. Two people
 giving the same answer confirm it, a third decides between two (``evaluation.reference_review``); a confirmed
 reference error leaves the criteria of the bench and is reported apart.
 
@@ -63,55 +64,74 @@ def _head(name: str, message: str, bad: bool) -> str:
             f'resta su questo computer.</p></header><main>{msg}')
 
 
-def still_to_answer(name: str, by: str, gold: Path = rr.GOLD) -> list[dict[str, str]]:
-    """The proposals this person has still to answer: not yet decided (two equal answers, or a third person's) and
-    not yet answered by them. A decided one leaves everyone's list."""
-    answers, me = rr.load_answers(name, gold), " ".join(by.split()).casefold()
+def _names(*names: str) -> list[str]:
     out = []
-    for p in rr.proposals(name, gold):
-        given = answers.get(p["item"], [])
-        if rr.status(given) in (rr.PENDING, rr.DISPUTED) and me not in {g["reviewer"].casefold() for g in given}:
-            out.append(p)
+    for n in names:
+        n = " ".join(n.split())
+        if n and n.casefold() not in {o.casefold() for o in out}:
+            out.append(n)
     return out
 
 
-def page(name: str, rows: list[dict], gold: Path = rr.GOLD, by: str = "", message: str = "", bad: bool = False,
-         after: str = "") -> str:
-    """One question at a time (9 December 2026: scrolling the whole list to find the next was unworkable): the
-    next proposal this person has still to answer, with how many are left; a decided one is shown to no one."""
+def still_to_answer(name: str, people: list[str], gold: Path = rr.GOLD) -> list[tuple[dict[str, str], list[str]]]:
+    """The proposals not yet decided (two equal answers, or a third person's) that one of these people has still to
+    answer, each with who of them has still to answer it. A decided one leaves everyone's list."""
+    answers = rr.load_answers(name, gold)
+    out = []
+    for p in rr.proposals(name, gold):
+        given = answers.get(p["item"], [])
+        done = {g["reviewer"].casefold() for g in given}
+        missing = [n for n in people if n.casefold() not in done]
+        if rr.status(given) in (rr.PENDING, rr.DISPUTED) and missing:
+            out.append((p, missing))
+    return out
+
+
+def _query(people: list[str], **more: str) -> str:
+    keys = ["by", "by2"]
+    return "&".join([f"{k}={quote(n)}" for k, n in zip(keys, people)] + [f"{k}={quote(v)}" for k, v in more.items()])
+
+
+def page(name: str, rows: list[dict], gold: Path = rr.GOLD, people: list[str] | None = None, message: str = "",
+         bad: bool = False, after: str = "") -> str:
+    """One question at a time, answered by both people in turn (9 December 2026): the first answers, then the same
+    question is shown to the second, who does not see the first's answer; the first labeller's label is shown only
+    when both have answered. A decided question leaves everyone's list."""
+    people = people or []
     out = [_head(name, message, bad)]
-    if not by:
+    if not people:
         out.append('<p>Per ogni frase: le parole segnate e il tipo che il riferimento dà loro; rispondere se il '
-                   'riferimento le legge bene. Conta solo quando una seconda persona dà la stessa risposta; con due '
-                   'risposte diverse decide una terza.</p><form class="edit" method="get" action="/"><label>Chi '
-                   'risponde<input name="by" required></label><div><button type="submit">Inizia</button></div>'
-                   '</form>')
+                   'riferimento le legge bene. Ogni domanda viene posta alle due persone, una dopo l\'altra: la '
+                   'seconda non vede la risposta della prima. Conta quando le due risposte sono uguali; se sono '
+                   'diverse decide una terza persona.</p><form class="edit" method="get" action="/"><label>Prima '
+                   'persona<input name="by" required></label><label>Seconda persona<input name="by2"></label>'
+                   '<div><button type="submit">Inizia</button></div></form>')
         return "".join(out) + "</main></body></html>"
-    todo = still_to_answer(name, by, gold)
+    todo = still_to_answer(name, people, gold)
     counts = rr.summary(name, gold)
     decided = sum(n for k, n in counts.items() if k in ANSWER_LABEL)
-    total = sum(counts.values())
-    out.append(f'<p><b>{e(by)}</b>: ti restano {len(todo)} voci. Decise {decided} su {total}; le altre aspettano '
-               f'una seconda persona (o una terza, se due hanno risposto in modo diverso). '
-               f'<a href="/">Cambia nome</a></p>')
+    out.append(f'<p>{e(" e ".join(people))}: restano {len(todo)} domande. Decise {decided} su '
+               f'{sum(counts.values())}. <a href="/">Cambia nomi</a></p>')
     if not todo:
-        out.append("<p>Hai risposto a tutte le voci che ti spettano.</p>")
+        out.append("<p>Avete risposto a tutte le domande che vi spettano.</p>")
         return "".join(out) + "</main></body></html>"
-    items = [p["item"] for p in todo]
-    start = (items.index(after) + 1) % len(items) if after in items else 0
-    p = todo[start]
+    items = [p["item"] for p, _ in todo]
+    p, missing = todo[(items.index(after) + 1) % len(items) if after in items else 0]
+    turn = missing[0]
     ref = reference(rows, p["item"])
     t, a, b = ref["tokens"], ref["start"], ref["end"]
     sentence = " ".join([e(w) for w in t[:a]] + ["<mark>" + e(" ".join(t[a:b + 1])) + "</mark>"]
                         + [e(w) for w in t[b + 1:]])
     radios = "".join(f'<label class="check"><input type="radio" name="answer" value="{k}" required>{e(v)}</label>'
                      for k, v in ANSWER_LABEL.items())
-    skip = (f' <a href="/?by={quote(by)}&after={quote(p["item"])}">Salta per ora</a>' if len(todo) > 1 else "")
+    hidden = "".join(f'<input type="hidden" name="{k}" value="{e(n)}">' for k, n in zip(["by", "by2"], people))
+    skip = (f' <a href="/?{_query(people, after=p["item"])}">Salta per ora</a>' if len(todo) > 1 else "")
     out.append(f'<form class="edit" method="post" action="/answer"><div class="wide"><b>{e(p["item"])}</b> — '
                f'{sentence}<br>il riferimento: <b>{e(REFERENCE_TYPE.get(ref["type"], ref["type"]))}</b></div>'
-               f'<input type="hidden" name="item" value="{e(p["item"])}"><input type="hidden" name="by" '
-               f'value="{e(by)}"><fieldset class="wide">{radios}</fieldset><div><button type="submit">Rispondi'
-               f'</button>{skip}</div></form>')
+               f'<div class="wide">Risponde: <b>{e(turn)}</b></div>'
+               f'<input type="hidden" name="item" value="{e(p["item"])}"><input type="hidden" name="turn" '
+               f'value="{e(turn)}">{hidden}<fieldset class="wide">{radios}</fieldset><div><button type="submit">'
+               f'Rispondi</button>{skip}</div></form>')
     return "".join(out) + "</main></body></html>"
 
 
@@ -134,7 +154,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send("non trovato", 404)
             return
         q = {k: v[0].strip() for k, v in parse_qs(u.query).items()}
-        self._send(page(self.name, self.rows, self.gold, by=" ".join(q.get("by", "").split()),
+        self._send(page(self.name, self.rows, self.gold, _names(q.get("by", ""), q.get("by2", "")),
                         after=q.get("after", "")))
 
     def do_POST(self) -> None:
@@ -143,16 +163,21 @@ class Handler(BaseHTTPRequestHandler):
             return
         n = int(self.headers.get("Content-Length") or 0)
         f = {k: v[0].strip() for k, v in parse_qs(self.rfile.read(n).decode("utf-8"), keep_blank_values=True).items()}
+        people = _names(f.get("by", ""), f.get("by2", ""))
         try:
-            done = rr.answer(self.name, f.get("item", ""), f.get("by", ""), f.get("answer", ""), self.gold)
+            done = rr.answer(self.name, f.get("item", ""), f.get("turn", ""), f.get("answer", ""), self.gold)
         except ValueError as error:
-            self._send(page(self.name, self.rows, self.gold, " ".join(f.get("by", "").split()),
-                            f"non salvata: {error}", True), 400)
+            self._send(page(self.name, self.rows, self.gold, people, f"non salvata: {error}", True), 400)
             return
-        ours = next(p for p in rr.proposals(self.name, self.gold) if p["item"] == done["item"])
-        note = (f"risposta salvata ({done['item']}): {STATUS_LABEL.get(done['status'], done['status'])}. "
-                f"L'etichetta del primo etichettatore (Claude, scritta prima di ogni lettura di Melampo) era: {STATE_LABEL.get(ours['ours'], ours['ours'])}.")
-        self._send(page(self.name, self.rows, self.gold, " ".join(f["by"].split()), note))
+        left = {p["item"]: m for p, m in still_to_answer(self.name, people, self.gold)}
+        if done["item"] in left:   # the other person answers the same question, without seeing this answer
+            note = f"risposta di {f['turn']} salvata. Ora risponde {left[done['item']][0]}, senza guardare."
+        else:
+            ours = next(p for p in rr.proposals(self.name, self.gold) if p["item"] == done["item"])
+            note = (f"{done['item']}: {STATUS_LABEL.get(done['status'], done['status'])}. L'etichetta del primo "
+                    f"etichettatore (Claude, scritta prima di ogni lettura di Melampo) era: "
+                    f"{STATE_LABEL.get(ours['ours'], ours['ours'])}.")
+        self._send(page(self.name, self.rows, self.gold, people, note))
 
     def log_message(self, *args) -> None:  # quiet
         return

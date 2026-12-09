@@ -93,26 +93,35 @@ def test_the_mask_shows_the_reference_and_melampos_label_only_after_the_answer(g
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}"
     try:
-        assert 'name="by" required' in urllib.request.urlopen(url + "/").read().decode()   # the name first
-        page = urllib.request.urlopen(url + "/?by=dott.%20Verdi").read().decode()
-        assert page.count("<form") == 1 and "ti restano 2 voci" in page            # one question at a time
+        assert 'name="by2"' in urllib.request.urlopen(url + "/").read().decode()   # the two names first
+        page = urllib.request.urlopen(url + "/?by=dott.%20Verdi&by2=Bianchi").read().decode()
+        assert page.count("<form") == 1 and "restano 2 domande" in page            # one question at a time
         assert "<mark>bilateral hydroceles</mark>" in page and "nessuna anomalia" in page
-        assert "primo etichettatore" not in page
-        skipped = urllib.request.urlopen(url + "/?by=dott.%20Verdi&after=rate-0:2-3").read().decode()
+        assert "Risponde: <b>dott. Verdi</b>" in page and "primo etichettatore" not in page
+        skipped = urllib.request.urlopen(url + "/?by=dott.%20Verdi&by2=Bianchi&after=rate-0:2-3").read().decode()
         assert "<mark>clear</mark>" in skipped                                     # skip goes to the next
-        data = urllib.parse.urlencode({"item": "rate-0:2-3", "by": "dott. Verdi", "answer": "reference_wrong"})
-        page = urllib.request.urlopen(url + "/answer", data.encode()).read().decode()
+
+        def answer(who, value, item="rate-0:2-3"):
+            data = {"item": item, "turn": who, "answer": value, "by": "dott. Verdi", "by2": "Bianchi"}
+            return urllib.request.urlopen(url + "/answer", urllib.parse.urlencode(data).encode()).read().decode()
+
+        page = answer("dott. Verdi", "reference_wrong")
+        # the same question goes to the second person, who sees neither the first's answer nor the label
+        assert "Risponde: <b>Bianchi</b>" in page and "<mark>bilateral hydroceles</mark>" in page
+        assert "primo etichettatore" not in page and "palesemente sbagliato</b>" not in page
+        page = answer("Bianchi", "reference_wrong")
+        assert "confermato: il riferimento è palesemente sbagliato" in page
         assert "etichettatore (Claude, scritta prima di ogni lettura di Melampo) era: presente" in page
-        assert "ti restano 1 voci" in page and "<mark>clear</mark>" in page and "hydroceles" not in page
-        # the second person still sees it; once two agree it leaves everyone's list
-        assert "hydroceles" in urllib.request.urlopen(url + "/?by=Bianchi").read().decode()
-        data = urllib.parse.urlencode({"item": "rate-0:2-3", "by": "Bianchi", "answer": "reference_wrong"})
-        urllib.request.urlopen(url + "/answer", data.encode())
-        assert "hydroceles" not in urllib.request.urlopen(url + "/?by=Rossi").read().decode()
+        assert "restano 1 domande" in page and "<mark>clear</mark>" in page and "hydroceles" not in page
+        assert "hydroceles" not in urllib.request.urlopen(url + "/?by=Rossi").read().decode()   # decided: gone
+        page = answer("dott. Verdi", "reference_wrong", "rate-1:3-3")
+        page = answer("Bianchi", "doubt", "rate-1:3-3")
+        assert "serve una terza persona" in page and "<mark>clear</mark>" not in page
+        assert "<mark>clear</mark>" in urllib.request.urlopen(url + "/?by=Rossi").read().decode()  # for a third
         saved = json.loads((gold / "toy" / "reference_review.json").read_text())
-        assert saved["rate-0:2-3"][0]["answer"] == "reference_wrong"
+        assert [g["reviewer"] for g in saved["rate-0:2-3"]] == ["dott. Verdi", "Bianchi"]
         assert "hydroceles" not in json.dumps(saved)                    # never the reference's text
-        bad = urllib.parse.urlencode({"item": "rate-0:2-3", "by": "", "answer": "doubt"}).encode()
+        bad = urllib.parse.urlencode({"item": "rate-1:3-3", "turn": "", "answer": "doubt"}).encode()
         with pytest.raises(urllib.error.HTTPError) as refused:
             urllib.request.urlopen(url + "/answer", bad)
         assert refused.value.code == 400
