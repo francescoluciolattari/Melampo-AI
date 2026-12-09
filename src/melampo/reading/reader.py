@@ -3,7 +3,7 @@
 ``read_text`` is called with the same functions and the same interpreters for a patient's document and for a
 publication. The context changes only what the text states about a finding (``card.STATEMENT``) and where the
 models are: a patient's text goes only to the interpreters on this machine (``report_router.local_chat``, marked
-``local_only``); a publication may go to OpenRouter.
+``local_only``); a publication, and a case of a public corpus (``public``), may go to OpenRouter.
 
 1. every interpreter reads the text with the one directive (``prompt.reading_prompt``); what comes in another form
    is not read and is counted (``format``);
@@ -27,8 +27,8 @@ from .thesaurus import Thesaurus
 
 def objects(answer: str) -> list[dict] | None:
     """The JSON list of an answer, or None when there is none."""
-    text = re.sub(r"<think>.*?</think>", "", answer or "", flags=re.S)
-    m = re.search(r"\[.*\]", text, re.S)
+    text = re.sub(r"<think>.*?</think>", "", answer or "", flags=re.DOTALL)
+    m = re.search(r"\[.*\]", text, re.DOTALL)
     if not m:
         return None
     try:
@@ -40,13 +40,16 @@ def objects(answer: str) -> list[dict] | None:
 
 def read_text(sections: list[tuple[str, str]], context: str, chats: dict[str, Callable[[str], str]], *,
               subject: str = "", hpo: HpoIndex | None = None, thesaurus: Thesaurus | None = None,
-              evidence: dict | None = None, answers: dict[str, str] | None = None) -> dict[str, Any]:
+              evidence: dict | None = None, answers: dict[str, str] | None = None,
+              public: bool = False) -> dict[str, Any]:
     """The reading of one text. ``chats``: interpreter name -> chat (prompt -> answer); for a patient's text every
-    chat must be ``local_only``. ``answers``: the interpreters' answers to the reading already given (a cache: the
+    chat must be ``local_only``. ``public``: the text is a case of a public corpus, published de-identified for
+    research (CT-RATE, Radiopaedia; 9 December 2026), read as a case and allowed to OpenRouter -- never a patient
+    of this practice. ``answers``: the interpreters' answers to the reading already given (a cache: the
     same text is not asked again). Returns the agreed cards, each with its concept, and what was asked."""
     if context not in c.CONTEXTS:
         raise ValueError(f"context {context!r}")
-    if context == "case":
+    if context == "case" and not public:
         far = [name for name, chat in chats.items() if not getattr(chat, "local_only", False)]
         if far:
             raise ValueError(f"a patient's text is read only on this machine: {', '.join(far)} is not local")

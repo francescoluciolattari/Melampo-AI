@@ -1,0 +1,79 @@
+name: sample-reading
+
+# Melampo's one procedure of reading on the reports of a public sample, for two people to confirm its whole output
+# in the output mask (9 December 2026; scripts/sample_reading.py, scripts/output_mask.py). The reports: RaTE-NER's
+# Radiopaedia test set (RaTE-NER CC BY-NC 4.0, the cases Radiopaedia CC BY-NC-SA; public on Hugging Face, no token), the reports drawn by scripts/rate_sample.py
+# (seed 20261208) in the order of the draw. Radiopaedia's cases are published de-identified for teaching: they go
+# to OpenRouter as a public corpus; patients' reports never take this road. The texts and the readings stay in the
+# run's artifact, downloaded by hand; never committed.
+# budget: the router never passes it (the owner's rule: not over 5 USD a run); a run stopped by it is resumed with
+# resume_run, the number of the run (.../actions/runs/<number>), and asks nothing already answered.
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "reports read, in the order of the draw (60: about 120 sentences)"
+        default: "60"
+      budget:
+        description: "USD, the run stops before passing it"
+        default: "5"
+      resume_run:
+        description: "number of a previous run of this workflow to resume (empty = start)"
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The reports (RaTE-NER, Radiopaedia test set) and HPO
+        run: |
+          set -e
+          python3 -m pip install --quiet pyyaml
+          curl -sSL --fail -o test_span.json \
+            https://huggingface.co/datasets/Angelakeke/RaTE-NER/resolve/main/Radiopaedia/test_span.json
+          # the file the labels were written on (8 December 2026): another file would draw other reports
+          echo "31d254863d2ee7ef959d36ab1dacc13950abb8bb811304d41629106a6c2a399c  test_span.json" | sha256sum -c -
+          curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
+      - name: The previous run
+        if: github.event.inputs.resume_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: sample-reading
+          path: previous
+          run-id: ${{ github.event.inputs.resume_run }}
+          github-token: ${{ github.token }}
+      - name: Estimate and read
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          set -o pipefail
+          mkdir -p out
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "The secret OPENROUTER_API_KEY is empty or missing." | tee out/run.log
+            exit 1
+          fi
+          python3 scripts/sample_reading.py estimate --reference test_span.json \
+            --notes "${{ github.event.inputs.notes }}" | tee out/estimate.json
+          EXTRA=""
+          [ -d previous ] && EXTRA="--resume previous"
+          python3 scripts/sample_reading.py read --reference test_span.json --hpo hp.obo \
+            --notes "${{ github.event.inputs.notes }}" --budget "${{ github.event.inputs.budget }}" \
+            --out out $EXTRA 2>&1 | tee out/run.log
+          [ -f out/summary.json ] && cat out/summary.json >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sample-reading
+          path: out
+          if-no-files-found: error
+          retention-days: 30
