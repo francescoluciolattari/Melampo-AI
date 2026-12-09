@@ -93,13 +93,22 @@ def test_the_mask_shows_the_reference_and_melampos_label_only_after_the_answer(g
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_address[1]}"
     try:
-        page = urllib.request.urlopen(url + "/").read().decode()
+        assert 'name="by" required' in urllib.request.urlopen(url + "/").read().decode()   # the name first
+        page = urllib.request.urlopen(url + "/?by=dott.%20Verdi").read().decode()
+        assert page.count("<form") == 1 and "ti restano 2 voci" in page            # one question at a time
         assert "<mark>bilateral hydroceles</mark>" in page and "nessuna anomalia" in page
-        assert "a small cyst" not in page.replace("<mark>", "").replace("</mark>", "")   # agreements not asked
         assert "primo etichettatore" not in page
+        skipped = urllib.request.urlopen(url + "/?by=dott.%20Verdi&after=rate-0:2-3").read().decode()
+        assert "<mark>clear</mark>" in skipped                                     # skip goes to the next
         data = urllib.parse.urlencode({"item": "rate-0:2-3", "by": "dott. Verdi", "answer": "reference_wrong"})
         page = urllib.request.urlopen(url + "/answer", data.encode()).read().decode()
-        assert "etichettatore (Claude, scritta prima di ogni lettura di Melampo) era: presente" in page and "dott. Verdi" in page
+        assert "etichettatore (Claude, scritta prima di ogni lettura di Melampo) era: presente" in page
+        assert "ti restano 1 voci" in page and "<mark>clear</mark>" in page and "hydroceles" not in page
+        # the second person still sees it; once two agree it leaves everyone's list
+        assert "hydroceles" in urllib.request.urlopen(url + "/?by=Bianchi").read().decode()
+        data = urllib.parse.urlencode({"item": "rate-0:2-3", "by": "Bianchi", "answer": "reference_wrong"})
+        urllib.request.urlopen(url + "/answer", data.encode())
+        assert "hydroceles" not in urllib.request.urlopen(url + "/?by=Rossi").read().decode()
         saved = json.loads((gold / "toy" / "reference_review.json").read_text())
         assert saved["rate-0:2-3"][0]["answer"] == "reference_wrong"
         assert "hydroceles" not in json.dumps(saved)                    # never the reference's text
