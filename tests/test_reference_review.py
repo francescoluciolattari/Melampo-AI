@@ -1,5 +1,5 @@
 """The errors of a reference (8 December 2026): a proposal counts out of a bench only when two people give the same
-answer (a third decides between two); the mask shows the reference's type, never Melampo's label before the answer;
+answer (a third decides between two); the mask shows the reference's type, never the first labeller's label before the answer;
 the sample of RaTE-NER is drawn again from the seed, and its committed labels hold no text."""
 
 import importlib.util
@@ -96,10 +96,10 @@ def test_the_mask_shows_the_reference_and_melampos_label_only_after_the_answer(g
         page = urllib.request.urlopen(url + "/").read().decode()
         assert "<mark>bilateral hydroceles</mark>" in page and "nessuna anomalia" in page
         assert "a small cyst" not in page.replace("<mark>", "").replace("</mark>", "")   # agreements not asked
-        assert "Melampo era" not in page
+        assert "primo etichettatore" not in page
         data = urllib.parse.urlencode({"item": "rate-0:2-3", "by": "dott. Verdi", "answer": "reference_wrong"})
         page = urllib.request.urlopen(url + "/answer", data.encode()).read().decode()
-        assert "La lettura di Melampo era: presente" in page and "dott. Verdi" in page
+        assert "etichettatore (Claude, scritta prima di ogni lettura di Melampo) era: presente" in page and "dott. Verdi" in page
         saved = json.loads((gold / "toy" / "reference_review.json").read_text())
         assert saved["rate-0:2-3"][0]["answer"] == "reference_wrong"
         assert "hydroceles" not in json.dumps(saved)                    # never the reference's text

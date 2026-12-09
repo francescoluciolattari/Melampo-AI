@@ -1,13 +1,14 @@
 #!/usr/bin/env python
 """The mask of a reference's errors (8 December 2026): a page on this computer where people say whether a public
-reference reads a sentence right, where Melampo's label of a sample disagrees with it.
+reference reads a sentence right, where the first labeller's label of a sample
+disagrees with it (Claude's label, written before any reading of Melampo: Melampo itself has not read these items).
 
     python scripts/reference_mask.py test_span.json [--set rate_radiopaedia] [--port 8767]
     # then open http://localhost:8767
 
 For each proposal (``data/gold/<set>/labels.txt``, the items not marked ``agree``) a person sees the sentence, the
 marked words and the type the reference gives them (RaTE-NER, Radiopaedia part), and answers with a closed answer:
-the reference reads them right, it is manifestly wrong, or it is a doubt. Melampo's label is shown only after the
+the reference reads them right, it is manifestly wrong, or it is a doubt. The first labeller's label is shown only after the
 answer (a suggestion seen first steers it), and the others' answers are never shown, only who answered. Two people
 giving the same answer confirm it, a third decides between two (``evaluation.reference_review``); a confirmed
 reference error leaves the criteria of the bench and is reported apart.
@@ -114,7 +115,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         ours = next(p for p in rr.proposals(self.name, self.gold) if p["item"] == done["item"])
         note = (f"risposta salvata ({done['item']}): {STATUS_LABEL.get(done['status'], done['status'])}. "
-                f"La lettura di Melampo era: {STATE_LABEL.get(ours['ours'], ours['ours'])}.")
+                f"L'etichetta del primo etichettatore (Claude, scritta prima di ogni lettura di Melampo) era: {STATE_LABEL.get(ours['ours'], ours['ours'])}.")
         self._send(page(self.name, self.rows, self.gold, note))
 
     def log_message(self, *args) -> None:  # quiet
