@@ -1,6 +1,7 @@
-"""The errors of a reference (8 December 2026): a proposal counts out of a bench only when two people give the same
-answer (a third decides between two); the mask shows the reference's type, never the first labeller's label before the answer;
-the sample of RaTE-NER is drawn again from the seed, and its committed labels hold no text."""
+"""The review of a public sample (8 December 2026): an item is decided only when two people give the same answer (a
+third decides between two); since 9 December the mask asks the sentence's meaning, showing neither the reference's
+type nor the first labeller's label before both have answered, and the earlier answers on the type are kept and
+checked; the sample of RaTE-NER is drawn again from the seed, and its committed labels hold no text."""
 
 import importlib.util
 import json
@@ -85,7 +86,20 @@ def test_the_committed_labels_hold_no_text():
         assert re.fullmatch(r"ref (Anatomy|Abnormality|Non-Abnormality|Disease|Non-Disease)( \?)?", note)
 
 
-def test_the_mask_shows_the_reference_and_melampos_label_only_after_the_answer(gold):
+def test_the_earlier_answers_on_the_type_are_kept_and_checked_against_the_meaning(gold):
+    rr.answer("toy", "rate-0:2-3", "A", "reference_wrong", gold)        # on the type (kept as it is)
+    rr.answer("toy", "rate-1:3-3", "A", "reference_right", gold)
+    rr.answer("toy", "rate-0:2-3", "A", "present", gold, "meaning")    # consistent: present is not Non-Abnormality
+    rr.answer("toy", "rate-1:3-3", "A", "normal", gold, "meaning")     # inconsistent: normal is not Abnormality
+    types = {"rate-0:2-3": "Non-Abnormality", "rate-1:3-3": "Abnormality"}
+    assert rr.inconsistent("toy", types, gold) == [{"item": "rate-1:3-3", "reviewer": "A",
+                                                    "on_the_type": "reference_right", "meaning": "normal"}]
+    assert rr.load_answers("toy", gold)["rate-0:2-3"][0]["answer"] == "reference_wrong"   # never rewritten
+    with pytest.raises(ValueError):
+        rr.answer("toy", "rate-0:2-3", "B", "reference_wrong", gold, "meaning")   # the meanings only
+
+
+def test_the_mask_asks_the_meaning_and_shows_the_labels_only_after_both_answers(gold):
     mask = _load("reference_mask")
     mask.Handler.gold, mask.Handler.name = gold, "toy"
     mask.Handler.rows = [dict(r, idx=i) for i, r in enumerate(ROWS)]
@@ -96,8 +110,9 @@ def test_the_mask_shows_the_reference_and_melampos_label_only_after_the_answer(g
         assert 'name="by2"' in urllib.request.urlopen(url + "/").read().decode()   # the two names first
         page = urllib.request.urlopen(url + "/?by=dott.%20Verdi&by2=Bianchi").read().decode()
         assert page.count("<form") == 1 and "restano 2 domande" in page            # one question at a time
-        assert "<mark>bilateral hydroceles</mark>" in page and "nessuna anomalia" in page
-        assert "Risponde: <b>dott. Verdi</b>" in page and "primo etichettatore" not in page
+        assert "<mark>bilateral hydroceles</mark>" in page and "Risponde: <b>dott. Verdi</b>" in page
+        assert "nessuna anomalia" not in page and "primo etichettatore" not in page   # no suggestion before
+        assert 'value="not_a_finding"' in page and 'value="reference_wrong"' not in page
         skipped = urllib.request.urlopen(url + "/?by=dott.%20Verdi&by2=Bianchi&after=rate-0:2-3").read().decode()
         assert "<mark>clear</mark>" in skipped                                     # skip goes to the next
 
@@ -105,23 +120,23 @@ def test_the_mask_shows_the_reference_and_melampos_label_only_after_the_answer(g
             data = {"item": item, "turn": who, "answer": value, "by": "dott. Verdi", "by2": "Bianchi"}
             return urllib.request.urlopen(url + "/answer", urllib.parse.urlencode(data).encode()).read().decode()
 
-        page = answer("dott. Verdi", "reference_wrong")
-        # the same question goes to the second person, who sees neither the first's answer nor the label
+        page = answer("dott. Verdi", "present")
         assert "Risponde: <b>Bianchi</b>" in page and "<mark>bilateral hydroceles</mark>" in page
-        assert "primo etichettatore" not in page and "palesemente sbagliato</b>" not in page
-        page = answer("Bianchi", "reference_wrong")
-        assert "confermato: il riferimento è palesemente sbagliato" in page
-        assert "etichettatore (Claude, scritta prima di ogni lettura di Melampo) era: presente" in page
+        assert "primo etichettatore" not in page and "nessuna anomalia" not in page
+        page = answer("Bianchi", "present")
+        assert "confermato: presente" in page and "aveva scritto: presente" in page
+        assert "il riferimento: nessuna anomalia" in page
         assert "restano 1 domande" in page and "<mark>clear</mark>" in page and "hydroceles" not in page
         assert "hydroceles" not in urllib.request.urlopen(url + "/?by=Rossi").read().decode()   # decided: gone
-        page = answer("dott. Verdi", "reference_wrong", "rate-1:3-3")
-        page = answer("Bianchi", "doubt", "rate-1:3-3")
+        answer("dott. Verdi", "normal", "rate-1:3-3")
+        page = answer("Bianchi", "uncertain", "rate-1:3-3")
         assert "serve una terza persona" in page and "<mark>clear</mark>" not in page
         assert "<mark>clear</mark>" in urllib.request.urlopen(url + "/?by=Rossi").read().decode()  # for a third
-        saved = json.loads((gold / "toy" / "reference_review.json").read_text())
+        saved = json.loads((gold / "toy" / "meaning_review.json").read_text())
         assert [g["reviewer"] for g in saved["rate-0:2-3"]] == ["dott. Verdi", "Bianchi"]
         assert "hydroceles" not in json.dumps(saved)                    # never the reference's text
-        bad = urllib.parse.urlencode({"item": "rate-1:3-3", "turn": "", "answer": "doubt"}).encode()
+        assert not (gold / "toy" / "reference_review.json").exists()   # the earlier file is not touched
+        bad = urllib.parse.urlencode({"item": "rate-1:3-3", "turn": "", "answer": "normal"}).encode()
         with pytest.raises(urllib.error.HTTPError) as refused:
             urllib.request.urlopen(url + "/answer", bad)
         assert refused.value.code == 400

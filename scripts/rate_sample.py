@@ -14,7 +14,7 @@ Non-Disease. An item is ``rate-<line>:<start>-<end>``.
 The draw: seed 20261208; the reports (``note_id``) shuffled; from each one sentence at random; kept when it has an
 entity that is not Anatomy and at most 60 tokens; stop at 150. One sentence per report, so no report weighs more.
 The reference's labels are not truth: RaTE-NER's are noisy (present findings marked Non-Abnormality, findings marked
-Anatomy). Where our label differs, the item is a proposal for the review mask (``reference_mask.py``).
+Anatomy). Where our label differs, the item is a proposal for the review mask (``reference_mask.py``: two people say what the sentence states of the marked words).
 """
 
 from __future__ import annotations

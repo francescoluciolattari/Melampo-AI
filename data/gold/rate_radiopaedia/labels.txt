@@ -12,7 +12,9 @@
 #   anatomy_is_a_finding   the reference marks as Anatomy words that name the finding
 #   anatomy_is_not_anatomy the reference marks as Anatomy words that are not a structure
 # Every item that is not "agree" is a proposal answered in the reference mask by people (scripts/reference_mask.py,
-# melampo.evaluation.reference_review); the answers are in reference_review.json beside this file.
+# melampo.evaluation.reference_review); the answers are in meaning_review.json beside this file
+# (what the sentence states of the marked words; until 9 December 2026, reference_review.json: whether the
+# reference's type was right).
 # The texts are Radiopaedia's and are not here: only the labels.
 # 270 items: present 226, absent 23, normal 9, uncertain 7, not_a_finding 2, uncertain_high 2, history 1; agree 232, reference_error 21, anatomy_is_a_finding 16, anatomy_is_not_anatomy 1; 9 doubtful.
 rate-711:5-7|present|agree|ref Abnormality
