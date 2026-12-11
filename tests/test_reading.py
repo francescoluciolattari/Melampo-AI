@@ -187,3 +187,72 @@ def test_a_field_one_reading_does_not_give_is_not_a_field_read_otherwise():
     assert sorted(card["doubts"]) == ["category_given_by_one", "specific_given_by_one"]
     other = ag.merged([("nemotron", a), ("muse", {**a, "category": "test"})], "case")
     assert other["category"] is None and other["doubts"] == ["category"]
+
+
+def test_one_finding_that_is_several_of_the_others_pairs_each_part(monkeypatch):
+    """11 December 2026, after the first output review: "radius and ulna fracture" and "radius fracture", "ulna
+    fracture" stayed three findings. One says "these together", the other says each is its finding: each part is
+    a pair, and no third card."""
+    both = card(words="left radius and ulnar fractures", name="radius and ulna fracture", what="radius and ulna",
+                observed_by="imaging", side="left", quote="left radius and ulnar fractures")
+    radius = {**both, "name": "left radius fracture", "what": "radius"}
+    ulna = {**both, "name": "left ulna fracture", "what": "ulna"}
+    readings = {"nemotron": [c.read(both, "case")], "muse": [c.read(radius, "case"), c.read(ulna, "case")]}
+    shown = {}
+
+    def ask(reader, prompt):
+        shown[reader] = prompt
+        return '[{"item": 1, "same_as": ["a", "b"]}]' if reader == "muse" else \
+            '[{"item": 1, "same_as": "a"}, {"item": 2, "same_as": "a"}]'
+    agreed, _ = ag.agree(readings, "case", ask)
+    assert [x["paired_by"] for x in agreed] == ["parts_in_context", "parts_in_context"]
+    assert sorted(x["labels"]["muse"] for x in agreed) == ["left radius fracture", "left ulna fracture"]
+    assert "together they are this finding" in shown["muse"] and "a descriptor more or less" in shown["muse"]
+    # the parts said by one only: the whole is another name of the parts, read again by the other, never a third
+    def again(reader, prompt):
+        if reader == "muse":
+            return '[{"item": 1, "same_as": ["a", "b"]}]'
+        return json.dumps([{"item": 1, "card": radius}, {"item": 2, "card": ulna}])
+    agreed, _ = ag.agree(readings, "case", again)
+    assert len(agreed) == 2 and all(x["paired_by"] == "read_again_by_the_other" for x in agreed)
+    assert all(x["also_named"][0]["name"] == "radius and ulna fracture" for x in agreed)
+
+
+def test_the_same_words_read_once_by_each_are_one_finding():
+    one = card(words="hyperdense lobulated mass in the right middle cranial fossa", observed_by="imaging",
+               name="hyperdense lobulated mass in middle cranial fossa", quote="hyperdense lobulated mass in the right")
+    two = {**one, "name": "mass in right middle cranial fossa"}
+    agreed, _ = ag.agree({"nemotron": [c.read(one, "case")], "muse": [c.read(two, "case")]}, "case",
+                         lambda r, p: "[]")
+    assert len(agreed) == 1 and agreed[0]["paired_by"] == "same_words"
+    # said "not stated" by the other: never paired by the words
+    agreed, _ = ag.agree({"nemotron": [c.read(one, "case")], "muse": [c.read(two, "case")]}, "case",
+                         lambda r, p: '[{"item": 1, "same_as": null, "card": null}]')
+    assert [x["paired_by"] for x in agreed] == ["one_interpreter", "one_interpreter"]
+
+
+def test_the_uncertainty_is_read_as_measured(monkeypatch):
+    """The reading of the uncertainty chosen by measure on 14 November 2026 (Muse's) is applied to the one
+    procedure; with no chosen reader among the two, it stays a doubt."""
+    hedged = card(words="likely meniscal degeneration", name="meniscal degeneration", observed_by="imaging",
+                  quote="likely meniscal degeneration", state="uncertain")
+    stated = {**hedged, "state": "present"}
+    monkeypatch.delenv("MELAMPO_UNCERTAINTY_FROM", raising=False)
+    agreed, _ = ag.agree({"nemotron": [c.read(stated, "case")], "muse": [c.read(hedged, "case")]}, "case", None)
+    assert agreed[0]["state"] == "uncertain" and agreed[0]["state_from"] == ["muse"] and "state" not in agreed[0]["doubts"]
+    agreed, _ = ag.agree({"nemotron": [c.read(hedged, "case")], "muse": [c.read(stated, "case")]}, "case", None)
+    assert agreed[0]["state"] == "present"                       # Muse's reading, both ways
+    agreed, _ = ag.agree({"one": [c.read(stated, "case")], "two": [c.read(hedged, "case")]}, "case", None)
+    assert agreed[0]["state"] is None and "state" in agreed[0]["doubts"]
+    absent = {**hedged, "state": "absent"}
+    agreed, _ = ag.agree({"nemotron": [c.read(stated, "case")], "muse": [c.read(absent, "case")]}, "case", None)
+    assert agreed[0]["state"] is None                            # present against absent: a doubt, always
+
+
+def test_the_directive_names_the_errors_of_the_first_output_review():
+    prompt = reading_prompt("case", [("", "x")])
+    for words in ("never a direction", "convex to the right", "never deduced from the anatomy", "15x",
+                  "bowel distension, absent", "absent left pedicle, present", "never a lesion", "suggestive of"):
+        assert words in prompt
+    assert c.read({**c.EXAMPLE["case"], "value": {"number": 15, "unit": "x"}}, "case")["value"] is None
+    assert c.read({**c.EXAMPLE["case"], "value": {"number": 15, "unit": "mm"}}, "case")["value"]["number"] == 15

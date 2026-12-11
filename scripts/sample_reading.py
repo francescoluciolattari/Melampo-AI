@@ -8,8 +8,10 @@
 
 The sample: the reports of RaTE-NER's Radiopaedia test set drawn by ``rate_sample.py`` (seed 20261208), in the
 order of the draw; of each report every sentence the test set holds (in their order in the file), read as one text.
-They are the sentences the test set keeps of a Radiopaedia case, not always the whole report. The first ``--notes``
-reports are read (60: about 120 sentences, more than the 150 lines of output a bound under 2% needs).
+They are the sentences the test set keeps of a Radiopaedia case, not always the whole report. ``--notes`` reports
+are read from the ``--start``-th of the draw. The first 60 (``--start 0``) were read on 10 December 2026 and analysed
+as development (the corrections of 11 December came from them); the review of two people is on reports never seen
+by a correction, from the 61st (``--start 60``).
 
 Each report is read as a case with ``reading.read_text`` -- the same procedure, the same directive and the same two
 interpreters as every other text (``reference_sources.READERS``, with reasoning) -- and its whole output is written,
@@ -63,13 +65,14 @@ def _script(name: str):
     return module
 
 
-def reports(rows: list[dict], count: int = NOTES) -> list[dict]:
-    """The first ``count`` reports of the draw, each with all its sentences in the test set, in file order."""
+def reports(rows: list[dict], count: int = NOTES, start: int = 0) -> list[dict]:
+    """``count`` reports of the draw from the ``start``-th, each with all its sentences in the test set, in file
+    order."""
     by_note: dict = {}
     for row in rows:
         by_note.setdefault(row["note_id"], []).append(row["idx"])
     out = []
-    for drawn in draw(rows)[:count]:
+    for drawn in draw(rows)[start:start + count]:
         lines = sorted(by_note[drawn["note_id"]])
         out.append({"note_id": drawn["note_id"], "lines": lines,
                     "text": "\n".join(" ".join(rows[i]["sentences"][0]) for i in lines)})
@@ -153,12 +156,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("cmd", choices=("read", "estimate"))
     ap.add_argument("--reference", type=Path, required=True, help="RaTE-NER's Radiopaedia test_span.json")
     ap.add_argument("--notes", type=int, default=NOTES)
+    ap.add_argument("--start", type=int, default=0, help="the first report of the draw read (0: the first)")
     ap.add_argument("--hpo", type=Path, help="hp-full.obo: the codes of the agreed cards")
     ap.add_argument("--budget", type=float, default=5.0)
     ap.add_argument("--resume", type=Path)
     ap.add_argument("--out", type=Path, default=Path("sample_reading"))
     args = ap.parse_args(argv)
-    notes = reports(read(args.reference), args.notes)
+    notes = reports(read(args.reference), args.notes, args.start)
     if args.cmd == "estimate":
         print(json.dumps(estimate(notes)))
         return 0

@@ -12,8 +12,11 @@ name: sample-reading
 on:
   workflow_dispatch:
     inputs:
+      start:
+        description: "the first report of the draw read (0 = the 60 analysed in development; 60 = the reports never seen by a correction, for the two people)"
+        default: "0"
       notes:
-        description: "reports read, in the order of the draw (60: about 120 sentences)"
+        description: "reports read, in the order of the draw (60: about 130 sentences)"
         default: "60"
       budget:
         description: "USD, the run stops before passing it"
@@ -63,11 +66,12 @@ jobs:
             exit 1
           fi
           python3 scripts/sample_reading.py estimate --reference test_span.json \
-            --notes "${{ github.event.inputs.notes }}" | tee out/estimate.json
+            --notes "${{ github.event.inputs.notes }}" --start "${{ github.event.inputs.start }}" | tee out/estimate.json
           EXTRA=""
           [ -d previous ] && EXTRA="--resume previous"
           python3 scripts/sample_reading.py read --reference test_span.json --hpo hp.obo \
-            --notes "${{ github.event.inputs.notes }}" --budget "${{ github.event.inputs.budget }}" \
+            --notes "${{ github.event.inputs.notes }}" --start "${{ github.event.inputs.start }}" \
+            --budget "${{ github.event.inputs.budget }}" \
             --out out $EXTRA 2>&1 | tee out/run.log
           [ -f out/summary.json ] && cat out/summary.json >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4

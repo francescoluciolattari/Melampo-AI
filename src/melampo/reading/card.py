@@ -97,6 +97,11 @@ def _number(value: Any) -> float | None:
         return None
 
 
+# a dimension cut off ("15x", "50×": the rest of the measure is missing in the text) is no value (11 December 2026,
+# declared after the first run of the output review: "15x fecaloma" was read as 15 "x")
+CUT_DIMENSION = {"x", "×", "*"}
+
+
 def _quantity(value: Any, comparator: bool = False) -> dict | None:
     if not isinstance(value, dict):
         return None
@@ -104,6 +109,8 @@ def _quantity(value: Any, comparator: bool = False) -> dict | None:
     if n is None:
         return None
     out = {"number": n, "unit": _text(value.get("unit"))}
+    if out["unit"].lower() in CUT_DIMENSION:
+        return None
     if comparator:
         c = _text(value.get("comparator"))
         out["comparator"] = c if c in COMPARATORS else ""

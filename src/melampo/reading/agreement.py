@@ -64,6 +64,26 @@ def _alike(a: Any, b: Any) -> bool:
     return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
+def _uncertainty_of(cards: list[tuple[str, dict]]) -> tuple[str, list[str]] | None:
+    """When the readings differ on whether a finding is uncertain (one reads "uncertain", another "present" or
+    "absent"), the reading of the uncertainty chosen by measure (``memory.finding_owner.UNCERTAINTY_FROM``, 14
+    November 2026: Muse Spark Open's, 0 lost and 0 given on 293 items of ctrate8-9; ``MELAMPO_UNCERTAINTY_FROM``
+    changes it): its state, and who read it. None when no reader was chosen, or the chosen ones differ. Applied to
+    the one procedure on 11 December 2026: in the first output review nine hedged findings ("likely", "suggestive
+    of") stayed empty, Nemotron reading them stated."""
+    from ..memory.finding_owner import uncertainty_readers
+
+    states = {reader: card.get("state") for reader, card in cards}
+    if "uncertain" not in states.values() or not set(states.values()) <= {"uncertain", "present", "absent"}:
+        return None
+    readers = list(states)
+    picked = uncertainty_readers({r: r for r in readers})
+    if len(picked) == len(readers):
+        return None
+    values = {states[r] for r in picked}
+    return (values.pop(), picked) if len(values) == 1 else None
+
+
 def merged(cards: list[tuple[str, dict]], context: str) -> dict:
     """One card from the readings of one finding: what all give alike; each other field empty and a doubt."""
     first = cards[0][1]
@@ -72,8 +92,11 @@ def merged(cards: list[tuple[str, dict]], context: str) -> dict:
     for k in COMPARED + COMPARED_IN[context]:
         values = [card.get(k) for _, card in cards]
         given = [v for v in values if v not in (None, "")]
+        chosen = _uncertainty_of(cards) if k == "state" else None
         if all(_alike(v, values[0]) for v in values):
             out[k] = values[0]
+        elif chosen is not None:
+            out[k], out["state_from"] = chosen
         elif k in REQUIRED and given and all(_alike(v, given[0]) for v in given):
             out[k] = given[0]
             doubts.append(f"{k}_given_by_one")
@@ -99,13 +122,17 @@ def crosscheck_prompt(context: str, theirs: list[dict], mine: list[dict]) -> str
             "Your findings in those sentences that are not yet paired:\n" + own + "\n\n"
             "For each numbered finding answer one of: the letter of your finding when it is the same finding -- the "
             "same thing observed, at the same site, by the same method, with the same interpretation and threshold, "
-            "in other words (\"elevated CRP\" and \"elevated C-reactive protein\"; a different threshold, site, side, "
-            "time or thing is not the same: an appendix wider than 6 mm and wider than 7 mm; vomiting before the "
-            "pain and vomiting); otherwise your own card for it, read from its sentence, complete -- every field of "
-            "this form, the category too:\n"
+            "in other words (\"elevated CRP\" and \"elevated C-reactive protein\"; a descriptor more or less, of size, "
+            "shape, margin, density or extent, does not make another finding: \"cerebellar mass\" and "
+            "\"well-circumscribed cerebellar mass\"; a different threshold, site, side, time or thing is not the same: "
+            "an appendix wider than 6 mm and wider than 7 mm; vomiting before the pain and vomiting); the letters of "
+            "your findings, as a list, when together they are this finding (\"radius and ulna fracture\" is your "
+            "\"radius fracture\" and \"ulna fracture\"); otherwise your own card for it, read from its sentence, "
+            "complete -- every field of this form, the category too:\n"
             + c.example(context) + "\n"
             "or null when the sentence does not state such a finding. "
-            "Answer only JSON: [{\"item\": 1, \"same_as\": \"a\" or null, \"card\": {...} or null}, ...]")
+            "Answer only JSON: [{\"item\": 1, \"same_as\": \"a\" or [\"a\", \"b\"] or null, \"card\": {...} or null}, "
+            "...]")
 
 
 def _letter(j: int) -> str:
@@ -118,7 +145,8 @@ def _letter(j: int) -> str:
 
 
 def read_crosscheck(answer: str, n: int, m: int, context: str) -> dict[int, tuple[str, Any]]:
-    """item -> ("same", j) | ("card", card) | ("not_stated", None); an item not answered is absent."""
+    """item -> ("same", j) | ("parts", [j, ...]) | ("card", card) | ("not_stated", None); an item not answered is
+    absent."""
     text = re.sub(r"<think>.*?</think>", "", answer or "", flags=re.S)
     found = re.search(r"\[.*\]", text, re.S)
     try:
@@ -136,7 +164,14 @@ def read_crosscheck(answer: str, n: int, m: int, context: str) -> dict[int, tupl
             continue
         if not 0 <= i < n or i in out:
             continue
-        same = str(row.get("same_as") or "").strip().lower()
+        same_as = row.get("same_as")
+        if isinstance(same_as, list):
+            parts = list(dict.fromkeys(letters_[x] for x in (str(y).strip().lower() for y in same_as) if x in letters_))
+            if len(parts) > 1:
+                out[i] = ("parts", parts)
+                continue
+            same_as = next((k for k, v in letters_.items() if v in parts), "")
+        same = str(same_as or "").strip().lower()
         if same in letters_:
             out[i] = ("same", letters_[same])
         elif isinstance(row.get("card"), dict):
@@ -204,14 +239,32 @@ def agree(readings: dict[str, list[dict]], context: str,
                                    len(left_b), len(mine_a), context)
         asked.append({"reader": two, "items": len(left_a), "answers": len(answer_b)})
         asked.append({"reader": one, "items": len(left_b), "answers": len(answer_a)})
-        said_b = {left_a[k]: (kind, mine_b[v] if kind == "same" else v) for k, (kind, v) in answer_b.items()}
-        said_a = {left_b[k]: (kind, mine_a[v] if kind == "same" else v) for k, (kind, v) in answer_a.items()}
+        def mapped(kind: str, v: Any, mine: list[int]) -> Any:
+            return mine[v] if kind == "same" else [mine[x] for x in v] if kind == "parts" else v
+
+        said_b = {left_a[k]: (kind, mapped(kind, v, mine_b)) for k, (kind, v) in answer_b.items()}
+        said_a = {left_b[k]: (kind, mapped(kind, v, mine_a)) for k, (kind, v) in answer_a.items()}
         for i in left_a:                         # mutual "the same": a pair
             kind, j = said_b.get(i, ("", None))
             if kind == "same" and j not in used_b and said_a.get(j) == ("same", i):
                 used_a.add(i)
                 used_b.add(j)
                 pairs.append((i, j, "same_in_context"))
+        # one finding of one interpreter that is several of the other's (11 December 2026, declared after the first
+        # output review: "radius and ulna fracture" and "radius fracture", "ulna fracture" stayed three findings):
+        # when one says "these together" and the other says each of them is its finding, each part is a pair
+        for who_parts, said_whole, said_part, whole_left in ((two, said_b, said_a, left_a),
+                                                             (one, said_a, said_b, left_b)):
+            used_whole, used_part = (used_a, used_b) if who_parts == two else (used_b, used_a)
+            for w in whole_left:
+                kind, parts = said_whole.get(w, ("", None))
+                if kind != "parts" or w in used_whole or any(p in used_part for p in parts):
+                    continue
+                if all(said_part.get(p) == ("same", w) for p in parts):
+                    used_whole.add(w)
+                    used_part.update(parts)
+                    pairs.extend((w, p, "parts_in_context") if who_parts == two else (p, w, "parts_in_context")
+                                 for p in parts)
         for i in left_a:
             if i in used_a:
                 continue
@@ -234,7 +287,8 @@ def agree(readings: dict[str, list[dict]], context: str,
         card["paired_by"] = how
         at[(one, i)] = at[(two, j)] = len(out)
         out.append(card)
-    one_way: list[tuple[str, int, tuple[str, int]]] = []
+    one_way: list[tuple[str, int, list[tuple[str, int]]]] = []
+    lonely: list[tuple[str, int]] = []
     for who, cards, used, said, other in ((one, A, used_a, said_b if ask is not None and (left_a or left_b) else {},
                                            two),
                                           (two, B, used_b, said_a if ask is not None and (left_a or left_b) else {},
@@ -248,18 +302,42 @@ def agree(readings: dict[str, list[dict]], context: str,
                 at[(who, k)] = len(out)
                 out.append(card)
             elif said.get(k, ("", None))[0] == "same":
-                one_way.append((who, k, (other, said[k][1])))
+                one_way.append((who, k, [(other, said[k][1])]))
+            elif said.get(k, ("", None))[0] == "parts":
+                one_way.append((who, k, [(other, p) for p in said[k][1]]))
             else:
-                at[(who, k)] = len(out)
-                out.append(alone(who, cards[k], "not_stated_for_the_other" if (who, k) in not_stated else ""))
-    # the other said "the same as mine" and did not hear it back: when its card is in a reading of two, this one
-    # is another name of it (kept in ``also_named``, not a second finding); otherwise it stays one interpreter's
-    for who, k, partner in one_way:
+                lonely.append((who, k))
+    # the same words of the same sentence, read by each interpreter once and by no one else (11 December 2026,
+    # declared after the first output review: "hyperdense lobulated mass in the right middle cranial fossa" became
+    # two cards of one interpreter each, named "mass in right middle cranial fossa" and "hyperdense lobulated mass")
+    def words_of(who: str, k: int) -> str:
+        return letters((A if who == one else B)[k].get("words", ""))
+
+    for who, k in list(lonely):
+        if (who, k) not in lonely or who != one:
+            continue
+        mine = [x for x in lonely if x[0] == one and words_of(*x) == words_of(who, k)]
+        theirs = [x for x in lonely if x[0] == two and words_of(*x) == words_of(who, k)]
+        if words_of(who, k) and len(mine) == len(theirs) == 1 and not {(who, k), theirs[0]} & not_stated and \
+                same_sentence(A[k].get("quote", ""), B[theirs[0][1]].get("quote", "")):
+            card = merged([(one, A[k]), (two, B[theirs[0][1]])], context)
+            card["paired_by"] = "same_words"
+            at[(one, k)] = at[theirs[0]] = len(out)
+            out.append(card)
+            lonely.remove((who, k))
+            lonely.remove(theirs[0])
+    for who, k in lonely:
+        at[(who, k)] = len(out)
+        out.append(alone(who, (A if who == one else B)[k], "not_stated_for_the_other" if (who, k) in not_stated else ""))
+    # the other said "the same as mine" (or "these of mine together") and did not hear it back: when its cards are
+    # in a reading of two, this one is another name of them (kept in ``also_named``, not a second finding);
+    # otherwise it stays one interpreter's
+    for who, k, partners in one_way:
         cards = A if who == one else B
-        if partner in at and out[at[partner]]["paired_by"] != "one_interpreter":
-            target = out[at[partner]]
-            target.setdefault("also_named", []).append({"reader": who, "name": cards[k].get("name", ""),
-                                                        "quote": cards[k].get("quote", "")})
+        if all(p in at and out[at[p]]["paired_by"] != "one_interpreter" for p in partners):
+            for p in partners:
+                out[at[p]].setdefault("also_named", []).append({"reader": who, "name": cards[k].get("name", ""),
+                                                                "quote": cards[k].get("quote", "")})
         else:
             out.append(alone(who, cards[k]))
     return out, asked

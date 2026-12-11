@@ -187,6 +187,23 @@ concordato né codificato, e in un tesauro entrano solo etichette che nominano a
 non dà e l'altra sì è dell'altra, con il dubbio `<campo>_given_by_one`: non dato non è letto diversamente (26
 novembre 2026, dopo il settimo run: 270 seconde letture senza categoria erano state scartate come disaccordo).
 
+Dopo la prima revisione di tutto l'output (11 dicembre 2026: 60 referti di Radiopaedia, 310 schede, analizzati da
+Claude come sviluppo, VALIDATION) quattro correzioni, dichiarate, ognuna universale: **le parti** -- quando guarda
+i reperti dell'altro, un interprete può rispondere che un reperto dell'altro è più reperti suoi insieme ("frattura
+di radio e ulna" è "frattura del radio" e "frattura dell'ulna"), e quando l'altro dice che ciascuno è quel
+reperto, ogni parte è una coppia: prima il tutto e le parti restavano tre reperti (doppioni in 20 referti su 60);
+un descrittore in più o in meno (dimensione, forma, margine, densità, estensione) è lo stesso reperto; **le stesse
+parole** della stessa frase, lette una volta da ciascun interprete e da nessun altro, sono un reperto (due schede di
+un solo interprete ciascuna avevano le stesse parole e due nomi); **l'incertezza come misurata** -- quando le
+letture differiscono sull'incertezza di un reperto vale la lettura scelta per misura il 14 novembre 2026 (quella di
+Muse, `memory.finding_owner.UNCERTAINTY_FROM`; `state_from` dice di chi), dove prima nove reperti con "likely",
+"suggestive of" restavano vuoti; **la direttiva** -- il lato solo come scritto (mai dall'anatomia, mai una
+direzione: "convex to the right" era diventato il lato destro), una parola che nega un'anomalia la rende assente e
+una struttura normale che manca è un reperto presente (le due letture le scrivevano in modi opposti), quello che il
+testo spiega come artefatto è l'artefatto e mai una lesione, una dimensione tagliata ("15x") non è un valore. Un
+caso di un corpus pubblico, pubblicato anonimizzato (CT-RATE, Radiopaedia), può essere letto su OpenRouter
+(`read_text(public=True)`); quello di un paziente mai.
+
 I referti sono passati subito alla procedura unica, per decisione del proprietario del 25 novembre 2026
 (`MELAMPO_REPORT_READER`, predefinito `one`); il lettore precedente (`anatomy`: il lessico, il lettore di Kintsch,
 le affermazioni, l'interprete delle immagini) resta solo per misurare il cambiamento sugli stessi banchi. Fino a

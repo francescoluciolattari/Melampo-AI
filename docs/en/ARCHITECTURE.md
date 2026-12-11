@@ -181,6 +181,22 @@ field every card must give (category, specific, method, nature) that one reading
 is the other's, with the doubt `<field>_given_by_one`: not given is not read otherwise (26 November 2026, after
 the seventh run: 270 second readings without a category had been dropped as a disagreement).
 
+After the first review of the whole output (11 December 2026: 60 Radiopaedia reports, 310 cards, analysed by
+Claude as development, VALIDATION) four corrections, declared, each universal: **parts** -- in the look at the
+other's findings an interpreter may answer that one finding of the other is several of its own together ("radius
+and ulna fracture" is "radius fracture" and "ulna fracture"), and when the other says each of them is that
+finding, each part is a pair: before, the whole and its parts stayed three findings (duplicates in 20 reports of
+60); a descriptor more or less (size, shape, margin, density, extent) is the same finding; **the same words** of
+the same sentence, read once by each interpreter and by no one else, are one finding (two cards of one
+interpreter each had the same words and two names); **the uncertainty as measured** -- when the readings differ
+on whether a finding is uncertain, the reading chosen by measure on 14 November 2026 is kept (Muse's,
+`memory.finding_owner.UNCERTAINTY_FROM`; `state_from` says whose), where before nine hedged findings stayed
+empty; **the directive** -- a side only as written (never from the anatomy, never a direction: "convex to the
+right" had become the right side), a word denying an abnormality makes it absent and a normal structure missing is
+a present finding (the two readings wrote them in opposite ways), what the text explains as an artifact is the
+artifact and never a lesion, and a dimension cut off ("15x") is no value. A case of a public corpus, published
+de-identified (CT-RATE, Radiopaedia), may be read on OpenRouter (`read_text(public=True)`); a patient's never.
+
 The reports were moved to the one procedure at once, by the owner's decision of 25 November 2026
 (`MELAMPO_REPORT_READER`, default `one`); the reader before it (`anatomy`: the lexicon, the Kintsch reader, the
 claims, the imaging interpreter) is kept only to measure the change on the same benches. Until that measure, the
