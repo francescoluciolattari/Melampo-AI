@@ -209,8 +209,8 @@ side); **verified examples** (`reading_memory`, two sources of different mechani
 that **each interpreter has its own** and an example cannot lead both the same way. Never given: a reading of this
 text (the reader's answers given to the models brought no gain and were repeated: role probe, 13 October). After the
 agreement **the reader's checks** (`reading.checks`) empty, with a doubt `checked:<field>`, what the text does not
-write: a value whose number and unit are not in its sentence, a side whose word is not written for the finding or
-is a direction. Two more checks were tried on the 310 cards of the first run and left out because they can be wrong
+write: a value whose number and unit are not in its sentence, a side whose word is not written for the finding (nor
+the only side its sentence names) or is a direction. Two more checks were tried on the 310 cards of the first run and left out because they can be wrong
 (the assertion detector's scope, 3 of 3 false; the site in the text, 29 of 29 false). The sample reading builds the
 examples' sentences from CT-RATE in the run (`scripts/ctrate_samples.sh`, shared with owner-probe).
 

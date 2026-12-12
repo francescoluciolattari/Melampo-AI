@@ -321,9 +321,15 @@ def test_the_readers_checks_empty_what_the_text_does_not_write():
               "quote": "mild lumbar scoliosis, convex to the right", "doubts": []},
              {"words": "florid periosteal reaction", "site": "femur", "side": "left",
               "quote": "images of the left femur with florid periosteal reaction", "doubts": []},
+             {"words": "areas of soft tissue", "site": "renal mass", "side": "left", "doubts": [],
+              "quote": "areas of soft tissue"},
+             {"words": "normal adrenals", "site": "adrenals", "side": "both", "quote": "normal adrenals", "doubts": []},
              {"words": "a mass", "value": {"number": 2.1, "unit": "cm"}, "quote": "a 2,1 x 1,5 cm mass", "doubts": []},
              {"words": "a mass", "value": {"number": 15.0, "unit": "mm"}, "quote": "a 15x mass", "doubts": []}]
-    assert check(cards) == 2
+    text = "a mass fungating from the lower pole of the left kidney, with areas of soft tissue\nnormal adrenals"
+    assert check(cards, text) == 3
     assert cards[0]["side"] is None and cards[0]["doubts"] == ["checked:side"]
-    assert cards[1]["side"] == "left" and cards[2]["value"]["number"] == 2.1
-    assert cards[3]["value"] is None and cards[3]["doubts"] == ["checked:value"]
+    assert cards[1]["side"] == "left" and cards[2]["side"] == "left"     # the only side the sentence names
+    assert cards[3]["side"] is None                                       # a plural does not write the sides
+    assert cards[4]["value"]["number"] == 2.1
+    assert cards[5]["value"] is None and cards[5]["doubts"] == ["checked:value"]

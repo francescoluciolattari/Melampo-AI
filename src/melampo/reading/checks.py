@@ -9,12 +9,15 @@ sees some of them. These are the reader's checks that hold whatever the models s
 * **a value is written**: its number is in the card's sentence with its unit right after it (the measure's other
   dimensions between: "2.1 x 1.5 cm");
 * **a side is written**: one of its words (left, right, bilateral, both, sinistro, destro, bilaterale) is in the
-  card's words, name or site, or in its sentence just before (at most three words) a word of its site, and never
-  as a direction ("convex to the right", "shifted to the left", "towards").
+  card's words, name or site, or in its sentence just before (at most three words) a word of its site, or it is
+  the only side the sentence names -- never as a direction ("convex to the right", "shifted to the left",
+  "towards").
 
 On the 310 cards of the first run they empty 1 side wrongly written by both interpreters ("convex to the right")
-and 8 sides the text does not write for the finding (a plural read as "both", a side of another sentence): doubts,
-not errors. Tried on the 310 cards of the first run and left out, because they are not certain (12 December 2026): the
+and 3 sides "both" read from a plural ("adrenals", "lateral ventricles", "costophrenic angles"): the plural does not
+write the sides -- "ribs" are many on one side -- so these stay doubts, not errors. (The first version also emptied
+5 sides the sentence writes for the structure that holds the finding, "the left kidney", "the left lower limb";
+the third way of being written, added the same day, keeps them.) Tried on the 310 cards of the first run and left out, because they are not certain (12 December 2026): the
 assertion detector's scope (in reports without full stops it carried a "no" or a "may" of another clause over a
 stated finding: 3 of 3 contradictions false) and "the site is in the text" (a site is a label the interpreters
 name, "shoulder" for the rotator cuff, "ribs" for "rib fractures": 29 of 29 false). A check that can be wrong is
@@ -58,7 +61,19 @@ def value_written(card: dict) -> bool:
     return re.search(pattern, str(card.get("quote", "")), re.IGNORECASE) is not None
 
 
-def side_written(card: dict) -> bool:
+def sentence_of(card: dict, text: str) -> str:
+    """The sentence of the text that holds the card's quote (or its words); the quote when none is found. A quote
+    is the interpreter's own cut of the sentence, sometimes only the words ("areas of soft tissue component")."""
+    quote = str(card.get("quote", "")).strip().lower()
+    words = str(card.get("words", "")).split("...")[0].strip().lower()
+    for sentence in re.split(r"(?<=[.;!?])\s+|\n", str(text or "")):
+        low = sentence.lower()
+        if (quote and quote in low) or (words and words in low):
+            return sentence
+    return str(card.get("quote", ""))
+
+
+def side_written(card: dict, text: str = "") -> bool:
     side = card.get("side") or ""
     if not side:
         return True
@@ -74,15 +89,23 @@ def side_written(card: dict) -> bool:
 
     if any(says(str(card.get(f, "")).lower()) for f in ("words", "site", "name")):
         return True
+    quote = sentence_of(card, text).lower()
     site = {w[:5] for w in _words(card.get("site", "")) if w not in STOP and w not in SIDE_WORDS}
-    return bool(site) and says(str(card.get("quote", "")).lower(), site)
+    if site and says(quote, site):
+        return True
+    # the sentence names one side only, and it is this one: what it says is of that side ("the lower pole of the
+    # left kidney ... areas of soft tissue"; "assessment of the left lower limb ... the popliteal vein")
+    sides = {SIDE_WORDS[m.group(0)] for m in re.finditer(r"[a-zà-ú]+", quote)
+             if m.group(0) in SIDE_WORDS and not DIRECTION.search(quote[:m.start()])}
+    return sides == {side}
 
 
-def check(cards: list[dict]) -> int:
-    """Empty, with a doubt, every field of an agreed card the reader's checks contradict; how many fields."""
+def check(cards: list[dict], text: str = "") -> int:
+    """Empty, with a doubt, every field of an agreed card the reader's checks contradict; how many fields.
+    ``text``: the text read, for the sentence of each card."""
     emptied = 0
     for card in cards:
-        for field, ok in (("value", value_written(card)), ("side", side_written(card))):
+        for field, ok in (("value", value_written(card)), ("side", side_written(card, text))):
             if not ok:
                 card[field] = None
                 card.setdefault("doubts", []).append(f"checked:{field}")
@@ -90,4 +113,4 @@ def check(cards: list[dict]) -> int:
     return emptied
 
 
-__all__ = ["check", "side_written", "value_written"]
+__all__ = ["check", "sentence_of", "side_written", "value_written"]

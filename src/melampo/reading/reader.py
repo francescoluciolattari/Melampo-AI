@@ -95,7 +95,7 @@ def read_text(sections: list[tuple[str, str]], context: str, chats: dict[str, Ca
     out["asked"] += asked
     from .checks import check
 
-    out["checked"] = check(agreed)
+    out["checked"] = check(agreed, full)
     readers = list(chats)
     coded = [card for card in agreed if "one_interpreter" not in card["doubts"] and card.get("specific", True)]
     concepts = normalize_all(coded, context, hpo, thesaurus, ask, readers, evidence, out["asked"])

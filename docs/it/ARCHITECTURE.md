@@ -217,7 +217,8 @@ più vicini distribuiti a turno così che **ogni interprete abbia i suoi** e un 
 nella stessa direzione. Mai dato: una lettura di questo testo (le risposte del lettore date ai modelli non davano
 guadagno e venivano ripetute: role probe, 13 ottobre). Dopo il confronto **i controlli del lettore**
 (`reading.checks`) svuotano, con un dubbio `checked:<campo>`, ciò che il testo non scrive: un valore il cui numero e
-la cui unità non sono nella sua frase, un lato la cui parola non è scritta per il reperto o è una direzione. Altri due
+la cui unità non sono nella sua frase, un lato la cui parola non è scritta per il reperto (né è l'unico lato
+che la sua frase nomina) o è una direzione. Altri due
 controlli sono stati provati sulle 310 schede del primo run e lasciati fuori perché possono sbagliare (la portata del
 rilevatore di asserzioni, 3 su 3 falsi; la sede nel testo, 29 su 29 falsi). La lettura del campione costruisce le
 frasi degli esempi da CT-RATE nel run (`scripts/ctrate_samples.sh`, condiviso con owner-probe).
