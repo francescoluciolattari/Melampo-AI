@@ -41,12 +41,15 @@ def objects(answer: str) -> list[dict] | None:
 def read_text(sections: list[tuple[str, str]], context: str, chats: dict[str, Callable[[str], str]], *,
               subject: str = "", hpo: HpoIndex | None = None, thesaurus: Thesaurus | None = None,
               evidence: dict | None = None, answers: dict[str, str] | None = None,
-              public: bool = False) -> dict[str, Any]:
+              public: bool = False, knowledge: Any = None, exam: str = "") -> dict[str, Any]:
     """The reading of one text. ``chats``: interpreter name -> chat (prompt -> answer); for a patient's text every
     chat must be ``local_only``. ``public``: the text is a case of a public corpus, published de-identified for
     research (CT-RATE, Radiopaedia; 9 December 2026), read as a case and allowed to OpenRouter -- never a patient
     of this practice. ``answers``: the interpreters' answers to the reading already given (a cache: the
-    same text is not asked again). Returns the agreed cards, each with its concept, and what was asked."""
+    same text is not asked again). ``knowledge``: a ``reading.knowledge.Knowledge`` -- what each interpreter is
+    given besides the text, knowledge that holds whatever the text says, with different verified examples for each
+    (12 December 2026). After the agreement, for every text, the reader's checks (``reading.checks``) empty, with a doubt, what it
+    knows for certain is not in the text. Returns the agreed cards, each with its concept, and what was asked."""
     if context not in c.CONTEXTS:
         raise ValueError(f"context {context!r}")
     if context == "case" and not public:
@@ -55,14 +58,17 @@ def read_text(sections: list[tuple[str, str]], context: str, chats: dict[str, Ca
             raise ValueError(f"a patient's text is read only on this machine: {', '.join(far)} is not local")
     hpo = hpo or HpoIndex()
     thesaurus = thesaurus if thesaurus is not None else Thesaurus()
-    prompt = reading_prompt(context, sections, subject)
     full = "\n".join(x for _, x in sections)
+    given = knowledge.block(full, list(chats)) if knowledge is not None else {}
+    prompts = {name: reading_prompt(context, sections, subject, given.get(name, ""), exam) for name in chats}
     readings: dict[str, list[dict]] = {}
     out: dict[str, Any] = {"context": context, "format": {}, "not_read": {}, "asked": [], "cards": []}
+    if knowledge is not None:
+        out["knowledge"] = knowledge.version()
     for name, chat in chats.items():
         answer = (answers or {}).get(name)
         if answer is None:
-            answer = chat(prompt)
+            answer = chat(prompts[name])
         out.setdefault("answers", {})[name] = answer
         got = objects(answer)
         if got is None:
@@ -87,6 +93,9 @@ def read_text(sections: list[tuple[str, str]], context: str, chats: dict[str, Ca
 
     agreed, asked = agree(readings, context, ask, expected=list(chats))
     out["asked"] += asked
+    from .checks import check
+
+    out["checked"] = check(agreed)
     readers = list(chats)
     coded = [card for card in agreed if "one_interpreter" not in card["doubts"] and card.get("specific", True)]
     concepts = normalize_all(coded, context, hpo, thesaurus, ask, readers, evidence, out["asked"])

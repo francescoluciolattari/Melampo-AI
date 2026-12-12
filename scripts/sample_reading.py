@@ -14,7 +14,9 @@ as development (the corrections of 11 December came from them); the review of tw
 by a correction, from the 61st (``--start 60``).
 
 Each report is read as a case with ``reading.read_text`` -- the same procedure, the same directive and the same two
-interpreters as every other text (``reference_sources.READERS``, with reasoning) -- and its whole output is written,
+interpreters as every other text (``reference_sources.READERS``, with reasoning), each given the knowledge of the
+Kintsch reader that holds whatever the text says (``reading.knowledge``, 12 December 2026: the manual, the atlas,
+its own verified examples) and checked after by the reader (``reading.checks``) -- and its whole output is written,
 card by card: what the review mask (``output_mask.py``) puts before two people. Radiopaedia's cases are published
 de-identified for teaching (CC BY-NC-SA); they go to OpenRouter as a public corpus (``read_text(public=True)``),
 never a patient's report. The texts and the cards stay in the run's output, downloaded by hand: never committed.
@@ -79,10 +81,35 @@ def reports(rows: list[dict], count: int = NOTES, start: int = 0) -> list[dict]:
     return out
 
 
+def load_knowledge(uberon: Path | None, memory_items: str):
+    """The knowledge of the interpreters (``reading.knowledge``): the manual, the atlas when ``uberon`` is given,
+    the verified examples whose sentences the items of their samples give (CT-RATE, read in the run, never
+    committed); an example whose item changed is not its sentence (``owner_probe.fingerprints``)."""
+    import glob
+
+    from melampo.memory import reading_memory as rm
+    from melampo.reading.knowledge import Knowledge
+
+    memory = None
+    if memory_items:
+        op = _script("owner_probe")
+        texts = {}
+        for f in sorted(glob.glob(memory_items)):
+            known = op.fingerprints(Path(f).stem.replace("owner_items_", ""))
+            for x in Path(f).read_text("utf-8").splitlines():
+                if x.strip():
+                    it = json.loads(x)
+                    if known.get(it["item_id"], op.fingerprint(it)) == op.fingerprint(it):
+                        texts[it["item_id"]] = it
+        memory = rm.ReadingMemory.load(None, texts)
+    return Knowledge.load(uberon, memory)
+
+
 def estimate(notes: list[dict]) -> dict:
     total = 0.0
     for note in notes:
-        size = len(reading_prompt("case", [("", note["text"])]))
+        # the knowledge given (the manual, the atlas, the examples: about 7,000 characters at most)
+        size = len(reading_prompt("case", [("", note["text"])])) + 7000
         total += CALLS_PER_REPORT * sum(PER_CALL.values()) * max(1.0, size / MEASURED_PROMPT)
     return {"reports": len(notes), "sentences": sum(len(n["lines"]) for n in notes), "usd": round(total, 2)}
 
@@ -92,7 +119,7 @@ def jsonl(path: Path) -> list[dict]:
 
 
 def run(notes: list[dict], router, readers: dict[str, str], out: Path, hpo=None, resume: Path | None = None,
-        reader_room: int = 60000) -> dict:
+        reader_room: int = 60000, knowledge=None) -> dict:
     """Read every report not yet read; write ``readings.jsonl`` (one report per line) and ``questions.jsonl``
     (every answer, so a resumed run asks nothing twice)."""
     out.mkdir(parents=True, exist_ok=True)
@@ -130,7 +157,8 @@ def run(notes: list[dict], router, readers: dict[str, str], out: Path, hpo=None,
         if note["note_id"] in done:
             return
         try:
-            got = read_text([("", note["text"])], "case", {r: chat_of(r) for r in readers}, hpo=hpo, public=True)
+            got = read_text([("", note["text"])], "case", {r: chat_of(r) for r in readers}, hpo=hpo, public=True,
+                            knowledge=knowledge)
         except OverBudget:
             counts["stopped_by_budget"] = True
             return
@@ -141,6 +169,7 @@ def run(notes: list[dict], router, readers: dict[str, str], out: Path, hpo=None,
         got.pop("answers", None)       # kept in questions.jsonl
         log("readings.jsonl", {"note_id": note["note_id"], "lines": note["lines"], "reading": READING,
                                "status": got.get("status", "read"), "cards": got["cards"],
+                               "knowledge": got.get("knowledge", {}), "checked": got.get("checked", 0),
                                "format": got["format"], "not_read": got["not_read"], "asked": len(got["asked"])})
         counts["read"] += 1
 
@@ -160,6 +189,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--hpo", type=Path, help="hp-full.obo: the codes of the agreed cards")
     ap.add_argument("--budget", type=float, default=5.0)
     ap.add_argument("--resume", type=Path)
+    ap.add_argument("--uberon", type=Path, help="uberon.obo: the atlas the interpreters are given")
+    ap.add_argument("--memory-items", default="",
+                    help="glob of the items of the samples of the verified examples (owner_items_ctrate*.jsonl)")
+    ap.add_argument("--no-knowledge", action="store_true", help="the interpreters get the text only (before 12 Dec)")
     ap.add_argument("--out", type=Path, default=Path("sample_reading"))
     args = ap.parse_args(argv)
     notes = reports(read(args.reference), args.notes, args.start)
@@ -177,7 +210,9 @@ def main(argv: list[str]) -> int:
         from melampo.reading.normalize import HpoIndex
 
         hpo = HpoIndex(dp.Terms.from_obo(args.hpo.read_text("utf-8", errors="replace").splitlines()))
-    counts = run(notes, rs.Router(key, args.budget), rs.READERS, args.out, hpo, args.resume, rs.READER_ROOM)
+    knowledge = None if args.no_knowledge else load_knowledge(args.uberon, args.memory_items)
+    counts = run(notes, rs.Router(key, args.budget), rs.READERS, args.out, hpo, args.resume, rs.READER_ROOM,
+                 knowledge)
     print(json.dumps(counts))
     return 0
 

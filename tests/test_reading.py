@@ -114,7 +114,7 @@ def test_cards_of_different_sentences_are_never_paired():
 
 
 def test_a_patients_text_is_read_only_on_this_machine():
-    far = lambda p: "[]"   # noqa: E731
+    far = lambda p: "[]"
     with pytest.raises(ValueError, match="only on this machine"):
         read_text([("", REPORT)], "case", {"remote": far})
 
@@ -256,3 +256,74 @@ def test_the_directive_names_the_errors_of_the_first_output_review():
         assert words in prompt
     assert c.read({**c.EXAMPLE["case"], "value": {"number": 15, "unit": "x"}}, "case")["value"] is None
     assert c.read({**c.EXAMPLE["case"], "value": {"number": 15, "unit": "mm"}}, "case")["value"]["number"] == 15
+
+
+def test_the_knowledge_is_rules_facts_and_verified_examples_each_reader_its_own(tmp_path):
+    """12 December 2026: the interpreters are given knowledge that holds whatever the text says -- the manual, the
+    atlas, verified examples, different for each reader -- never a reading of the text."""
+    from melampo.memory import reading_memory as rm
+    from melampo.reading.knowledge import Knowledge
+
+    examples = [rm.Example(item_id=f"x{i}", sample="s", structure="lung", claims=["finding"],
+                           sentence=f"a nodule {i} in the right lung", mention="lung") for i in range(8)]
+    k = Knowledge(manual="MANUAL TEXT", memory=rm.ReadingMemory(examples), per_reader=2)
+    given = k.examples("a nodule in the lung", ["one", "two"])
+    assert len(given["one"]) == len(given["two"]) == 2 and not set(given["one"]) & set(given["two"])
+    blocks = k.block("a nodule in the lung", ["one", "two"])
+    assert "MANUAL TEXT" in blocks["one"] and blocks["one"] != blocks["two"]
+    prompts = {}
+
+    def chat(name):
+        def ask(prompt):
+            prompts.setdefault(name, prompt)
+            return "[]"
+        return ask
+    read_text([("", "a nodule in the lung")], "case", {"one": chat("one"), "two": chat("two")}, public=True,
+              knowledge=k)
+    assert prompts["one"] != prompts["two"] and prompts["one"].rstrip().endswith("a nodule in the lung")
+    assert "it prevails over everything above" in prompts["one"]
+
+
+class _Uberon:      # what the atlas needs of UBERON (hpo_candidates.Anatomy)
+    def __init__(self):
+        self.labels, self.names, self.organs, self.parents, self.part_of = _LABELS, {"UBERON:2": ["liver"]}, \
+            {"UBERON:2", "UBERON:3", "UBERON:4", "UBERON:5"}, \
+            {"UBERON:1": ["UBERON:2"], "UBERON:2": ["UBERON:3"], "UBERON:4": ["UBERON:5"]}, {"UBERON:1": ["UBERON:2"]}
+
+
+_LABELS = {"UBERON:1": "caudate lobe of liver", "UBERON:2": "liver", "UBERON:3": "organ kind",
+           "UBERON:4": "femur", "UBERON:5": "bone element"}
+
+
+class _Anatomy:
+    def __init__(self):
+        self.uberon = _Uberon()
+
+    def find(self, text, short=False):
+        found = {"caudate lobe": {"UBERON:1"}, "femur": {"UBERON:4"}, "tendon": {"UBERON:9"},
+                 "spleen": {"UBERON:7", "UBERON:8"}}
+        return [(n, ids) for n, ids in found.items() if n in text.lower()]
+
+
+def test_the_atlas_gives_only_the_organ_a_named_part_belongs_to():
+    from melampo.reading.knowledge import Knowledge
+
+    k = Knowledge(anatomy=_Anatomy(), names=dict(_LABELS))
+    assert k.atlas("caudate lobe hypertrophy, femur fracture, spleen") == ['- "caudate lobe": a part of the liver']
+    # a name standing before another structure's name is not given ("caudate lobe tendon": whose tendon)
+    assert k.atlas("caudate lobe tendon") == []
+
+
+def test_the_readers_checks_empty_what_the_text_does_not_write():
+    from melampo.reading.checks import check
+
+    cards = [{"words": "mild lumbar scoliosis, convex to the right", "site": "lumbar spine", "side": "right",
+              "quote": "mild lumbar scoliosis, convex to the right", "doubts": []},
+             {"words": "florid periosteal reaction", "site": "femur", "side": "left",
+              "quote": "images of the left femur with florid periosteal reaction", "doubts": []},
+             {"words": "a mass", "value": {"number": 2.1, "unit": "cm"}, "quote": "a 2,1 x 1,5 cm mass", "doubts": []},
+             {"words": "a mass", "value": {"number": 15.0, "unit": "mm"}, "quote": "a 15x mass", "doubts": []}]
+    assert check(cards) == 2
+    assert cards[0]["side"] is None and cards[0]["doubts"] == ["checked:side"]
+    assert cards[1]["side"] == "left" and cards[2]["value"]["number"] == 2.1
+    assert cards[3]["value"] is None and cards[3]["doubts"] == ["checked:value"]

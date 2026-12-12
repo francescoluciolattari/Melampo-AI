@@ -24,6 +24,10 @@ on:
       resume_run:
         description: "number of a previous run of this workflow to resume (empty = start)"
         default: ""
+      knowledge:
+        description: "the interpreters are given the Kintsch reader's knowledge: the manual, the atlas (UBERON), verified examples (CT-RATE, needs the secret HF_TOKEN)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -35,18 +39,26 @@ jobs:
     timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: The reports (RaTE-NER, Radiopaedia test set) and HPO
+      - name: Install uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+      - run: uv sync --locked
+      - name: The reports (RaTE-NER, Radiopaedia test set), HPO and UBERON
         run: |
           set -e
-          python3 -m pip install --quiet pyyaml
           curl -sSL --fail -o test_span.json \
             https://huggingface.co/datasets/Angelakeke/RaTE-NER/resolve/main/Radiopaedia/test_span.json
           # the file the labels were written on (8 December 2026): another file would draw other reports
           echo "31d254863d2ee7ef959d36ab1dacc13950abb8bb811304d41629106a6c2a399c  test_span.json" | sha256sum -c -
           curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
+          curl -sSL --fail -o uberon.obo https://github.com/obophenotype/uberon/releases/latest/download/uberon.obo
+      # the sentences of the verified examples (data/reading/memory.jsonl: CT-RATE samples 5-9), drawn as in
+      # owner-probe by the same script; the texts stay in the run
+      - name: The samples of the verified examples (CT-RATE)
+        if: github.event.inputs.knowledge == 'true'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          SETS: ctrate8,ctrate9
+        run: bash scripts/ctrate_samples.sh
       - name: The previous run
         if: github.event.inputs.resume_run != ''
         uses: actions/download-artifact@v4
@@ -65,14 +77,20 @@ jobs:
             echo "The secret OPENROUTER_API_KEY is empty or missing." | tee out/run.log
             exit 1
           fi
-          python3 scripts/sample_reading.py estimate --reference test_span.json \
+          uv run --no-sync python scripts/sample_reading.py estimate --reference test_span.json \
             --notes "${{ github.event.inputs.notes }}" --start "${{ github.event.inputs.start }}" | tee out/estimate.json
           EXTRA=""
           [ -d previous ] && EXTRA="--resume previous"
-          python3 scripts/sample_reading.py read --reference test_span.json --hpo hp.obo \
+          MEMORY=()
+          if [ "${{ github.event.inputs.knowledge }}" = "true" ]; then
+            MEMORY=(--uberon uberon.obo --memory-items 'owner_items_ctrate*.jsonl')
+          else
+            MEMORY=(--no-knowledge)
+          fi
+          uv run --no-sync python scripts/sample_reading.py read --reference test_span.json --hpo hp.obo \
             --notes "${{ github.event.inputs.notes }}" --start "${{ github.event.inputs.start }}" \
             --budget "${{ github.event.inputs.budget }}" \
-            --out out $EXTRA 2>&1 | tee out/run.log
+            --out out $EXTRA "${MEMORY[@]}" 2>&1 | tee out/run.log
           [ -f out/summary.json ] && cat out/summary.json >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()

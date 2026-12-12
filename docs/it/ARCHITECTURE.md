@@ -204,6 +204,24 @@ testo spiega come artefatto è l'artefatto e mai una lesione, una dimensione tag
 caso di un corpus pubblico, pubblicato anonimizzato (CT-RATE, Radiopaedia), può essere letto su OpenRouter
 (`read_text(public=True)`); quello di un paziente mai.
 
+**La conoscenza del lettore di Kintsch, data agli interpreti (12 dicembre 2026, decisione del titolare: "il lettore
+come conoscenza che non porta errori e non li fa sbagliare nello stesso modo").** La lettura per affermazioni che la
+procedura unica ha sostituito il 25 novembre riceveva, con ogni frase, il manuale, gli esempi verificati e l'atlante,
+ed era controllata dal lettore: 0 errori su 293 item di ctrate9. La procedura unica riceveva solo la direttiva e il
+testo. `reading.knowledge` dà a ciascun interprete, oltre al testo, solo ciò che vale qualunque cosa dica il testo:
+**il manuale** (`data/reading/manual.md`, che cosa dicono le fonti di come una frase afferma ciò che afferma);
+**l'atlante** -- per ogni struttura che il testo nomina con un nome esatto di UBERON, con un solo senso nel contesto e
+che non sia il modificatore del nome di un'altra struttura, l'organo di cui è parte (raggiunto attraverso `part_of`,
+mai una classe di organi, mai un lato); **esempi verificati** (`reading_memory`, due fonti di meccanismo diverso), i
+più vicini distribuiti a turno così che **ogni interprete abbia i suoi** e un esempio non possa portarli entrambi
+nella stessa direzione. Mai dato: una lettura di questo testo (le risposte del lettore date ai modelli non davano
+guadagno e venivano ripetute: role probe, 13 ottobre). Dopo il confronto **i controlli del lettore**
+(`reading.checks`) svuotano, con un dubbio `checked:<campo>`, ciò che il testo non scrive: un valore il cui numero e
+la cui unità non sono nella sua frase, un lato la cui parola non è scritta per il reperto o è una direzione. Altri due
+controlli sono stati provati sulle 310 schede del primo run e lasciati fuori perché possono sbagliare (la portata del
+rilevatore di asserzioni, 3 su 3 falsi; la sede nel testo, 29 su 29 falsi). La lettura del campione costruisce le
+frasi degli esempi da CT-RATE nel run (`scripts/ctrate_samples.sh`, condiviso con owner-probe).
+
 I referti sono passati subito alla procedura unica, per decisione del proprietario del 25 novembre 2026
 (`MELAMPO_REPORT_READER`, predefinito `one`); il lettore precedente (`anatomy`: il lessico, il lettore di Kintsch,
 le affermazioni, l'interprete delle immagini) resta solo per misurare il cambiamento sugli stessi banchi. Fino a

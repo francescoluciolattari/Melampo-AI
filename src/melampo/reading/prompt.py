@@ -81,8 +81,11 @@ TASK = {
 }
 
 
-def reading_prompt(context: str, sections: list[tuple[str, str]], subject: str = "") -> str:
-    """The directive for one text: the same description for every context, the context's statement, the one form."""
+def reading_prompt(context: str, sections: list[tuple[str, str]], subject: str = "", knowledge: str = "",
+                   exam: str = "") -> str:
+    """The directive for one text: the same description for every context, the context's statement, the one form.
+    ``knowledge``: what this interpreter is given besides the text (``reading.knowledge``: the manual, the atlas,
+    verified examples), never a reading of it; ``exam``: the exam, when the caller knows it (context only)."""
     if context not in c.CONTEXTS:
         raise ValueError(f"context {context!r}: one of {c.CONTEXTS}")
     text = "\n\n".join(f"## {t}\n{x}" if t else x for t, x in sections)
@@ -91,7 +94,10 @@ def reading_prompt(context: str, sections: list[tuple[str, str]], subject: str =
             "Every field takes ONE value from its list (never two joined, never a value of your own). Each object "
             "has exactly these fields, in this form:\n" + c.example(context) + "\n"
             "Do not compute anything the text does not state, and give no code. Answer only a JSON list of such "
-            "objects, [] when there is none.\n\n" + text)
+            "objects, [] when there is none.\n\n"
+            + (f"{knowledge.strip()}\n\nWhat follows is the text to read; it prevails over everything above.\n\n"
+               if knowledge.strip() else "")
+            + (f"Exam (context only): {exam}\n\n" if exam else "") + text)
 
 
 __all__ = ["reading_prompt"]

@@ -197,6 +197,23 @@ a present finding (the two readings wrote them in opposite ways), what the text 
 artifact and never a lesion, and a dimension cut off ("15x") is no value. A case of a public corpus, published
 de-identified (CT-RATE, Radiopaedia), may be read on OpenRouter (`read_text(public=True)`); a patient's never.
 
+**The Kintsch reader's knowledge, given to the interpreters (12 December 2026, the owner's decision: "the reader as
+knowledge that brings no error and does not make them err in the same way").** The claims reading the one procedure
+replaced on 25 November was given, with every sentence, the manual, the verified examples and the atlas, and checked
+by the reader: 0 errors on 293 items of ctrate9. The one procedure was given the directive and the text only.
+`reading.knowledge` gives each interpreter, besides the text, only what holds whatever the text says: **the manual**
+(`data/reading/manual.md`, what the sources say of how a sentence states what it states); **the atlas** -- for each
+structure the text names by an exact UBERON name with one sense in the context, and that is not the modifier of
+another structure's name, the organ it is a part of (reached through `part_of`, never a class of organs, never a
+side); **verified examples** (`reading_memory`, two sources of different mechanism), the nearest dealt in turn so
+that **each interpreter has its own** and an example cannot lead both the same way. Never given: a reading of this
+text (the reader's answers given to the models brought no gain and were repeated: role probe, 13 October). After the
+agreement **the reader's checks** (`reading.checks`) empty, with a doubt `checked:<field>`, what the text does not
+write: a value whose number and unit are not in its sentence, a side whose word is not written for the finding or
+is a direction. Two more checks were tried on the 310 cards of the first run and left out because they can be wrong
+(the assertion detector's scope, 3 of 3 false; the site in the text, 29 of 29 false). The sample reading builds the
+examples' sentences from CT-RATE in the run (`scripts/ctrate_samples.sh`, shared with owner-probe).
+
 The reports were moved to the one procedure at once, by the owner's decision of 25 November 2026
 (`MELAMPO_REPORT_READER`, default `one`); the reader before it (`anatomy`: the lexicon, the Kintsch reader, the
 claims, the imaging interpreter) is kept only to measure the change on the same benches. Until that measure, the
