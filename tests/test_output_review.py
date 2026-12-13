@@ -220,3 +220,26 @@ def test_a_case_goes_to_openrouter_only_as_a_public_corpus():
     with pytest.raises(ValueError):
         read_text([("", "a mass")], "case", {"one": far})                 # a patient's text: never
     assert read_text([("", "a mass")], "case", {"one": far}, public=True)["status"] == "read"
+
+
+def test_a_text_out_of_room_is_read_again_part_by_part(tmp_path):
+    """13 December 2026: an interpreter out of room on a long report ("length") reads it again line by line."""
+    sr = _load("sample_reading")
+    notes = [{"note_id": 8, "lines": [], "text": "Findings: a lobulated calcified mass in the left knee.\n"
+                                                "Impressions: calcified mass."}]
+
+    class Router:
+        cost = 0.0
+
+        def chat(self, model, prompt, *, reasoning, max_tokens):
+            if prompt.startswith("You read"):
+                if "Findings:" in prompt and "Impressions:" in prompt:
+                    return "", "length"
+                return json.dumps([{**MASS, "quote": "a lobulated calcified mass in the left knee",
+                                    "observed_by": "imaging", "nature": "pathological", "part": "findings",
+                                    "specific": True, "what": "mass", "interpretation": "present"}]), "stop"
+            return "[]", "stop"
+
+    got = sr.run(notes, Router(), {"one": "m/one", "two": "m/two"}, tmp_path / "out")
+    line = json.loads((tmp_path / "out" / "readings.jsonl").read_text().splitlines()[0])
+    assert got["read"] == 1 and line["status"] == "read" and line["parts"] == 2 and line["cards"]

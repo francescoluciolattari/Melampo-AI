@@ -6,8 +6,8 @@ name: one-bench
 # every text has, and scored with the criteria of ctrate9, fixed before the run. CT-RATE is gated on Hugging Face
 # (the secret HF_TOKEN); its reports are published de-identified for research and go to OpenRouter as a public
 # corpus. The texts and the readings stay in the run's artifact; never committed.
-# budget: the router never passes it (not over 5 USD a run). The whole sample costs about 14 USD: three runs, each
-# resumed from the one before with resume_run (the number of the run, .../actions/runs/<number>); a run asks nothing
+# budget: the router never passes it (not over 5 USD a run). The whole sample costs about 30 USD (measured: 4.91 USD for 25 reports): runs,
+# each resumed from the one before with resume_run (the number of the run, .../actions/runs/<number>); a run asks nothing
 # already answered. The score is written at the end of every run, on the reports read so far: it counts only when
 # no more than 2% of the items are lost.
 

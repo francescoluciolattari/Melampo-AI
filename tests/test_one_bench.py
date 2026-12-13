@@ -46,3 +46,26 @@ def test_the_score_uses_the_criteria_of_ctrate9(monkeypatch):
     assert got["items_read_otherwise"] == [] and got["lost_items"] == 0
     lost = ob.score([LOBE], [])
     assert lost["lost_items"] == 1 and not lost["passed"]["lost"]
+
+
+def test_the_corrections_of_the_rule_after_the_first_runs():
+    # a part names its organ: "left upper lobe apicoposterior" is of the lung
+    apex = {"clause": "There is a 4 mm nodule in the left lung upper lobe apicoposterior.", "mention":
+            "left lung upper lobe", "structure": "lung_upper_lobe_left"}
+    nodule = {"quote": "a 4 mm nodule in the left lung upper lobe apicoposterior", "site": "left upper lobe "
+              "apicoposterior", "side": "left", "name": "nodule", "state": "present", "nature": "pathological"}
+    assert ob.about(nodule, apex)
+    # the impression repeating the sentence is not the sentence: its hypothesis is not counted on the finding
+    seen = {"clause": "Ground glass densities were observed in the posterior segment of the right lung upper lobe.",
+            "mention": "right lung upper lobe", "structure": "lung_upper_lobe_right"}
+    ggo = {"quote": "Ground glass densities were observed in the posterior segment of the right lung upper lobe.",
+           "site": "posterior segment of the right lung upper lobe", "side": "right", "name": "ground glass",
+           "state": "present", "nature": "pathological"}
+    guess = {"quote": "Focal ground glass densities in the right lung upper lobe, pneumonic infiltration?",
+             "site": "right lung upper lobe", "side": "right", "name": "pneumonic infiltration",
+             "state": "uncertain", "nature": "pathological"}
+    assert not ob.reading_of([ggo, guess], seen)["claims"]["uncertainty"]
+    # the sentence's hypothesis on a card of its own, placed nowhere: an uncertainty about what is seen there
+    covid = {"quote": ggo["quote"], "site": "", "name": "Covid-19 pneumonia", "state": "uncertain",
+             "nature": "pathological"}
+    assert ob.reading_of([ggo, covid], seen)["claims"]["uncertainty"]

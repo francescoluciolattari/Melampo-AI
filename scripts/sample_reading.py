@@ -46,18 +46,13 @@ from rate_sample import draw, read
 
 from melampo.models.openrouter import OverBudget
 from melampo.reading import read_text
-from melampo.reading.prompt import reading_prompt
 
 NOTES = 60
 QUESTION_ROOM = 16000       # as disease_review: the question of the codes, its reasoning included
 READING = "one-procedure-2026-12-09"
-# measured on ctrate9 (owner-probe_34, 14 November 2026): USD per call with reasoning, on the claims prompt of
-# about 10,600 characters (its directive and examples); a longer prompt is taken to cost in proportion, a shorter
-# one as much (the reasoning, not the prompt, is most of the cost); a report needs, for each interpreter, its
-# reading, its look at the other's findings and its question of the codes
-PER_CALL = {"nemotron": 2.90 / 300, "muse": 3.74 / 300}
-MEASURED_PROMPT = 10600
-CALLS_PER_REPORT = 3
+# USD per report, measured on the runs of 13 December 2026 (see ``estimate``): a fixed part and one per character
+PER_REPORT = 0.0545
+PER_CHARACTER = 0.0000827
 
 
 def _script(name: str):
@@ -106,11 +101,11 @@ def load_knowledge(uberon: Path | None, memory_items: str):
 
 
 def estimate(notes: list[dict]) -> dict:
-    total = 0.0
-    for note in notes:
-        # the knowledge given (the manual, the atlas, the examples: about 7,000 characters at most)
-        size = len(reading_prompt("case", [("", note["text"])])) + 7000
-        total += CALLS_PER_REPORT * sum(PER_CALL.values()) * max(1.0, size / MEASURED_PROMPT)
+    # 13 December 2026: the cost of a report grows with its text, the cards and the reasoning on them; measured on
+    # two runs, 60 RaTE-NER reports (4.19 USD, 4.7 cards each) and 25 CT-RATE reports (4.91 USD, 32 cards each):
+    # a fixed part and a part per character. The size of the prompt alone had estimated the CT-RATE runs at less
+    # than half what they cost.
+    total = sum(PER_REPORT + PER_CHARACTER * len(note["text"]) for note in notes)
     return {"reports": len(notes), "sentences": sum(len(n["lines"]) for n in notes), "usd": round(total, 2)}
 
 
@@ -156,9 +151,25 @@ def run(notes: list[dict], router, readers: dict[str, str], out: Path, hpo=None,
     def one(note: dict) -> None:
         if note["note_id"] in done:
             return
+        def read(text: str) -> dict:
+            return read_text([("", text)], "case", {r: chat_of(r) for r in readers}, hpo=hpo, public=True,
+                             knowledge=knowledge)
+
         try:
-            got = read_text([("", note["text"])], "case", {r: chat_of(r) for r in readers}, hpo=hpo, public=True,
-                            knowledge=knowledge)
+            try:
+                got = read(note["text"])
+            except RuntimeError as error:
+                # 13 December 2026: three long CT-RATE reports ran an interpreter out of room ("length"), and a
+                # resumed run asked them again for nothing; a text out of room is read again part by part, each of
+                # its parts (lines: "Findings: ...", "Impressions: ...") on its own, with the same procedure
+                parts = [x for x in note["text"].split("\n") if x.strip()]
+                if "length" not in str(error) or len(parts) < 2:
+                    raise
+                pieces = [read(x) for x in parts]
+                got = {"cards": [c for g in pieces for c in g["cards"]], "knowledge": pieces[0].get("knowledge", {}),
+                       "checked": sum(g.get("checked", 0) for g in pieces), "format": [g["format"] for g in pieces],
+                       "not_read": [g["not_read"] for g in pieces], "asked": [a for g in pieces for a in g["asked"]],
+                       "parts": len(parts)}
         except OverBudget:
             counts["stopped_by_budget"] = True
             return
@@ -170,7 +181,8 @@ def run(notes: list[dict], router, readers: dict[str, str], out: Path, hpo=None,
         log("readings.jsonl", {"note_id": note["note_id"], "lines": note["lines"], "reading": READING,
                                "status": got.get("status", "read"), "cards": got["cards"],
                                "knowledge": got.get("knowledge", {}), "checked": got.get("checked", 0),
-                               "format": got["format"], "not_read": got["not_read"], "asked": len(got["asked"])})
+                               "format": got["format"], "not_read": got["not_read"], "asked": len(got["asked"]),
+                               "parts": got.get("parts", 1)})
         counts["read"] += 1
 
     with ThreadPoolExecutor(2) as pool:

@@ -33,6 +33,14 @@ given by one interpreter only keep the item in doubt, with the other interpreter
 card: set aside. A card's state "uncertain" is an uncertainty below "high" (the directive's words: "possible",
 "likely", "suggestive of"); "consistent with" is high, as the labels' convention says.
 
+Corrections of this rule after the first runs (13 December 2026, each from an item counted wrong where the cards
+read the report right; the rule is the measuring tool, not the reader, and every item is counted again with it):
+the item's sentence is the one the cards quote closest to it, since an impression repeating a sentence of the
+findings shares its words; a part names its organ ("left upper lobe apicoposterior" is of the lung); words compared
+on four letters, plural apart ("lungs", "aortic"); and the sentence's hypothesis written on a card of its own,
+placed nowhere or in the structure's organ ("(viral pneumonia?)", "can also be seen in Covid-19 pneumonia"), is an
+uncertainty about what is seen there.
+
 A card's uncertainty has no level: criteria 7 and 8 read "uncertain" as below high, as the claims did. The texts are
 CT-RATE's (CC BY-NC-SA 4.0): read in the run, never committed; the score keeps ids, labels and counts, and, for
 each error, the item's cards (in the run's output only).
@@ -53,13 +61,14 @@ sys.path.insert(0, str(HERE))
 
 SAMPLE = "ctrate10"
 OVERLAP = 0.6                 # the share of the shorter's content words a card's quote and the sentence share
-STEM = 5                      # words compared on their first letters ("aortic", "aorta")
+STEM = 4                      # words compared on their first letters, plural apart ("aortic", "aorta"; "lungs")
 SIDES = {"left", "right", "bilateral", "both"}
 STOP = {"the", "a", "an", "of", "in", "on", "at", "and", "or", "with", "to", "is", "are", "was", "were", "be", "as",
         "by", "for", "no", "not", "that", "this", "which", "there", "it", "its", "from", "seen", "observed",
         "noted", "also", "has", "have", "been"}
 # the words of a class name that say which part, not which structure ("lung upper lobe left": the lung)
-GENERIC = {"lobe", "upper", "lower", "middl", "segme"}
+GENERIC = {"lobe", "uppe", "lowe", "midd", "segm"}
+PART = {"lobe", "segm"}
 FINDING = {"present", "increased", "decreased", "abnormal", "positive"}
 
 
@@ -79,7 +88,12 @@ def _words(text: str) -> list[str]:
 
 
 def _stems(text: str) -> set[str]:
-    return {w[:STEM] for w in _words(text) if w not in SIDES}
+    return {w[:-1][:STEM] if w.endswith("s") and len(w) > 3 else w[:STEM] for w in _words(text) if w not in SIDES}
+
+
+def _overlap(quote: str, clause: str) -> float:
+    a, b = set(_words(quote)), set(_words(clause))
+    return len(a & b) / len(a | b) if a and b else 0.0
 
 
 def same_sentence(quote: str, clause: str) -> bool:
@@ -102,7 +116,11 @@ def about(card: dict, item: dict) -> bool:
     side, want = (card.get("side") or "").lower(), _side_of(item["structure"])
     if want and side in ("left", "right") and side != want:
         return False
-    needs = [_stems(item["mention"]), _stems(item["structure"].replace("_", " ")) - GENERIC]
+    organ = _stems(item["structure"].split("_")[0])
+    mention = _stems(item["mention"])
+    needs = [mention, _stems(item["structure"].replace("_", " ")) - GENERIC]
+    if mention & PART and organ <= mention:
+        needs.append(mention - organ)          # "upper lobe" is of the lung: the part names its organ
     for field in ("site", "what", "name"):
         text = card.get(field) or ""
         stems = _stems(text)
@@ -123,7 +141,12 @@ def _finding(card: dict) -> bool:
 
 def reading_of(cards: list[dict], item: dict) -> dict:
     """The item read from the report's cards, in the form the criteria of ctrate9 count (``owner_probe``)."""
-    mine = [c for c in cards if about(c, item)]
+    # the item's sentence is the one the cards quote closest to it (13 December 2026: an impression repeating a
+    # sentence of the findings shared its words with it, and the impression's hypothesis was counted on the finding)
+    near = [c for c in cards if same_sentence(c.get("quote", ""), item["clause"])]
+    best = max((_overlap(c.get("quote", ""), item["clause"]) for c in near), default=0.0)
+    near = [c for c in near if _overlap(c.get("quote", ""), item["clause"]) == best]
+    mine = [c for c in near if about(c, item)]
     agreed = [c for c in mine if "one_interpreter" not in (c.get("doubts") or [])]
     one = [c for c in mine if c not in agreed]
     if not mine:
@@ -134,7 +157,11 @@ def reading_of(cards: list[dict], item: dict) -> dict:
               "normal": any(c.get("state") == "absent" or c.get("interpretation") == "normal" for c in used),
               "measure": any(c.get("value") for c in used if not _finding(c)),
               "past": any(c.get("temporality") == "past" for c in used),
-              "uncertainty": any(c.get("state") == "uncertain" for c in used),
+              # the sentence's hypothesis on a card of its own ("(viral pneumonia?)"), placed nowhere or in the organ
+              # of the structure: an uncertainty about what is seen there (13 December 2026)
+              "uncertainty": any(c.get("state") == "uncertain" for c in used) or any(
+                  c.get("state") == "uncertain" and "one_interpreter" not in (c.get("doubts") or [])
+                  and _stems(c.get("site") or "") <= _stems(item["structure"].split("_")[0]) for c in near),
               "uncertain_about": []}
     out = {"verdict": "doubt" if not agreed else "attached", "statement": statement, "claims": claims,
            "cards": [{k: c.get(k) for k in ("name", "site", "side", "state", "interpretation", "nature", "doubts")}

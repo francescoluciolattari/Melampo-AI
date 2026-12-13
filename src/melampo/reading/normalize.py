@@ -91,10 +91,16 @@ def choice_prompt(context: str, items: list[tuple[dict, list[str]]]) -> str:
         # 13 December 2026: a finding of a case is coded by the most specific term it is a kind of -- "right
         # internal carotid artery occlusion" is a "Carotid artery occlusion" -- as phenotypes are annotated; the
         # first run asked for "the same meaning" and coded 33 cards of 310, the terms of HPO being more general than
-        # the findings of a report. A broader term is true of the finding; a narrower or a related one is not.
+        # the findings of a report. A broader term is true of the finding; a narrower or a related one is not. The
+        # second run (13 December) coded "descended cerebellar tonsils" (below a mass, "no frank herniation") as a
+        # "Chiari malformation" and four tendons "not visualized" as a "Tendon rupture", both interpreters alike:
+        # what a sign may point to is not a kind of the sign.
         ask = ("which of its candidates is this finding, or the most specific candidate it is a kind of (\"right "
                "internal carotid artery occlusion\" is a \"Carotid artery occlusion\"; never a narrower one, never "
-               "one only related to it, never one of another part of the body)?")
+               "one only related to it, never one of another part of the body, never a disease or a cause the "
+               "finding may point to: a sign is not what it may be a sign of (\"bone marrow edema\" is not an "
+               "\"Osteomyelitis\", \"a tendon not seen\" is not a \"Tendon rupture\" unless the sentence says it is "
+               "torn)?")
     else:
         ask = ("which of its candidates is the same finding, the same thing with the same meaning (not a broader, "
                "narrower or related one)?")
