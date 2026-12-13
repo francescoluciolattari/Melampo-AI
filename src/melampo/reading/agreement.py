@@ -181,6 +181,20 @@ def read_crosscheck(answer: str, n: int, m: int, context: str) -> dict[int, tupl
     return out
 
 
+SITE_STOP = {"the", "of", "a", "an", "in", "and", "at", "to", "with", "on", "both", "bilateral", "left", "right",
+             "level", "levels", "area", "region", "part", "portion"}
+
+
+def _site_words(text: str) -> set[str]:
+    words = letters(text).split()
+    return {(w[:-1] if w.endswith("s") and len(w) > 3 else w)[:5] for w in words if w not in SITE_STOP}
+
+
+def _placed_within(site: str, agreed: str) -> bool:
+    """No site, or no word of a site that the agreed one has not (sides apart: they are compared on their own)."""
+    return _site_words(site) <= _site_words(agreed)
+
+
 def _named_alike(a: dict, b: dict) -> bool:
     return letters(b.get("name", "")) == letters(a.get("name", "")) and \
         letters(b.get("what", "")) == letters(a.get("what", ""))
@@ -334,7 +348,13 @@ def agree(readings: dict[str, list[dict]], context: str,
     # otherwise it stays one interpreter's
     for who, k, partners in one_way:
         cards = A if who == one else B
-        if all(p in at and out[at[p]]["paired_by"] != "one_interpreter" for p in partners):
+        # 13 December 2026, declared after the first runs of one-bench: "several nodules in both lungs, the largest
+        # in the superior segment of the left lower lobe" -- one interpreter wrote the nodules and the largest one,
+        # the other one card for both, and the largest one was folded into the nodules as another name of them,
+        # its site lost. A card is another name of a finding only when it places it nowhere else: a site of its own
+        # keeps it a finding of one interpreter (principle of doubt: kept, never folded away)
+        if all(p in at and out[at[p]]["paired_by"] != "one_interpreter" for p in partners) and \
+                all(_placed_within(cards[k].get("site", ""), out[at[p]].get("site", "")) for p in partners):
             for p in partners:
                 out[at[p]].setdefault("also_named", []).append({"reader": who, "name": cards[k].get("name", ""),
                                                                 "quote": cards[k].get("quote", "")})

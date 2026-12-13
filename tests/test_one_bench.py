@@ -69,3 +69,12 @@ def test_the_corrections_of_the_rule_after_the_first_runs():
     covid = {"quote": ggo["quote"], "site": "", "name": "Covid-19 pneumonia", "state": "uncertain",
              "nature": "pathological"}
     assert ob.reading_of([ggo, covid], seen)["claims"]["uncertainty"]
+
+
+def test_nemotron_by_its_free_variant_and_the_estimate_of_muse_alone():
+    rs = ob._script("reference_sources")
+    free = rs.free_readers(rs.READERS)
+    assert free["nemotron"].endswith(":free") and free["muse"] == rs.READERS["muse"]
+    sr = ob._script("sample_reading")
+    note = [{"note_id": "x", "lines": [], "text": "x" * 2000}]
+    assert sr.estimate(note, True)["usd"] < sr.estimate(note)["usd"]

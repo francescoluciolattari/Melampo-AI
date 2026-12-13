@@ -57,6 +57,15 @@ from melampo.models.openrouter import OverBudget, content_of, post_chat  # noqa:
 from melampo.memory import reference_values as rv  # noqa: E402
 
 READERS = {"nemotron": "nvidia/nemotron-3-ultra-550b-a55b", "muse": "meta/muse-spark-open"}
+
+
+def free_readers(readers: dict[str, str]) -> dict[str, str]:
+    """The same interpreters, each by its free variant where OpenRouter serves one (13 December 2026, the owner's
+    credit): Nemotron 3 Ultra is served free by NVIDIA (the same weights, 20 requests a minute, 1,000 a day for an
+    account that has bought credits; NVIDIA keeps the prompts, so public corpora only -- the patients' reports never
+    reach OpenRouter at all). Muse Spark Open has no free variant."""
+    free = {"nemotron": "nvidia/nemotron-3-ultra-550b-a55b:free"}
+    return {name: free.get(name, model) for name, model in readers.items()}
 READER_ROOM = 60000
 JUDGES = (("claude-sonnet-5", "anthropic/claude-sonnet-5"), ("gemma-4-31b", "google/gemma-4-31b-it"))
 OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
@@ -116,6 +125,7 @@ class Router:
         self.key, self.budget, self.cost, self.lock = key, budget, 0.0, threading.Lock()
         self.held = 0.0
         self.prices = prices
+        self.usage: dict[str, dict] = {}
 
     def price(self, model: str) -> tuple[float, float] | None:
         if self.prices is None:
@@ -151,9 +161,22 @@ class Router:
         body = {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0,
                 "max_tokens": max_tokens, "usage": {"include": True},
                 "reasoning": {"enabled": True, "effort": "high"} if reasoning else {"enabled": False}}
-        got = post_chat(self.key, body, endpoint=OPENROUTER, timeout=900)   # models.openrouter: the one client
+        # a free variant (":free", 13 December 2026) is limited to 20 requests a minute and is busier: asked more
+        # times, after the pauses of the one client
+        got = post_chat(self.key, body, endpoint=OPENROUTER, timeout=900,
+                        attempts=8 if model.endswith(":free") else 3)   # models.openrouter: the one client
+        usage = got.get("usage") or {}
         with self.lock:
-            self.cost += float((got.get("usage") or {}).get("cost") or 0)
+            self.cost += float(usage.get("cost") or 0)
+            # where the cost goes (13 December 2026: the CT-RATE runs cost twice the estimate): per model, the
+            # tokens read, written and reasoned
+            row = self.usage.setdefault(model, {"calls": 0, "prompt": 0, "completion": 0, "reasoning": 0,
+                                                "usd": 0.0})
+            row["calls"] += 1
+            row["prompt"] += int(usage.get("prompt_tokens") or 0)
+            row["completion"] += int(usage.get("completion_tokens") or 0)
+            row["reasoning"] += int((usage.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0)
+            row["usd"] = round(row["usd"] + float(usage.get("cost") or 0), 4)
         content, finish, _ = content_of(got)
         return content, finish
 

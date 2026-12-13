@@ -43,8 +43,14 @@ DESCRIBE = (
 
 STATE = {
     "case": (
-        "- state: present, absent (the text denies it: \"no fever\", \"not tender\"), or uncertain (\"possible\", "
-        "\"likely\", \"probably\", \"suggestive of\", \"cannot be excluded\", \"to be ruled out\"); a word that denies "
+        "- state: present, absent (the text denies it: \"no fever\", \"not tender\"), or uncertain: the writer does not state it as certain (\"?\", "
+        "\"may\", \"might\", \"possible\", \"likely\", \"probably\", \"suggestive of\", \"suspicious for\", "
+        "\"suspected\", \"in favor of\", \"interpreted in favor of\", \"thought to be\", \"considered\", "
+        "\"evaluated in the direction of\", \"can be seen in\", \"cannot be excluded\", \"to be ruled out\", "
+        "\"to be evaluated for\", alternatives joined by \"or\"; \"consistent with\", \"compatible with\" are "
+        "present: more than 90% in the published lexicon, Panicek and Hricak 2016); what the hedge is said of is "
+        "uncertain, what the sentence states is present (\"consolidation interpreted in favor of atelectasis\": "
+        "consolidation present, atelectasis uncertain); a word that denies "
         "an abnormality makes the abnormality absent (\"non-distended bowel\": bowel distension, absent; \"without "
         "tendon involvement\": tendon involvement, absent); a normal structure missing or not seen is itself a "
         "finding, present (\"the left pedicle is absent\": absent left pedicle, present; \"non-visualization of the "

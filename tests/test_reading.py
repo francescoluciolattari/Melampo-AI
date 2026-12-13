@@ -369,3 +369,24 @@ is_a: HP:0000118
     assert "not a broader" in choice_prompt("publication", [(card, ["Carotid artery occlusion (HP:0100545)"])])
     got = normalize_all([card], "case", hpo, Thesaurus(), lambda r, p: '[{"item": 1, "same": 1}]', ["a", "b"])
     assert got == [{"concept": "HP:0100545", "code": "HP:0100545", "how": "kind_of_in_context"}]
+
+
+def test_a_card_placed_elsewhere_is_never_folded_into_another_as_a_name_of_it():
+    """13 December 2026, after the first runs of one-bench: "several nodules in both lungs, the largest in the
+    superior segment of the left lower lobe"; one interpreter wrote the nodules and the largest one, the other one
+    card; the largest one, said "the same" by the other only, was folded into the nodules and its site was lost."""
+    quote = "several nodules in both lungs, the largest in the superior segment of the left lower lobe"
+    nodules = card(words="several nodules in both lungs", name="pulmonary nodules", what="nodules",
+                   observed_by="imaging", site="both lungs", quote=quote)
+    largest = {**nodules, "words": "the largest in the superior segment", "name": "largest pulmonary nodule",
+               "site": "superior segment of the left lower lobe", "side": "left"}
+    lumped = {**nodules, "name": "lung nodules", "site": "superior segment of the left lower lobe"}
+    readings = {"nemotron": [c.read(nodules, "case"), c.read(largest, "case")], "muse": [c.read(lumped, "case")]}
+
+    def ask(reader, prompt):
+        return '[{"item": 1, "same_as": "a"}]' if reader == "nemotron" else \
+            '[{"item": 1, "same_as": "a"}, {"item": 2, "same_as": "a"}]'
+    agreed, _ = ag.agree(readings, "case", ask)
+    kept = [x for x in agreed if x["name"] == "largest pulmonary nodule"]
+    assert kept and "one_interpreter" in kept[0]["doubts"]
+    assert kept[0]["site"] == "superior segment of the left lower lobe"

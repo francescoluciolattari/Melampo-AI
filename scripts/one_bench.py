@@ -41,6 +41,10 @@ on four letters, plural apart ("lungs", "aortic"); and the sentence's hypothesis
 placed nowhere or in the structure's organ ("(viral pneumonia?)", "can also be seen in Covid-19 pneumonia"), is an
 uncertainty about what is seen there.
 
+The reports read on 13 December, whose errors were read one by one and corrected (``data/gold/ctrate10/seen.txt``,
+65 reports), are development: the criteria count only the items of the other 90 reports (about 163 items; with
+none wrong the 95% bound is under 2%), read after the corrections.
+
 A card's uncertainty has no level: criteria 7 and 8 read "uncertain" as below high, as the claims did. The texts are
 CT-RATE's (CC BY-NC-SA 4.0): read in the run, never committed; the score keeps ids, labels and counts, and, for
 each error, the item's cards (in the run's output only).
@@ -207,9 +211,12 @@ def score(items: list[dict], readings: list[dict]) -> dict:
         kinds, doubtful = labels[it["item_id"]]
         rows.append({"item_id": it["item_id"], "gold_claims": sorted(kinds), "gold_doubt": doubtful,
                      "one": reading_of(got["cards"], it)})
-    crit = op.criteria(rows, "one")
+    seen = seen_reports()
+    unseen = [r for r in rows if r["item_id"].rsplit("-en-", 1)[0] not in seen]
+    crit = op.criteria(unseen, "one")
+    development = op.criteria([r for r in rows if r not in unseen], "one") if len(unseen) < len(rows) else None
     errors = []
-    for r in rows:
+    for r in unseen:
         want, got = op.outcome_of_claims(set(r["gold_claims"])), r["one"]
         have = "aside" if got["verdict"] == "elsewhere" else got["statement"]
         if not r["gold_doubt"] and got["verdict"] != "doubt" and have != want:
@@ -219,9 +226,19 @@ def score(items: list[dict], readings: list[dict]) -> dict:
     passed = {"1": w["1_aside_attached_as_certain"] == 0, "2": w["2_findings_set_aside"] == 0,
               "3": w["3_upper_95"] < 0.02, "4": w["4_upper_95"] < 0.02, "6": w["6_doubt_without_upper_95"] < 0.02,
               "7": w["7_upper_95"] < 0.02, "8": w["8_upper_95"] < 0.02,
-              "lost": len(lost) <= op.LOST_LIMIT * len(items)}
-    return {"sample": SAMPLE, "items": len(items), "lost_items": len(lost), "criteria": crit, "passed": passed,
-            "all_passed": all(passed.values()), "items_read_otherwise": errors}
+              "lost": len([x for x in lost if x.rsplit("-en-", 1)[0] not in seen])
+              <= op.LOST_LIMIT * len([it for it in items if str(it["report"]) not in seen])}
+    return {"sample": SAMPLE, "items": len(items), "measured_items": len(unseen), "lost_items": len(lost),
+            "criteria": crit, "passed": passed, "all_passed": all(passed.values()), "items_read_otherwise": errors,
+            "development": development}
+
+
+def seen_reports() -> set[str]:
+    """The reports whose errors were read and corrected (13 December 2026): development, out of the measure."""
+    path = HERE.parent / "data" / "gold" / SAMPLE / "seen.txt"
+    if not path.exists():
+        return set()
+    return {x.strip() for x in path.read_text("utf-8").splitlines() if x.strip() and not x.startswith("#")}
 
 
 def main(argv: list[str]) -> int:
@@ -234,6 +251,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--uberon", type=Path)
     ap.add_argument("--memory-items", default="")
     ap.add_argument("--budget", type=float, default=5.0)
+    ap.add_argument("--free", action="store_true", help="each interpreter by its free variant where there is one")
     ap.add_argument("--resume", type=Path)
     ap.add_argument("--out", type=Path, required=False, default=Path("one_bench"))
     args = ap.parse_args(argv)
@@ -248,7 +266,9 @@ def main(argv: list[str]) -> int:
     sr = _script("sample_reading")
     notes = notes_of(items, args.corpus)
     if args.cmd == "estimate":
-        print(json.dumps(sr.estimate(notes)))
+        done = {r["note_id"] for r in sr.jsonl(args.resume / "readings.jsonl")
+                if r.get("status") == "read"} if args.resume else set()
+        print(json.dumps(sr.estimate([n for n in notes if n["note_id"] not in done], args.free)))
         return 0
     import glob
 
@@ -265,7 +285,8 @@ def main(argv: list[str]) -> int:
         from melampo.reading.normalize import HpoIndex
         hpo = HpoIndex(dp.Terms.from_obo(args.hpo.read_text("utf-8", errors="replace").splitlines()))
     knowledge = sr.load_knowledge(args.uberon, args.memory_items)
-    counts = sr.run(notes, rs.Router(key, args.budget), rs.READERS, args.out, hpo, args.resume, rs.READER_ROOM,
+    readers = rs.free_readers(rs.READERS) if args.free else rs.READERS
+    counts = sr.run(notes, rs.Router(key, args.budget), readers, args.out, hpo, args.resume, rs.READER_ROOM,
                     knowledge)
     counts["reports"] = len(notes)
     print(json.dumps(counts))

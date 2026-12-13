@@ -53,6 +53,7 @@ READING = "one-procedure-2026-12-09"
 # USD per report, measured on the runs of 13 December 2026 (see ``estimate``): a fixed part and one per character
 PER_REPORT = 0.0545
 PER_CHARACTER = 0.0000827
+MUSE_SHARE = 3.74 / (2.90 + 3.74)
 
 
 def _script(name: str):
@@ -100,12 +101,14 @@ def load_knowledge(uberon: Path | None, memory_items: str):
     return Knowledge.load(uberon, memory)
 
 
-def estimate(notes: list[dict]) -> dict:
+def estimate(notes: list[dict], free: bool = False) -> dict:
     # 13 December 2026: the cost of a report grows with its text, the cards and the reasoning on them; measured on
     # two runs, 60 RaTE-NER reports (4.19 USD, 4.7 cards each) and 25 CT-RATE reports (4.91 USD, 32 cards each):
     # a fixed part and a part per character. The size of the prompt alone had estimated the CT-RATE runs at less
     # than half what they cost.
     total = sum(PER_REPORT + PER_CHARACTER * len(note["text"]) for note in notes)
+    if free:                    # Nemotron free: Muse's share of a call, measured on ctrate9 (3.74 of 6.64 USD)
+        total *= MUSE_SHARE
     return {"reports": len(notes), "sentences": sum(len(n["lines"]) for n in notes), "usd": round(total, 2)}
 
 
@@ -188,6 +191,7 @@ def run(notes: list[dict], router, readers: dict[str, str], out: Path, hpo=None,
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(one, notes))
     counts["spent"] = round(getattr(router, "cost", 0.0), 4)
+    counts["usage"] = getattr(router, "usage", {})
     (out / "summary.json").write_text(json.dumps(counts, indent=1) + "\n", "utf-8")
     return counts
 
@@ -200,6 +204,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--start", type=int, default=0, help="the first report of the draw read (0: the first)")
     ap.add_argument("--hpo", type=Path, help="hp-full.obo: the codes of the agreed cards")
     ap.add_argument("--budget", type=float, default=5.0)
+    ap.add_argument("--free", action="store_true", help="each interpreter by its free variant where there is one")
     ap.add_argument("--resume", type=Path)
     ap.add_argument("--uberon", type=Path, help="uberon.obo: the atlas the interpreters are given")
     ap.add_argument("--memory-items", default="",
@@ -209,7 +214,9 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv)
     notes = reports(read(args.reference), args.notes, args.start)
     if args.cmd == "estimate":
-        print(json.dumps(estimate(notes)))
+        done = {r["note_id"] for r in jsonl(args.resume / "readings.jsonl")
+                if r.get("status") == "read"} if args.resume else set()
+        print(json.dumps(estimate([n for n in notes if n["note_id"] not in done], args.free)))
         return 0
     key = os.environ.get("OPENROUTER_API_KEY", "")
     if not key:
@@ -223,7 +230,8 @@ def main(argv: list[str]) -> int:
 
         hpo = HpoIndex(dp.Terms.from_obo(args.hpo.read_text("utf-8", errors="replace").splitlines()))
     knowledge = None if args.no_knowledge else load_knowledge(args.uberon, args.memory_items)
-    counts = run(notes, rs.Router(key, args.budget), rs.READERS, args.out, hpo, args.resume, rs.READER_ROOM,
+    readers = rs.free_readers(rs.READERS) if args.free else rs.READERS
+    counts = run(notes, rs.Router(key, args.budget), readers, args.out, hpo, args.resume, rs.READER_ROOM,
                  knowledge)
     print(json.dumps(counts))
     return 0

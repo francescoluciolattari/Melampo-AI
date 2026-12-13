@@ -21,6 +21,10 @@ on:
       budget:
         description: "USD, the run stops before passing it"
         default: "5"
+      free:
+        description: "Nemotron by its free variant (served by NVIDIA, which keeps the prompts: public corpora only); Muse stays paid"
+        type: boolean
+        default: true
       resume_run:
         description: "number of a previous run of this workflow to resume (empty = start)"
         default: ""
@@ -77,10 +81,11 @@ jobs:
             echo "The secret OPENROUTER_API_KEY is empty or missing." | tee out/run.log
             exit 1
           fi
-          uv run --no-sync python scripts/sample_reading.py estimate --reference test_span.json \
-            --notes "${{ github.event.inputs.notes }}" --start "${{ github.event.inputs.start }}" | tee out/estimate.json
           EXTRA=""
           [ -d previous ] && EXTRA="--resume previous"
+          [ "${{ github.event.inputs.free }}" = "true" ] && EXTRA="$EXTRA --free"
+          uv run --no-sync python scripts/sample_reading.py estimate --reference test_span.json $EXTRA \
+            --notes "${{ github.event.inputs.notes }}" --start "${{ github.event.inputs.start }}" | tee out/estimate.json
           MEMORY=()
           if [ "${{ github.event.inputs.knowledge }}" = "true" ]; then
             MEMORY=(--uberon uberon.obo --memory-items 'owner_items_ctrate*.jsonl')
