@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       start:
-        description: "the first report of the draw read (0 = the 60 analysed in development; 60 = the reports never seen by a correction, for the two people)"
+        description: "the first report of the draw read (0 = the 60 analysed in development; 60 = the reports never seen by a correction, for the two people: 30 of them, notes=30)"
         default: "0"
       notes:
         description: "reports read, in the order of the draw (60: about 130 sentences)"

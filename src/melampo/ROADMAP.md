@@ -25,10 +25,12 @@ run (VALIDATION).
    `sample-reading`, `start=0`, `knowledge=true`) e analizzarli scheda per
    scheda contro il primo run, come sviluppo. Si ripete finché l'analisi non
    trova più errori universali.
-2. **La revisione di due persone** su 60 referti mai visti da una correzione
-   (`start=60`), nella maschera dell'output: 100% delle schede confermate
-   giuste, nessun referto incompleto, almeno 150 schede, limite al 95% sotto il
-   2%.
+2. **La revisione di due persone** su 30 referti mai visti da una correzione
+   (`start=60`, `notes=30`; 13 dicembre, decisione del titolare), nella
+   maschera dell'output: 100% delle schede confermate giuste, nessun referto
+   incompleto, almeno 150 schede, limite al 95% sotto il 2%. Se 30 referti
+   danno meno di 150 schede, si aggiungono i referti seguenti dell'estrazione
+   (`start=90`) finché non bastano.
 3. **I codici dopo il confronto**: solo 33 schede su 310 ne hanno uno nel primo
    run; la causa si legge dalle domande del run (`questions.jsonl`).
 4. **Il banco della procedura unica su ctrate10** (workflow `one-bench`, 13
@@ -38,10 +40,12 @@ run (VALIDATION).
    domande a VoxTell, poi il confine del volume sui dati nuovi; il notebook
    RIDER per la ripetibilità.
 6. **Dopo**: la crescita su NLST; il test 2 (appendicite) e il test 3; le
-   decisioni su gravità e assenze; la nuova domanda di accreditamento
-   PhysioNet; l'addestramento (LoRA) quando ci saranno GPU ed etichette
+   decisioni su gravità e assenze; l'addestramento (LoRA) quando ci saranno GPU ed etichette
    confermate da persone (`reader_training.py`).
-7. **Aperti di sempre**: il recuperatore della memoria che inventa evidenze
+7. **In sospeso** (13 dicembre, decisione del titolare): l'accreditamento
+   PhysioNet. CT-RATE e RaTE-NER ne fanno le veci; si riprende solo se serve
+   un riferimento che loro non danno.
+8. **Aperti di sempre**: il recuperatore della memoria che inventa evidenze
    con una memoria vuota (R11); la licenza del progetto e le date dell'AI Act
    (COMPLIANCE_RISK, "Open items").
 

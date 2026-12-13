@@ -291,7 +291,7 @@ In PARROT non resta un campione vario (62 item da 42 referti, soprattutto encefa
   sono eseguiti), con il suo limite superiore al 95%; al massimo il 2% di risposte del modello inutilizzabili. Allora
   `MELAMPO_REPORT_ROUTER=model` si può accendere; altrimenti resta spento. Gli interpreti aggiunti che nessun tipo
   richiede sono riportati (un costo, non un errore).
-- **PhysioNet** (accesso con credenziali richiesto): RadGraph-XL, etichette di radiologi su RX torace, TC torace, TC
+- **PhysioNet** (in sospeso dal 13 dicembre 2026, decisione del titolare: CT-RATE e RaTE-NER ne fanno le veci): RadGraph-XL, etichette di radiologi su RX torace, TC torace, TC
   addome-pelvi e RM encefalo; MIMIC-IV-Note per la varietà; RadGraph per l'accordo fra due radiologi; RadCoref per i
   rimandi fra frasi. Si lancia solo in un ambiente protetto, con modelli nostri o un servizio verificato con
   PhysioNet, mai sui runner di GitHub, mai con OpenRouter finché PhysioNet non è d'accordo; nel repository tornano

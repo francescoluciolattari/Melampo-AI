@@ -280,7 +280,7 @@ PARROT has no varied sample left (62 items from 42 reports, mostly brain and aor
   at most 2% of the texts with an interpreter missed (a kind of the label whose interpreters are not run), with
   its 95% upper bound; at most 2% of the model's answers unusable. Then `MELAMPO_REPORT_ROUTER=model` may be
   turned on; otherwise it stays off. Interpreters added that no kind needs are reported (a cost, not an error).
-- **PhysioNet** (credentialed access requested): RadGraph-XL, radiologists' labels on chest X-ray, chest CT,
+- **PhysioNet** (on hold since 13 December 2026, the owner's decision: CT-RATE and RaTE-NER stand in for it): RadGraph-XL, radiologists' labels on chest X-ray, chest CT,
   abdomen-pelvis CT and brain MR; MIMIC-IV-Note for variety; RadGraph for the agreement between two radiologists;
   RadCoref for references across sentences. Run only inside a protected environment with models of our own or a
   service verified with PhysioNet, never on GitHub runners, never with OpenRouter until PhysioNet agrees; only
