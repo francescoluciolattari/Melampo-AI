@@ -1,6 +1,6 @@
 # Architecture and data model
 
-*English · [Italiano](../it/ARCHITECTURE.md) · verified on the code of `main`, 25 November 2026*
+*English · [Italiano](../it/ARCHITECTURE.md) · verified on the code of `main`, 13 December 2026*
 
 Melampo turns the documents of a clinical case into a case graph and a ranked differential. Every text -- a
 document of the patient or a medical publication -- is read by one procedure (`melampo.reading`, 25 November
@@ -68,7 +68,7 @@ retrieval (the router computes it, nothing executes it) and training (DPO, LoRA:
 | Component | Module | State |
 |---|---|---|
 | Document extraction | `data/document_processing.py` | working; without a parser it says `no_text_extracted` |
-| One procedure of reading | `reading/card.py`, `reading/prompt.py`, `reading/agreement.py`, `reading/reader.py` | working, **not yet measured**: the default for the reports (`MELAMPO_REPORT_READER=one`) and the reader of the systematic review; see "One procedure of reading" below |
+| One procedure of reading | `reading/card.py`, `reading/prompt.py`, `reading/knowledge.py`, `reading/agreement.py`, `reading/checks.py`, `reading/reader.py` | working; **first run as development** (60 Radiopaedia reports, 10-12 December 2026), not yet measured by people: the default for the reports (`MELAMPO_REPORT_READER=one`) and the reader of the systematic review; the interpreters are given the Kintsch reader's knowledge and the reader checks the agreed cards; see "One procedure of reading" below |
 | Codes after agreement | `reading/normalize.py` | working: the thesaurus, HPO's own name or exact synonym, or the candidate every interpreter chooses in the sentence; the site from the lexicon when its name is exactly one class |
 | Thesaurus | `reading/thesaurus.py` | working: written only from publications, versioned in the knowledge Release and graph |
 | Systematic review per disease | `scripts/disease_review.py`, workflows `disease-review`, `disease-review-update` | working, first runs: PRISMA layers, saturation as a parameter, judges that verify only, weights from measured accuracy, pooled frequency, direction |
@@ -490,7 +490,7 @@ single-diagnosis controls, and the comparison with the confirmed cases on the pa
 |---|---|---|---|
 | Patients' reports and notes | local models (`report_router.local_chat`, marked `local_only`) | any external service; the thesaurus and any published knowledge | the router refuses an external endpoint, `read_text` refuses a chat that is not local for a patient's text, only publications write the thesaurus; tests `test_an_external_model_is_refused`, `test_a_patients_text_is_read_only_on_this_machine`, `test_the_same_procedure_codes_afterwards_and_a_patient_never_writes_the_thesaurus` |
 | Publications read for the disease profiles | OpenRouter (the interpreters and judges); the Release: readings, verdicts and the short sentences cited with their source | the Release: the texts read (they belong to their authors and publishers) | `knowledge_publish.LOGS` without `texts.jsonl` |
-| Public corpora (PARROT, IU X-ray, MedMentions, E3C) | OpenRouter, in probes, with `--public-data` | the repository (texts are not committed: labels only) | `check_endpoint`; test `test_an_external_endpoint_needs_public_texts` |
+| Public corpora (PARROT, IU X-ray, MedMentions, E3C, CT-RATE, RaTE-NER Radiopaedia) | OpenRouter, in probes, with `--public-data`; the one procedure only with `read_text(public=True)` (9 December 2026) | the repository (texts are not committed: labels, ids and answers only) | `check_endpoint`, `read_text`; tests `test_an_external_endpoint_needs_public_texts`, `test_a_case_goes_to_openrouter_only_as_a_public_corpus` |
 | Confirmed cases | encrypted store, anonymised with HMAC-SHA256 | training without a declared clinical basis | `ConfirmedCaseStore`, `case_confirmation` |
 | The confirmed cases (their graphs, pseudonymised) | FalkorDB under the controller (`MELAMPO_CASE_BASE`: FalkorDBLite on this computer, or a server with TLS) | the repository, the Release, any recipient outside the controller except through the anonymisation procedure | `CaseBase.from_env` refuses a server without TLS over the network; `pseudonymise`; `confirmation_problems` refuses a dependent confirmation; `case_anonymisation.anonymise`; tests in `test_case_analogy.py` |
 | Review answers | review feedback | training before a second person confirms | `review_feedback`; test `test_text_that_is_not_pseudonymised_is_refused` |

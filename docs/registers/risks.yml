@@ -90,6 +90,9 @@ risks:
       - control: Probes reach an external endpoint only for public corpora
         tests:
           - tests/test_role_probe.py::test_an_external_endpoint_needs_public_texts
+      - control: The one procedure reads a case on an external endpoint only when the caller declares it a case of a public corpus published de-identified (read_text(public=True), 9 December 2026); a patient's text without it is refused
+        tests:
+          - tests/test_output_review.py::test_a_case_goes_to_openrouter_only_as_a_public_corpus
     status: controlled
   - id: R07
     hazard: Text that is not pseudonymised enters review or training data
@@ -279,7 +282,7 @@ risks:
           - tests/test_report_reading_sides.py::test_a_document_the_router_gives_only_to_the_laboratory_extractor_is_not_read_again
           - tests/test_report_reading_sides.py::test_a_row_of_a_letter_the_laboratory_extractor_read_enters_the_case_once
           - tests/test_report_reading_sides.py::test_a_document_of_no_recognised_kind_goes_to_a_person_and_is_not_read_into_the_case
-    measured_by: the bench of the one procedure on the reports (VALIDATION.md, to run)
+    measured_by: 'the bench of the one procedure on the reports (VALIDATION.md): a first run on 60 Radiopaedia reports, 310 cards (10 December 2026), analysed as development -- no finding invented, 3 errors agreed by both interpreters, duplicates in 20 reports -- with corrections declared (11-12 December); the review of two people on reports never seen by a correction is to run'
     status: partial
   - id: R19
     hazard: A code given before the readings are compared makes a disagreement the text does not have, or joins two different findings
@@ -410,4 +413,50 @@ risks:
           - tests/test_case_analogy.py::test_the_anonymised_export_keeps_only_classes_of_twelve_without_keys_words_dates_or_numbers
           - tests/test_case_analogy.py::test_the_script_adds_lists_compares_removes_and_exports
     measured_by: not yet; in December 2026 on the part that measures and on published cases, criteria fixed before the run; for the controller the stored cases remain personal data (pseudonymised), and anonymity for a recipient is to be assessed and documented for each one; the EDPB guidelines on anonymisation are a draft until adopted
+    status: partial
+  - id: R26
+    hazard: The two interpreters of the one procedure make the same error, and the agreement passes it as a fact
+    situation: The errors of language models are correlated (Kim et al., ICML 2025, about 60% of the time the same wrong answer for different models); in the first review of the whole output all three errors that passed as facts had been written by both ("convex to the right" as the right side, "15x" as a value, a flow artefact as a lesion)
+    harm: A wrong side, value or finding enters the case as certain
+    severity: 4
+    probability: 3
+    controls:
+      - control: The reader's checks after the agreement, of another mechanism and only those that cannot be wrong -- a value whose number and unit are not in its sentence, a side not written for the finding or written as a direction -- empty the field with a doubt (12 December 2026)
+        tests:
+          - tests/test_reading.py::test_the_readers_checks_empty_what_the_text_does_not_write
+      - control: The interpreters are given only knowledge that holds whatever the text says -- the manual, the organ of a named part from UBERON, verified examples different for each interpreter -- never a reading of the text, so that the knowledge cannot lead both the same way
+        tests:
+          - tests/test_reading.py::test_the_knowledge_is_rules_facts_and_verified_examples_each_reader_its_own
+          - tests/test_reading.py::test_the_atlas_gives_only_the_organ_a_named_part_belongs_to
+      - control: The directive names the errors found, as rules for every text (a side only as written, an artefact is no lesion, an absence written one way, no value without number and unit)
+        tests:
+          - tests/test_reading.py::test_the_directive_names_the_errors_of_the_first_output_review
+    measured_by: the output review (VALIDATION.md, 9-12 December 2026); the checks caught 1 of the 3 shared errors of the first run before any new reading, the rest are to be measured on the next run
+    status: partial
+  - id: R27
+    hazard: The same finding enters the case twice
+    situation: One interpreter writes the whole ("radius and ulna fracture"), the other its parts, or the same words get two names; before 11 December 2026 all were kept (duplicates in 20 reports of 60)
+    harm: A manifestation weighed twice in the differential
+    severity: 3
+    probability: 3
+    controls:
+      - control: An interpreter may answer that one finding of the other is several of its own together, and each part becomes a pair; the same words of one sentence read once by each interpreter are one finding; a descriptor more or less is the same finding
+        tests:
+          - tests/test_reading.py::test_one_finding_that_is_several_of_the_others_pairs_each_part
+          - tests/test_reading.py::test_the_same_words_read_once_by_each_are_one_finding
+    measured_by: the next run of the output review (VALIDATION.md)
+    status: partial
+  - id: R28
+    hazard: A person confirms an output without reading it (automation bias), and an error becomes a confirmed truth of a bench
+    situation: People who see an answer already written tend to confirm it, above all an omission (Goddard et al., JAMIA 2012; Lyell and Coiera, JAMIA 2017)
+    harm: A bench passes on errors; the corrections are not made
+    severity: 3
+    probability: 3
+    controls:
+      - control: Two people answer each report in turn, the second without seeing the first's answers; in one report in three a card of another report is put in, and whoever calls it right has the answers on that report voided; the labels written before the reading send to a third person a confirmed card they contradict and a report called complete where a labelled finding has no card
+        tests:
+          - tests/test_output_review.py::test_two_people_confirm_a_third_decides_and_a_missed_seed_voids_the_answers
+          - tests/test_output_review.py::test_the_hidden_checks_find_a_contradicted_state_and_a_labelled_finding_without_a_card
+          - tests/test_output_review.py::test_the_mask_puts_each_report_to_both_people_in_turn
+    measured_by: the output review of two people (VALIDATION.md, to run on reports never seen by a correction)
     status: partial

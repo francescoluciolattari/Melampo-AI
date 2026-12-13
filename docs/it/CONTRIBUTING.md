@@ -57,6 +57,9 @@ modelli a pagamento o scarica dati grandi.
 5. Tenere la modifica spenta nell'acquisizione (con una variabile d'ambiente) finché la probe non passa.
 6. Lanciare il workflow; un run che perde più del 5% delle risposte non conta.
 7. Scrivere il risultato in VALIDATION §4, passato o no. Se non passa, la modifica resta spenta.
+8. Un campione già visto -- anche uno analizzato come sviluppo, come i primi 60 referti di Radiopaedia -- non
+   misura più: le correzioni che ha dato si misurano su referti che nessuna correzione ha visto (`sample-reading`,
+   `start=60`), con la revisione di due persone nella maschera dell'output (RADIOLOGIST_GUIDE §8).
 
 ## 5. Workflow
 
@@ -75,6 +78,7 @@ modelli a pagamento o scarica dati grandi.
 | `collocations`, `longer-names`, `report-memory`, `rad-sprl`, `symptom-coverage` | dati per il lettore e il linker | manuale |
 | `classifications-it`, `radiology-kinds`, `data-and-dependency-updates` | aggiornamenti settimanali (CIPI, ICD-9-CM, RadLex, HPO, dipendenze) | a orario |
 | `pin-model-revisions` | fissa i pesi dei modelli a un commit e a un hash esatti | manuale |
+| `sample-reading` | la procedura unica sui referti di un campione pubblico (RaTE-NER Radiopaedia), con la conoscenza del lettore di Kintsch (input `knowledge`), dal referto `start` dell'estrazione; il suo output va alla maschera dell'output (dal 9 dicembre 2026) | manuale |
 | `disease-review` | la revisione sistematica delle malattie nominate, con la procedura unica di lettura; pubblica una Release della conoscenza quando il contenuto cambia (input `publish`) | manuale |
 | `disease-review-update` | la stessa, solo ciò che è uscito dopo l'ultima revisione di ogni malattia, dall'ultima Release | ogni trimestre (1 gennaio, aprile, luglio, ottobre) e a mano; settimanale fino al 26 novembre 2026 |
 | `literature-reader-bench`, `reference-sources`, `sources-index`, `source-coverage`, `link-coverage` | i lettori della letteratura, la libreria dei riferimenti e l'indice delle fonti | manuale |

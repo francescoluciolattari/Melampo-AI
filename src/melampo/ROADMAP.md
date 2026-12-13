@@ -7,9 +7,42 @@ registro delle verifiche contro il codice reale che ha prodotto questa
 versione, utile solo a chi voglia capire perché una voce è segnata chiusa
 o aperta.
 
-**Aggiornata al**: 17 settembre 2026. **Non definitiva** — verificare lo
-stato di ogni voce contro il codice reale prima di assumerla vera, la
-stessa disciplina che ha prodotto questa versione dalla precedente.
+**Aggiornata al**: 17 settembre 2026 per le voci P0-P3 sotto; **13 dicembre
+2026** per la sezione "Dove siamo e i prossimi passi", che vale su tutto il
+resto. **Non definitiva** — verificare lo stato di ogni voce contro il codice
+reale prima di assumerla vera, la stessa disciplina che ha prodotto questa
+versione dalla precedente. Lo stato verificato di ogni parte è in
+`docs/it/README.md` (e `docs/en/README.md`); le misure e i criteri in
+`docs/it/VALIDATION.md`.
+
+## Dove siamo e i prossimi passi (13 dicembre 2026)
+
+Nell'ordine in cui ha senso farli; ogni misura ha i criteri fissati prima del
+run (VALIDATION).
+
+1. **La procedura unica con la conoscenza del lettore di Kintsch** (12
+   dicembre): rileggere gli stessi 60 referti di Radiopaedia (workflow
+   `sample-reading`, `start=0`, `knowledge=true`) e analizzarli scheda per
+   scheda contro il primo run, come sviluppo. Si ripete finché l'analisi non
+   trova più errori universali.
+2. **La revisione di due persone** su 60 referti mai visti da una correzione
+   (`start=60`), nella maschera dell'output: 100% delle schede confermate
+   giuste, nessun referto incompleto, almeno 150 schede, limite al 95% sotto il
+   2%.
+3. **I codici dopo il confronto**: solo 33 schede su 310 ne hanno uno nel primo
+   run; la causa si legge dalle domande del run (`questions.jsonl`).
+4. **Il banco della procedura unica su ctrate10 e RaTE-NER insieme**, con la
+   stima di spesa prima (al massimo 5 USD per run).
+5. **Il lato immagine (LIDC-IDRI)**: i run `misura` e `verifica` con le nuove
+   domande a VoxTell, poi il confine del volume sui dati nuovi; il notebook
+   RIDER per la ripetibilità.
+6. **Dopo**: la crescita su NLST; il test 2 (appendicite) e il test 3; le
+   decisioni su gravità e assenze; la nuova domanda di accreditamento
+   PhysioNet; l'addestramento (LoRA) quando ci saranno GPU ed etichette
+   confermate da persone (`reader_training.py`).
+7. **Aperti di sempre**: il recuperatore della memoria che inventa evidenze
+   con una memoria vuota (R11); la licenza del progetto e le date dell'AI Act
+   (COMPLIANCE_RISK, "Open items").
 
 **Non contiene** la rotazione del token GitHub, di proposito — gestita
 separatamente, fuori da questo documento.

@@ -1,6 +1,6 @@
 # Validazione e provenienza dei dati
 
-*[English](../en/VALIDATION.md) · Italiano · aggiornato al 25 novembre 2026*
+*[English](../en/VALIDATION.md) · Italiano · aggiornato al 13 dicembre 2026*
 
 Melampo afferma soltanto ciò che le sue probe hanno misurato, su campioni su cui nessuno ha tarato il sistema e
 con criteri scritti prima del run. Oggi niente è certificato: il gold set dei radiologi non è ancora etichettato,
@@ -38,6 +38,8 @@ nell'[elenco SOUP](../registers/soup.md) generato.
 | IU X-ray e Rad-SpRL (ruoli spaziali, CC BY 4.0) | role probe, ruolo di riferimento | etichette in `data/gold/rad_sprl_2026-10-12` |
 | CRAFT, MedMentions | controllo esterno del linker | lo split di test di MedMentions è congelato: `data/linking/frozen_test_split.json` |
 | MSD Task06 Lung, LIDC-IDRI | probe di imaging su Kaggle | notebook in `notebooks/` |
+| CT-RATE (referti di TC del torace, CC BY-NC-SA 4.0, ad accesso controllato su Hugging Face) | i campioni ctrate dei lettori e del secondo etichettatore; le frasi degli esempi verificati dati agli interpreti | etichette in `data/gold/ctrate*`; i testi estratti nel run (`scripts/ctrate_samples.sh`) |
+| RaTE-NER, test set di Radiopaedia (frasi di referti radiologici di ogni parte del corpo e modalità; CC BY-NC 4.0, i casi di Radiopaedia CC BY-NC-SA) | il campione pubblico di tutto l'output della procedura unica (8-12 dicembre 2026) | etichette e risposte in `data/gold/rate_radiopaedia`; il file scaricato nel run, con lo sha256 controllato |
 | HPO, MONDO, DOID, LOINC, CIPI, ICD-9-CM; UBERON, PATO | lettura, linking, grafo | pin DVC in `data/*.dvc`; UBERON e PATO scaricati dai workflow all'ultima release |
 
 **Campioni della domanda «di chi è il reperto»** (tutti item inglesi di PARROT, 200 ciascuno salvo dove detto):
@@ -157,7 +159,10 @@ In PARROT non resta un campione vario (62 item da 42 referti, soprattutto encefa
   lettura; le schede della procedura unica confrontate con le etichette con i criteri di `ctrate9`, ciascuno sotto
   il 2% con il suo limite al 95%, fissati prima del run; il lettore precedente (`anatomy`) sullo stesso campione,
   così il cambiamento si misura sugli stessi item. CT-RATE è pubblico: per questo banco gli interpreti possono
-  girare su OpenRouter (`--public-data`).
+  girare su OpenRouter (`--public-data`). Dal 9 dicembre 2026 tutto l'output della procedura unica si rivede anche
+  sui referti di Radiopaedia di RaTE-NER (ogni parte del corpo): il primo run, analizzato come sviluppo, ha dato le
+  correzioni dell'11-12 dicembre; la revisione di due persone, con i criteri del 9 dicembre, è su referti mai visti
+  da una correzione (sezione 4, righe del 9-12 dicembre).
 
 - **CT-RATE** (TC torace, CC BY-NC-SA 4.0, pubblico, utilizzabile con OpenRouter per la ricerca): un campione estratto
   per seed ed etichettato con la convenzione prima di ogni lettura, con gli stessi cinque criteri calcolati sugli
@@ -293,7 +298,10 @@ In PARROT non resta un campione vario (62 item da 42 referti, soprattutto encefa
 
 ## 6. Limiti noti
 
-- La procedura unica di lettura legge i referti di default e non è ancora misurata (R18). Il lato immagine di una
+- La procedura unica di lettura legge i referti di default e non è ancora misurata da persone (R18): il suo primo run
+  su 60 referti di Radiopaedia è stato analizzato come sviluppo (nessun reperto inventato; 3 errori concordati da
+  entrambi gli interpreti; doppioni in 20 referti), e le sue correzioni e la conoscenza del lettore di Kintsch
+  aspettano il prossimo run. Il lato immagine di una
   scheda, il riassunto del patologo dato alle sue schede e il confronto della misura di una scheda con le righe di
   riferimento (R16) vi sono dal 27 novembre 2026, con la parte del documento di ogni scheda e la scelta del router,
   verificati solo da test con interpreti fittizi. Gli identificativi di un documento sono confrontati con quelli del paziente

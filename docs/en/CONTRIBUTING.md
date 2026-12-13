@@ -54,6 +54,9 @@ calls billed models or downloads large data.
 5. Keep the change off in ingestion (an environment variable) until the probe passes.
 6. Run the workflow; a run that loses more than 5% of the answers does not count.
 7. Write the result in VALIDATION §4, passed or not. If not, the change stays off.
+8. A sample already seen -- also one analysed as development, as the first 60 Radiopaedia reports -- no longer
+   measures: the corrections it gave are measured on reports no correction has seen (`sample-reading`,
+   `start=60`), with the review of two people in the output mask (RADIOLOGIST_GUIDE §8).
 
 ## 5. Workflows
 
@@ -72,6 +75,7 @@ calls billed models or downloads large data.
 | `collocations`, `longer-names`, `report-memory`, `rad-sprl`, `symptom-coverage` | data for the reader and the linker | manual |
 | `classifications-it`, `radiology-kinds`, `data-and-dependency-updates` | weekly updates (CIPI, ICD-9-CM, RadLex, HPO, dependencies) | schedule |
 | `pin-model-revisions` | pins model weights to an exact commit and hash | manual |
+| `sample-reading` | the one procedure on the reports of a public sample (RaTE-NER Radiopaedia), with the Kintsch reader's knowledge (input `knowledge`), from the `start`-th report of the draw; its output goes to the output mask (since 9 December 2026) | manual |
 | `disease-review` | the systematic review of named diseases, with the one procedure of reading; publishes a knowledge Release when the content changes (input `publish`) | manual |
 | `disease-review-update` | the same, only what was published after each disease's last review, from the latest Release | quarterly (1 January, April, July, October) and manual; it was weekly until 26 November 2026 |
 | `literature-reader-bench`, `reference-sources`, `sources-index`, `source-coverage`, `link-coverage` | the readers of the literature, the reference library and the index of the sources | manual |

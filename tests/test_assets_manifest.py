@@ -20,7 +20,7 @@ STATUSES = {
     "blocked_decision",
     "blocked_licence",
 }
-MANAGERS = {"uv", "dvc", "git", "apt", "api", "weights"}
+MANAGERS = {"uv", "dvc", "git", "apt", "api", "weights", "run"}
 
 
 @pytest.fixture(scope="module")
@@ -90,7 +90,9 @@ def test_every_named_consumer_exists(manifest):
         for consumer in asset["consumers"]:
             if consumer == "to_integrate":
                 continue
-            assert (ROOT / "src" / "melampo" / consumer).is_file(), (
+            # a module of src/melampo, or a script of the repository (scripts/..., 13 December 2026)
+            base = ROOT if consumer.startswith("scripts/") else ROOT / "src" / "melampo"
+            assert (base / consumer).is_file(), (
                 f"{asset['id']}: {consumer}"
             )
 

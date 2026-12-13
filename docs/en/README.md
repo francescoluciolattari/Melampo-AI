@@ -1,6 +1,6 @@
 # Melampo — what it is and what it is for
 
-*English · [Italiano](../it/README.md) · as of 25 November 2026*
+*English · [Italiano](../it/README.md) · as of 13 December 2026*
 
 Melampo reads a clinical case (the physician's note, reports, laboratory tables, images) and proposes a
 structured differential diagnosis, with the evidence for and against each hypothesis and an explicit
@@ -23,8 +23,8 @@ Verified on the code of `main`; the full map is in [ARCHITECTURE](ARCHITECTURE.m
 | Part | State | Note |
 |---|---|---|
 | Ingestion of documents (PDF, DOCX, images, DICOM) and report router | working | the model says only the kind of document; deterministic cues decide with it |
-| One procedure of reading, for the case's documents and the publications | **working, not yet measured** | the default for the reports since 25 November 2026; one card, the two interpreters compared field by field, codes only afterwards; a patient's text only on this machine; its bench is the next measure |
-| The reader before it (anatomical linker, Kintsch reader, finding owner, claims) | kept to measure the change | `MELAMPO_REPORT_READER=anatomy`; `ctrate9`: 0 errors, 3 doubts (1.0%); the image side and the pathologist's summary are still only here |
+| One procedure of reading, for the case's documents and the publications | **working, first run as development** | the default for the reports since 25 November 2026; one card, the two interpreters compared field by field, codes only afterwards; a patient's text only on this machine. Since 12 December each interpreter is given the Kintsch reader's knowledge (the manual, the atlas, its own verified examples) and the reader checks the agreed cards. First run on 60 Radiopaedia reports, 310 cards: no finding invented, 3 errors agreed by both, duplicates in 20 reports, corrections declared; the review of two people on reports never seen is next |
+| The reader before it (anatomical linker, Kintsch reader, finding owner, claims) | kept to measure the change; its knowledge now serves the one procedure | `MELAMPO_REPORT_READER=anatomy`; `ctrate9`: 0 errors, 3 doubts (1.0%); the image side and the pathologist's summary are still only here |
 | Codes after agreement (HPO, the thesaurus) | working | only the agreed reading is coded; the thesaurus is written only from publications |
 | Graph of the case and diagnostic path | working | four states of each manifestation, likelihood ratios, candidates only from the path, exams to propose |
 | Disease profiles: systematic review per disease | working, first runs | acute appendicitis: 79 manifestations, 6 with a measured accuracy; the run with the one procedure is next |
@@ -35,21 +35,21 @@ Verified on the code of `main`; the full map is in [ARCHITECTURE](ARCHITECTURE.m
 | Case confirmation and merge | working | a confirmation without a clinical basis is kept out of training |
 | Memory retriever | **known defect** | with an empty memory it invents three items of evidence |
 | Training (DPO, LoRA) | never run | no GPU, no confirmed labels yet |
-| Physician's input and review mask | built, not validated | `python scripts/review_mask.py`: the documents of a case and the questions of its reading |
+| The masks (physician's input and review; sources; Melampo's output) | built, not validated | `review_mask.py`: the documents of a case and the questions of its reading; `sources_mask.py`: the sources of the profiles; `output_mask.py`: two people confirm every card of Melampo's reading of a public sample, with hidden checks against automation bias |
 
 ## Repository map
 
 ```text
 src/melampo/        the system
   data/             ingestion, report router, report reading
-  reading/          the one procedure of reading: card, comparison, codes afterwards, thesaurus
+  reading/          the one procedure of reading: card, knowledge given, comparison, checks, codes afterwards, thesaurus
   clinical/         graph of the case, manifestation states, drug branch
   memory/           ontologies, disease profiles, knowledge graph; the reader before (linker, Kintsch reader, claims)
   imaging/          image interpreter, segmenters, findings
   reasoning/        pipeline, functional areas, intuition, differential, orchestrator
   orchestration/    model router, specialist runtime
   training/         confirmation stores, preference pairs, nexus scheduler
-  evaluation/       benches, gold set, LLM reading, review feedback
+  evaluation/       benches, gold set, LLM reading, review feedback, review of the output
 scripts/            probes and benches (run by the workflows)
 tests/              ~200 test files (pytest)
 data/               ontologies and references (DVC pins), gold labels (data/gold/)
@@ -77,7 +77,7 @@ Tests that need FalkorDB, DICOM samples or a network fail without them; CI provi
 | [VALIDATION](VALIDATION.md) | how we know it works: data, gold sets, probes, criteria, results |
 | [COMPLIANCE_RISK](COMPLIANCE_RISK.md) | what can go wrong, how it is stopped, which rules apply |
 | [CONTRIBUTING](CONTRIBUTING.md) | how to change it without breaking anything |
-| [RADIOLOGIST_GUIDE](RADIOLOGIST_GUIDE.md) | how radiologists label the gold set |
+| [RADIOLOGIST_GUIDE](RADIOLOGIST_GUIDE.md) | how radiologists label the gold set, and how two people confirm Melampo's output |
 
 The documents before 2 November 2026 (the research diary, decision records, treatise) are kept unchanged in
 the git tag `docs-archive-2026-11`: `git show docs-archive-2026-11:docs/<file>`.

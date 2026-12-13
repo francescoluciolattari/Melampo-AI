@@ -1,6 +1,6 @@
 # Validation and data lineage
 
-*English · [Italiano](../it/VALIDATION.md) · as of 25 November 2026*
+*English · [Italiano](../it/VALIDATION.md) · as of 13 December 2026*
 
 What Melampo claims is what its probes measured, on samples nobody tuned the system on, against criteria
 written before the run. Today nothing is certified: the gold set of the radiologists is not yet labelled, and
@@ -37,6 +37,8 @@ generated [SOUP list](../registers/soup.md).
 | IU X-ray and Rad-SpRL (spatial roles, CC BY 4.0) | role probe, landmark role | labels in `data/gold/rad_sprl_2026-10-12` |
 | CRAFT, MedMentions | external check of the linker | the MedMentions test split is frozen: `data/linking/frozen_test_split.json` |
 | MSD Task06 Lung, LIDC-IDRI | imaging probes on Kaggle | notebooks in `notebooks/` |
+| CT-RATE (chest CT reports, CC BY-NC-SA 4.0, gated on Hugging Face) | the ctrate samples of the readers and the second labeller; the sentences of the verified examples the interpreters are given | labels in `data/gold/ctrate*`; the texts drawn in the run (`scripts/ctrate_samples.sh`) |
+| RaTE-NER, Radiopaedia test set (sentences of radiology reports of every body part and modality; CC BY-NC 4.0, the cases Radiopaedia's CC BY-NC-SA) | the public sample of the one procedure's whole output (8-12 December 2026) | labels and answers in `data/gold/rate_radiopaedia`; the file downloaded in the run, its sha256 checked |
 | HPO, MONDO, DOID, LOINC, CIPI, ICD-9-CM; UBERON, PATO | reading, linking, graph | DVC pins in `data/*.dvc`; UBERON and PATO downloaded by the workflows at their latest release |
 
 **Samples of the finding-owner question** (all English PARROT items, 200 each unless said):
@@ -155,7 +157,10 @@ PARROT has no varied sample left (62 items from 42 reports, mostly brain and aor
   CT-RATE sample drawn by seed, excluding every earlier sample, labelled before any reading; the cards of the one
   procedure compared with the labels with the criteria of `ctrate9`, each under 2% with its 95% bound, fixed before
   the run; the reader before (`anatomy`) run on the same sample, so the change is measured on the same items.
-  CT-RATE is public: the interpreters may run on OpenRouter for this bench (`--public-data`).
+  CT-RATE is public: the interpreters may run on OpenRouter for this bench (`--public-data`). Since 9 December 2026
+  the one procedure's whole output is also reviewed on RaTE-NER's Radiopaedia reports (every body part): the first
+  run, analysed as development, gave the corrections of 11-12 December; the review of two people, with the
+  criteria of 9 December, is on reports never seen by a correction (section 4, rows of 9-12 December).
 
 - **CT-RATE** (chest CT, CC BY-NC-SA 4.0, public, usable with OpenRouter for research): a sample drawn by seed and
   labelled with the convention before any reading, with the same five criteria computed on the items without "?".
@@ -282,7 +287,9 @@ PARROT has no varied sample left (62 items from 42 reports, mostly brain and aor
 
 ## 6. Known limits
 
-- The one procedure of reading reads the reports by default and is not measured yet (R18). The image side of a
+- The one procedure of reading reads the reports by default and is not measured by people yet (R18): its first run on
+  60 Radiopaedia reports was analysed as development (no finding invented; 3 errors agreed by both interpreters;
+  duplicates in 20 reports), and its corrections and the Kintsch reader's knowledge wait for the next run. The image side of a
   card, the pathologist's summary given to its cards and the comparison of a card's measure with the reference
   rows (R16) are in it since 27 November 2026, with the part of the document of each card and the router's choice,
   verified by tests with stand-in interpreters only. A document's identifiers are compared with the patient's (R22); a document

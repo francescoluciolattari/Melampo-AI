@@ -11,6 +11,7 @@
 #   git  -- small files the project generates itself
 #   apt  -- system packages uv cannot provide (CI: .github/workflows/ci.yml)
 #   api  -- models used through a remote API: nothing to download, only a key
+#   run  -- public corpora and ontologies a workflow downloads at run time; never committed (13 December 2026)
 #   weights -- model weights: pinned here (repo, revision, sha256 per file),
 #              fetched from wherever melampo-storage.yaml points
 #              (src/melampo/models/weights.py)
@@ -28,7 +29,7 @@
 # consistent with the data/*.dvc pins.
 
 version: 1
-updated: "2026-11-28"
+updated: "2026-12-13"
 
 decisions_taken:
   - id: model-storage
@@ -722,3 +723,47 @@ assets:
       Every row is to_verify until a person checks it against the page; only reviewed rows (radiologist) are
       fit for clinical use. The paragraphs of the sources are a local copy (MELAMPO_REFERENCE_PASSAGES,
       scripts/reference_passages.py), never committed.
+
+  # --- Fetched by the workflows at run time (13 December 2026) ------------------
+  - id: uberon-full
+    kind: ontology
+    manager: run
+    status: present
+    source: https://github.com/obophenotype/uberon/releases/latest/download/uberon.obo (latest release, not pinned, as in owner-probe and hpo-probe)
+    licence: CC BY 3.0 (to_verify)
+    consumers: [memory/finding_owner.py, memory/hpo_candidates.py, reading/knowledge.py]
+    notes: >-
+      The full UBERON (relational adjectives, part_of). In the one procedure it gives the interpreters, for each
+      structure the text names by an exact name with one sense, the organ it is a part of (reading/knowledge.py);
+      a pinned release would make a run repeatable, to decide.
+  - id: ct-rate-reports
+    kind: corpus
+    manager: run
+    status: present
+    source: https://huggingface.co/datasets/ibrahimhamamci/CT-RATE (gated; the reports' CSV, read with HF_TOKEN)
+    licence: CC BY-NC-SA 4.0 (non-commercial, share-alike)
+    consumers: [scripts/owner_probe.py, scripts/ctrate_samples.sh, scripts/sample_reading.py]
+    notes: >-
+      The samples ctrate..ctrate10 of the benches, and the sentences of the verified examples the interpreters are
+      given (data/reading/memory.jsonl); only ids and labels are committed, the texts stay in the run.
+  - id: parrot-reports
+    kind: corpus
+    manager: run
+    status: present
+    source: https://github.com/PARROT-reports/PARROT_v1.0 (cloned by owner-probe)
+    licence: CC BY-NC-SA 4.0 (non-commercial, share-alike)
+    consumers: [scripts/owner_probe.py]
+    notes: Multilingual fictional reports; the claims and statement samples. Texts never committed.
+  - id: rate-ner-radiopaedia
+    kind: corpus
+    manager: run
+    status: present
+    source: https://huggingface.co/datasets/Angelakeke/RaTE-NER/resolve/main/Radiopaedia/test_span.json (sha256 31d25486…399c checked by sample-reading)
+    licence: >-
+      RaTE-NER CC BY-NC 4.0 (dataset card); the sentences are Radiopaedia's cases, CC BY-NC-SA 3.0 (to_verify):
+      research only, non-commercial.
+    consumers: [scripts/rate_sample.py, scripts/sample_reading.py, scripts/output_mask.py]
+    notes: >-
+      The public sample of every body part and modality (8 December 2026): the reports drawn by rate_sample.py
+      are read by the one procedure on OpenRouter as a public corpus (read_text(public=True)) and their output is
+      confirmed by two people in the output mask. Only ids, labels and answers are committed.

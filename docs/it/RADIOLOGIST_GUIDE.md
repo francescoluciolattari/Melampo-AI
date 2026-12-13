@@ -1,7 +1,7 @@
 # Gold set: guida per i radiologi
 
 *[English](../en/RADIOLOGIST_GUIDE.md) · Italiano · versione del 10 ottobre 2026, ruolo di riferimento e ruoli
-multipli dal 31 ottobre, affermazioni dal 2 novembre 2026*
+multipli dal 31 ottobre, affermazioni dal 2 novembre 2026, maschera dell'output dal 13 dicembre 2026*
 
 Due radiologi etichettano **da soli e in cieco** le stesse menzioni; un terzo decide i disaccordi. Il sistema non
 è mai mostrato: un suggerimento sbagliato visto prima della lettura la influenza (Dratsch et al., *Radiology*
@@ -114,3 +114,34 @@ arriva a lei (`involved`).
 
 Le due schede compilate, mai modificate dopo la consegna. Nessun referto lascia l'ospedale; il testo è
 pseudonimizzato alla fonte.
+
+## 8. Confermare l'output di Melampo (la maschera dell'output, dicembre 2026)
+
+Un compito diverso dal gold set: qui l'output del sistema **si vede**, scheda per scheda, e due persone dicono se è
+giusto. Siccome una risposta già scritta orienta chi la legge (l'effetto misurato da Dratsch et al.), la maschera
+contiene controlli che non si vedono, e la seconda persona non vede mai le risposte della prima.
+
+1. **Avvio:** `python scripts/output_mask.py readings.jsonl test_span.json`, poi `http://127.0.0.1:8767`; scrivere
+   i due nomi (il nome della prima persona sempre uguale). Un referto alla volta: risponde la prima persona, poi la
+   seconda, senza guardare.
+2. **Leggere prima tutto il referto**, poi ogni scheda. Una scheda dice le parole, il reperto, lo stato, quando, di
+   chi, la sede e il lato, il valore, la categoria e il codice; "i due lettori non concordano su" nomina un campo
+   lasciato vuoto.
+3. **Ogni scheda: giusta, sbagliata o dubbio.** Sbagliata quando ciò che la scheda dice è falso per il testo;
+   spuntare che cosa è sbagliato (reperto, stato, quando, di chi, sede -- il lato ne fa parte --, valore,
+   categoria, codice, altro) e scrivere la correzione nella nota. Dubbio solo quando è la frase stessa a leggersi
+   in due modi.
+   - **Stato:** presente quando la frase dice che c'è; assente con "no", "without", "not seen", "has resolved";
+     normale con "normal", "clear", "patent"; incerto con "likely", "suggestive of", "possible". Una negazione vale
+     solo per le parole vicine ("a mass … without local invasion": la massa è presente, l'invasione assente).
+   - **Lato:** solo come scritto per quel reperto. "Convex to the right" è la direzione di una curva, non il lato
+     destro.
+   - **Valore:** solo con il suo numero e la sua unità nel testo; una misura tagliata ("measuring up to", "15x")
+     non ha valore.
+   - **Una scheda che il testo non afferma** è sbagliata, qualunque cosa dica.
+   - **Un codice mancante** non è sbagliato: "nessun codice" non è un codice sbagliato.
+4. **Alla fine: manca un reperto?** Sì se il referto afferma un reperto che nessuna scheda ha; scrivere quale nella
+   nota.
+5. **L'esito** compare quando hanno risposto tutti e due: due risposte uguali confermano, due diverse vanno a una
+   terza persona. Le risposte restano in `data/gold/<set>/output_review.json` (id, nomi, risposte); ciò che si
+   scrive a parole resta su questo computer.
