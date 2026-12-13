@@ -98,9 +98,7 @@ def choice_prompt(context: str, items: list[tuple[dict, list[str]]]) -> str:
         ask = ("which of its candidates is this finding, or the most specific candidate it is a kind of (\"right "
                "internal carotid artery occlusion\" is a \"Carotid artery occlusion\"; never a narrower one, never "
                "one only related to it, never one of another part of the body, never a disease or a cause the "
-               "finding may point to: a sign is not what it may be a sign of (\"bone marrow edema\" is not an "
-               "\"Osteomyelitis\", \"a tendon not seen\" is not a \"Tendon rupture\" unless the sentence says it is "
-               "torn)?")
+               "finding may point to: a sign is not what it may be a sign of)?")
     else:
         ask = ("which of its candidates is the same finding, the same thing with the same meaning (not a broader, "
                "narrower or related one)?")
