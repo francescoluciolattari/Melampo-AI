@@ -333,3 +333,39 @@ def test_the_readers_checks_empty_what_the_text_does_not_write():
     assert cards[3]["side"] is None                                       # a plural does not write the sides
     assert cards[4]["value"]["number"] == 2.1
     assert cards[5]["value"] is None and cards[5]["doubts"] == ["checked:value"]
+
+
+def test_a_case_is_coded_by_the_most_specific_phenotype_it_is_a_kind_of():
+    """13 December 2026, after the first review of the whole output (33 cards of 310 coded): the candidates are
+    HPO's phenotypic abnormalities only, and a case's finding takes the most specific term it is a kind of; a
+    publication's keeps the same meaning, since it writes the thesaurus."""
+    from melampo.reading.normalize import choice_prompt, normalize_all
+    from melampo.reading.thesaurus import Thesaurus
+
+    obo = OBO + """
+[Term]
+id: HP:0000118
+name: Phenotypic abnormality
+
+[Term]
+id: HP:0012831
+name: Distal
+is_a: HP:0012823
+
+[Term]
+id: HP:0012823
+name: Clinical modifier
+
+[Term]
+id: HP:0100545
+name: Carotid artery occlusion
+is_a: HP:0000118
+"""
+    hpo = HpoIndex(dp.Terms.from_obo(obo.splitlines()))
+    assert hpo.find("Distal") == "" and hpo.find("Carotid artery occlusion") == "HP:0100545"
+    card = {"name": "right internal carotid artery occlusion", "what": "carotid artery", "quote": "the rica is occluded"}
+    assert [t for t, _ in hpo.candidates({"name": "distal carotid artery occlusion"})] == ["HP:0100545"]
+    assert "kind of" in choice_prompt("case", [(card, ["Carotid artery occlusion (HP:0100545)"])])
+    assert "not a broader" in choice_prompt("publication", [(card, ["Carotid artery occlusion (HP:0100545)"])])
+    got = normalize_all([card], "case", hpo, Thesaurus(), lambda r, p: '[{"item": 1, "same": 1}]', ["a", "b"])
+    assert got == [{"concept": "HP:0100545", "code": "HP:0100545", "how": "kind_of_in_context"}]

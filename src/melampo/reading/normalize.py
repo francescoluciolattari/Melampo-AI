@@ -5,9 +5,11 @@ the same code to three findings in four: codes that differ often mean the same t
 
 1. the thesaurus already holds this label with this description: its concept;
 2. the name is HPO's own name or exact synonym of one term: that term;
-3. otherwise the candidates sharing content words (the thesaurus's concepts and HPO's terms) are shown to every
-   interpreter, on its own, with the sentence: the reading is that candidate only when every interpreter chooses
-   the same one (entity linking: candidates first, then the decision in context);
+3. otherwise the candidates sharing content words (the thesaurus's concepts and HPO's phenotypic terms) are shown
+   to every interpreter, on its own, with the sentence: the reading is that candidate only when every interpreter
+   chooses the same one (entity linking: candidates first, then the decision in context). A publication's finding
+   takes only the same meaning, since its choice becomes a label of the thesaurus; a case's finding takes the most
+   specific term it is a kind of (13 December 2026), and never writes the thesaurus;
 4. otherwise, from a publication, a new concept of the thesaurus; from a patient's document, no concept (the
    finding keeps its words).
 
@@ -27,8 +29,16 @@ from .thesaurus import Concept, Thesaurus
 CANDIDATES = 8
 
 
+PHENOTYPIC_ABNORMALITY = "HP:0000118"
+
+
 class HpoIndex:
-    """HPO's terms by their content words (names and exact synonyms), for proposing candidates."""
+    """HPO's terms by their content words (names and exact synonyms), for proposing candidates.
+
+    Only the terms of HPO's "Phenotypic abnormality" branch are candidates (13 December 2026, declared after the
+    first review of the whole output: 33 cards of 310 had a code, and the candidates of "distal ileum skip lesion",
+    "imaging of left femur" were HPO's modifiers "Distal", "Left", "Right", "Nonprogressive"): a finding of a text
+    is never a modifier, a mode of inheritance, a frequency or a blood group, the other branches of HPO."""
 
     def __init__(self, terms: Any = None):
         self.terms = terms
@@ -36,15 +46,22 @@ class HpoIndex:
         if terms is None:
             return
         for term, name in terms.names.items():
-            if not term.startswith("HP:"):
+            if not term.startswith("HP:") or not self._phenotype(term):
                 continue
             for label in [name] + list(terms.synonyms.get(term, [])):
                 for w in letters(label).split():
                     if len(w) > 2:
                         self.words.setdefault(w, set()).add(term)
 
+    def _phenotype(self, term: str) -> bool:
+        parents = getattr(self.terms, "parents", None)
+        if not parents:                  # a vocabulary without its hierarchy: every term, as before
+            return True
+        return term == PHENOTYPIC_ABNORMALITY or PHENOTYPIC_ABNORMALITY in self.terms.ancestors(term)
+
     def find(self, name: str) -> str:
-        return self.terms.find(name, prefix="HP:") if self.terms is not None and name else ""
+        term = self.terms.find(name, prefix="HP:") if self.terms is not None and name else ""
+        return term if term and self._phenotype(term) else ""
 
     def candidates(self, card: dict, limit: int = CANDIDATES) -> list[tuple[str, str]]:
         if self.terms is None:
@@ -70,8 +87,18 @@ def choice_prompt(context: str, items: list[tuple[dict, list[str]]]) -> str:
         lines = "\n".join(f"   {k}. {o}" for k, o in enumerate(options, 1))
         blocks.append(f"{i}. Sentence: \"{card.get('quote', '')}\"\n   Finding: "
                       f"{json.dumps(described(card, context), ensure_ascii=False)}\n{lines}")
-    return (f"Findings agreed by two readers in sentences of {where}. For each, which of its candidates is the same "
-            "finding, the same thing with the same meaning (not a broader, narrower or related one)?\n\n"
+    if context == "case":
+        # 13 December 2026: a finding of a case is coded by the most specific term it is a kind of -- "right
+        # internal carotid artery occlusion" is a "Carotid artery occlusion" -- as phenotypes are annotated; the
+        # first run asked for "the same meaning" and coded 33 cards of 310, the terms of HPO being more general than
+        # the findings of a report. A broader term is true of the finding; a narrower or a related one is not.
+        ask = ("which of its candidates is this finding, or the most specific candidate it is a kind of (\"right "
+               "internal carotid artery occlusion\" is a \"Carotid artery occlusion\"; never a narrower one, never "
+               "one only related to it, never one of another part of the body)?")
+    else:
+        ask = ("which of its candidates is the same finding, the same thing with the same meaning (not a broader, "
+               "narrower or related one)?")
+    return (f"Findings agreed by two readers in sentences of {where}. For each, {ask}\n\n"
             + "\n\n".join(blocks) + "\n\n"
             "Answer only JSON: [{\"item\": 1, \"same\": the number of the candidate, or null when none is}, ...]")
 
@@ -153,7 +180,8 @@ def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: The
                     _add(thesaurus, concept, cards[n], {**(evidence or {}), "quote": cards[n].get("quote", ""),
                                                         "readers": readers, "how": "chosen_in_context",
                                                         "answers": {r: answers[r].get(k) for r in readers}})
-                out[n] = {"concept": concept.id, "code": code, "how": "chosen_in_context"}
+                out[n] = {"concept": concept.id, "code": code,
+                          "how": "chosen_in_context" if write else "kind_of_in_context"}
     for n, card in enumerate(cards):
         if out[n] is None:
             if write:
