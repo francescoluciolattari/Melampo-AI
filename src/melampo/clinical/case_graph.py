@@ -138,6 +138,18 @@ class Finding(_Record):
     date: str = ""
     details: dict[str, Any] = field(default_factory=dict)
     level: str = FACT
+    # is it a problem for the patient, as the reading judged it in context (14 December 2026): "yes", "possible",
+    # "no" (normal, expected, a known consequence of a treatment: the case's context, never a finding to explain),
+    # or "" when the reading gave none (every finding of the reader before, explained as before)
+    problem: str = ""
+
+
+NO_PROBLEM = "no"
+
+
+def to_explain(finding: Finding) -> bool:
+    """Is the finding one the diagnosis must account for: affirmed and not judged "no problem"."""
+    return finding.polarity != NEGATED and finding.problem != NO_PROBLEM
 
 
 @dataclass

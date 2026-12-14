@@ -175,10 +175,11 @@ def assess_case(graph: cg.CaseGraph, *, below: Callable[[str, str], bool] | None
 
 def unexplained_findings(graph: cg.CaseGraph, *, below: Callable[[str, str], bool] | None = None) -> list[cg.Finding]:
     """The affirmed findings no manifestation of any disease in the graph accounts for: what the diagnostic path
-    takes to the three channels to look for candidates."""
+    takes to the three channels to look for candidates. A finding the reading judged no problem for the patient is
+    the case's context, not a finding to account for (14 December 2026)."""
     out = []
     for f in graph.findings:
-        if f.polarity == cg.NEGATED:
+        if not cg.to_explain(f):
             continue
         explained = any(_same_concept(f.concept, m.concept, below, f.words, m.words)
                         for d in graph.diseases for m in d.manifestations)

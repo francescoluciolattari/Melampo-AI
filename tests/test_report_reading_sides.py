@@ -27,7 +27,7 @@ def linker():
 def base(**kw):
     out = {"words": "", "name": "", "category": "manifestation", "specific": True, "what": "", "interpretation":
            "present", "value": None, "threshold": None, "site": "", "side": "", "observed_by": "imaging",
-           "time": "", "nature": "pathological", "part": "findings", "state": "present", "temporality": "current", "subject": "patient",
+           "time": "", "problem": "yes", "problem_why": "a sign to explain", "part": "findings", "state": "present", "temporality": "current", "subject": "patient",
            "quote": ""}
     return {**out, **kw}
 

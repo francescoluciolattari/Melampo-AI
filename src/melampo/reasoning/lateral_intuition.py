@@ -80,11 +80,12 @@ class Observation:
 
 
 def observations(graph: cg.CaseGraph) -> list[Observation]:
-    """The facts of the case a hypothesis is asked to account for: the findings affirmed (in doubt or not) and the
-    laboratory values beyond their range."""
+    """The facts of the case a hypothesis is asked to account for: the findings affirmed (in doubt or not) that are
+    or may be a problem for the patient -- not those judged no problem, the case's context (14 December 2026) --
+    and the laboratory values beyond their range."""
     out = []
     for f in graph.findings:
-        if f.polarity == cg.NEGATED or str(f.temporality).lower() in ms.HYPOTHETICAL:
+        if not cg.to_explain(f) or str(f.temporality).lower() in ms.HYPOTHETICAL:
             continue
         out.append(Observation(f.finding_id, f.words, f.concept.curie if f.concept else "", "finding",
                                str(f.certainty).lower() in ms.UNCERTAIN))

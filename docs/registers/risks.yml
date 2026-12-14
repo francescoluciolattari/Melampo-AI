@@ -460,3 +460,17 @@ risks:
           - tests/test_output_review.py::test_the_mask_puts_each_report_to_both_people_in_turn
     measured_by: the output review of two people (VALIDATION.md, to run on reports never seen by a correction)
     status: partial
+  - id: R29
+    hazard: A finding that is or may be a problem for the patient is judged no problem by the reading, and the diagnosis does not try to explain it
+    situation: Since 14 December 2026 a case's card says whether it is a problem for the patient, and only problems and possible problems are findings to explain (the owner's decision); a wrong "no" leaves a problem as the case's context
+    harm: A problem missed by the diagnostic path; a disease not considered
+    severity: 4
+    probability: 2
+    controls:
+      - control: '"No" only when every interpreter says it; two readings that differ give "possible", a doubt kept in the diagnostic path; the reason is written in the card; the output review counts a problem called harmless as a card wrong for the patient and asks whether a problem is missing, and passes only with none'
+        tests:
+          - tests/test_reading.py::test_a_case_asks_whether_it_is_a_problem_and_no_problem_is_lost
+          - tests/test_report_reading_one.py::test_what_is_no_problem_is_the_cases_context_never_a_finding_to_explain
+          - tests/test_output_review.py::test_only_what_changes_something_for_the_patient_is_a_criterion
+    measured_by: the output review of two people (VALIDATION.md, to run on reports never seen by a correction)
+    status: partial

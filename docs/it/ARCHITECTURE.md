@@ -147,10 +147,19 @@ con quale metodo, con quale interpretazione; il nome è un'etichetta.
 
 1. **Una scheda.** Ogni reperto è descritto dagli stessi campi (`reading.card`): parole, nome, categoria, che cosa
    si osserva, la sua interpretazione (presente, aumentato, diminuito, normale, anormale, positivo, negativo),
-   valore, soglia, sede, lato, metodo (`observed_by`), momento, natura, e la frase. Cambia con il contesto solo ciò
+   valore, soglia, sede, lato, metodo (`observed_by`), momento, e la frase. Cambia con il contesto solo ciò
    che il testo afferma: per un paziente, lo stato (presente, assente, incerto), quando (attuale, passato,
-   ipotetico) e di chi (il paziente, un familiare); per una pubblicazione, le misure in una popolazione, la
-   direzione senza numero e che cosa confrontano le misure. La direttiva è una (`reading.prompt`), la forma è una,
+   ipotetico), di chi (il paziente, un familiare) e **se è un problema per il paziente** (sì, possibile, no, con il
+   perché: 14 dicembre 2026, decisione del titolare); per una pubblicazione, le misure in una popolazione, la
+   direzione senza numero, che cosa confrontano le misure e la natura (patologica, fisiologica). "È un problema"
+   è la domanda del diagnostico, giudicata nel contesto di tutto il documento; "patologico o fisiologico" descrive
+   la cosa in generale (una frequenza cardiaca alta con la febbre è fisiologica e fa parte del problema; le suture
+   dopo un bypass non sono né l'uno né l'altro, e non sono un problema salvo che il testo ne dica qualcosa). Due
+   letture diverse danno "possibile", un dubbio: "no" solo quando lo dicono tutti gli interpreti, così nessun
+   problema si perde. Nel grafo del caso è un reperto da spiegare solo ciò che è o può essere un problema (i reperti
+   non spiegati, il ciclo laterale); ciò che non è un problema resta come contesto del caso
+   (`case_graph.to_explain`). Prima ogni scheda affermata era un reperto da spiegare: 1008 delle 4106 schede
+   CT-RATE del 13-14 dicembre erano normali o fisiologiche ("trachea pervia"). La direttiva è una (`reading.prompt`), la forma è una,
    e ciò che arriva in un'altra forma non si legge e si conta per il suo modello.
 2. **Il confronto prima di ogni codice.** Le schede dei due interpreti si confrontano come due revisori
    confrontano i dati estratti su un modulo comune (Cochrane MECIR C45-C46): solo schede della stessa frase; lo
@@ -183,7 +192,7 @@ corrispondono come due con lo stesso codice HPO. Una scheda su cui gli interpret
 del caso come reperto affermato con incertezza (dubbio, mai deciso). Quando un interprete non dà una lettura
 (una risposta interrotta non è una lettura: non si conserva, e il riepilogo lo dice), di quel testo nulla è
 concordato né codificato, e in un tesauro entrano solo etichette che nominano almeno due interpreti (25 novembre
-2026, dopo il quinto run). Un campo che ogni scheda deve dare (categoria, specifico, metodo, natura) che una lettura
+2026, dopo il quinto run). Un campo che ogni scheda deve dare (categoria, specifico, metodo, parte; la natura di una pubblicazione) che una lettura
 non dà e l'altra sì è dell'altra, con il dubbio `<campo>_given_by_one`: non dato non è letto diversamente (26
 novembre 2026, dopo il settimo run: 270 seconde letture senza categoria erano state scartate come disaccordo).
 

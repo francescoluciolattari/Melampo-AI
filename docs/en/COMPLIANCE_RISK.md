@@ -55,6 +55,7 @@ with a physician.
 | R26 | the two interpreters make the same error and the agreement passes it | the reader's checks that cannot be wrong (a value and a side not written emptied with a doubt); knowledge that holds whatever the text says, examples different for each interpreter, never a reading of the text; the errors found named in the directive | partial: the checks caught 1 of the 3 shared errors of the first run; the rest to measure on the next run |
 | R27 | the same finding enters the case twice | parts paired one by one; the same words read once by each are one finding; a descriptor more or less is the same finding | partial: duplicates in 20 of 60 reports before the control; to measure on the next run |
 | R28 | a person confirms an output without reading it (automation bias) | two people in turn, the second blind; a card of another report put in, one report in three, voids the answers of whoever calls it right; the labels written before the reading send contradictions and missed findings to a third person | partial: the review of two people is to run |
+| R29 | a problem judged no problem leaves the diagnosis (since 14 December 2026 only problems are findings to explain) | "no" only when every interpreter says it, otherwise "possible", a doubt in the path; the reason in the card; the output review counts a problem called harmless as wrong for the patient and a missing problem as a failure | partial: the review of two people is to run |
 
 ## 3. Software of unknown provenance and external models
 

@@ -1,7 +1,7 @@
 # Gold set: guide for the radiologists
 
 *English · [Italiano](../it/RADIOLOGIST_GUIDE.md) · version of 10 October 2026, landmark role and several roles
-31 October, claims 2 November 2026, the output mask 13 December 2026*
+31 October, claims 2 November 2026, the output mask 13 December 2026, what matters for the patient 14 December 2026*
 
 Two radiologists label **alone and blind** the same mentions; a third decides the disagreements. The system is
 never shown: a wrong suggestion seen before reading steers the reading (Dratsch et al., *Radiology* 2023: from
@@ -124,11 +124,19 @@ carries checks you do not see, and the second person never sees the first's answ
    the two names (the first person's name the same every time). One report at a time: the first person answers,
    then the second, without looking.
 2. **Read the whole report first**, then each card. A card says the words, the finding, its state, when, whose,
-   the site and side, the value, the category and the code; "the two readers did not agree on" names a field left
-   empty.
-3. **Each card: right, wrong or doubt.** Wrong when what the card says is false for the text; tick what is wrong
-   (finding, state, when, whose, site -- the side is part of it --, value, category, code, other) and write the
-   correction in the note. Doubt only when the sentence itself reads two ways.
+   the site and side, the value, the category, the code, and **whether it is a problem for the patient** (yes,
+   possible, no) with why; "the two readers did not agree on" names a field left empty.
+3. **Each card: right, wrong, minor or doubt** (since 14 December 2026 only what changes something for the patient
+   counts, as GREEN counts only the clinically significant errors). **Wrong** when the card changes something for
+   the patient: a problem invented, or a problem called harmless ("no" where it is or may be a problem), the
+   certainty turned over (stated, denied, possible), the wrong organ or side, a change in time lost or turned over,
+   the cause the report proposes lost. **Minor** when the card is wrong in something that changes nothing for the
+   patient (a category, a name, a value of no consequence). Tick what is wrong and write the correction in the note.
+   Doubt only when the sentence itself reads two ways.
+   - **Is it a problem for the patient:** judge as a diagnostician, in the context of the whole report: sutures
+     after a bypass are no problem, unless the report says something of them; small osteophytes in an old patient
+     are expected; a nodule to be followed is a problem. A card that says "no" where the report gives a problem is
+     wrong.
    - **State:** present when the sentence says it is there; absent with "no", "without", "not seen", "has
      resolved"; normal with "normal", "clear", "patent"; uncertain with "likely", "suggestive of", "possible". A
      negation holds only for the words next to it ("a mass … without local invasion": the mass is present, the
@@ -139,7 +147,8 @@ carries checks you do not see, and the second person never sees the first's answ
      value.
    - **A card the text does not state** is wrong, whatever it says.
    - **A missing code** is not wrong: "no code" is not a wrong code.
-4. **At the end: is a finding missing?** Yes if the report states a finding no card has; write which in the note.
+4. **At the end: is a problem missing?** Yes if the report states a problem, or a possible problem, that no card
+   has; write which in the note. A normal statement without a card is not a missing problem.
 5. **The outcome** appears when both have answered: two equal answers confirm, two different ones go to a third
    person. The answers are kept in `data/gold/<set>/output_review.json` (ids, names, answers); what you write in
    words stays on this computer.

@@ -153,7 +153,7 @@ def add_cards(graph: cg.CaseGraph, document_id: str, text: str, cards: Iterable[
             found = cg.Concept("HPO" if code.startswith("HP:") else "MELAMPO", code, card.get("name", ""))
         details = {k: card[k] for k in ("name", "what", "interpretation", "value", "threshold", "side", "time",
                                         "observed_by", "paired_by", "reference", "pathology", "pathology_section",
-                                        "image", "part", "part_heading") if card.get(k)}
+                                        "image", "part", "part_heading", "problem_why") if card.get(k)}
         if doubts:
             details["doubts"] = doubts
         finding = cg.Finding(
@@ -167,7 +167,8 @@ def add_cards(graph: cg.CaseGraph, document_id: str, text: str, cards: Iterable[
             # the finding (26 November 2026); every other doubt is
             certainty="uncertain" if state == "uncertain" or [d for d in doubts if not d.endswith("_given_by_one")]
             else "certain",
-            temporality=str(card.get("temporality") or ""), concept=found, date=date, details=details)
+            temporality=str(card.get("temporality") or ""), concept=found, date=date, details=details,
+            problem=str(card.get("problem") or ""))
         if graph.facts().get(finding.finding_id) is None:
             graph.findings.append(finding)
             out.append(finding)

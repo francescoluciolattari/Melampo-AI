@@ -44,7 +44,7 @@ def test_the_sentence_is_kept_as_written_without_the_person():
 READING = {"texts": [{"report": "note", "cards": [
     {"words": "ectasia del rene", "name": "renal pelvis dilatation", "category": "manifestation", "specific": True,
      "what": "renal pelvis", "interpretation": "increased", "value": None, "threshold": None, "site": "rene",
-     "side": None, "observed_by": "imaging", "time": "", "nature": "pathological", "part": "findings",
+     "side": None, "observed_by": "imaging", "time": "", "problem": "yes", "problem_why": "a sign to explain", "part": "findings",
      "state": "present", "temporality": "current", "subject": "patient", "doubts": ["side"],
      "alternatives": {"side": {"a": "left", "b": "right"}},
      "quote": "Il sig. Rossi presenta ectasia del rene sinistro."}]}]}

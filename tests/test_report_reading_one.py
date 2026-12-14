@@ -28,7 +28,7 @@ name: Right lower quadrant pain
 def base(**kw):
     out = {"words": "", "name": "", "category": "manifestation", "specific": True, "what": "", "interpretation":
            "present", "value": None, "threshold": None, "site": "", "side": "", "observed_by": "history",
-           "time": "", "nature": "pathological", "part": "history", "state": "present", "temporality": "current", "subject": "patient",
+           "time": "", "problem": "yes", "problem_why": "a sign to explain", "part": "history", "state": "present", "temporality": "current", "subject": "patient",
            "quote": ""}
     return {**out, **kw}
 
@@ -118,3 +118,21 @@ def test_a_patients_finding_and_a_publications_manifestation_meet_by_the_same_co
     add_cards(doubtful, "note", "Psoas positivo.", [{**card, "concept": {"concept": "MLP:0a1b2c3d4e", "code": ""},
                                                      "doubts": ["one_interpreter"]}])
     assert assess(wanted, doubtful).state == cg.DOUBTFUL
+
+
+def test_what_is_no_problem_is_the_cases_context_never_a_finding_to_explain():
+    """14 December 2026: every affirmed card entered the case as a finding to explain ("trachea patent", sutures
+    after a bypass: 1008 of 4106 CT-RATE cards); one judged no problem stays as the case's context."""
+    from melampo.clinical.manifestation_state import unexplained_findings
+    from melampo.reasoning.lateral_intuition import observations
+
+    graph = cg.CaseGraph("c1")
+    text = "Trachea pervia. Nodulo di 9 mm nel lobo superiore destro."
+    add_cards(graph, "d1", text, [
+        base(words="Trachea pervia", name="patent trachea", interpretation="normal", problem="no",
+             problem_why="normal", quote="Trachea pervia."),
+        base(words="Nodulo di 9 mm", name="pulmonary nodule", problem="yes", problem_why="to be followed",
+             quote="Nodulo di 9 mm nel lobo superiore destro.")])
+    assert {f.problem for f in graph.findings} == {"no", "yes"}
+    assert [f.words for f in unexplained_findings(graph)] == ["Nodulo di 9 mm nel lobo superiore destro."]
+    assert [o.words for o in observations(graph)] == ["Nodulo di 9 mm nel lobo superiore destro."]

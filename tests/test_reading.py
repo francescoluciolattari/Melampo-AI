@@ -32,7 +32,7 @@ REPORT = "Paziente con dolore in fossa iliaca destra. PCR 52 mg/L, elevata. Non 
 def card(**kw):
     base = {"words": "", "name": "", "category": "manifestation", "specific": True, "what": "",
             "interpretation": "present", "value": None, "threshold": None, "site": "", "side": "",
-            "observed_by": "laboratory", "time": "", "nature": "pathological", "part": "findings", "state": "present",
+            "observed_by": "laboratory", "time": "", "problem": "yes", "problem_why": "a sign to explain", "part": "findings", "state": "present",
             "temporality": "current", "subject": "patient", "quote": ""}
     return {**base, **kw}
 
@@ -387,3 +387,17 @@ def test_a_card_placed_elsewhere_is_never_folded_into_another_as_a_name_of_it():
     kept = [x for x in agreed if x["name"] == "largest pulmonary nodule"]
     assert kept and "one_interpreter" in kept[0]["doubts"]
     assert kept[0]["site"] == "superior segment of the left lower lobe"
+
+
+def test_a_case_asks_whether_it_is_a_problem_and_no_problem_is_lost():
+    """14 December 2026 (the owner's decision): a case's card says whether it is a problem for the patient, judged in
+    context, instead of pathological or physiological; two readings that differ give "possible", a doubt -- "no"
+    only when every interpreter says it."""
+    assert "problem" in c.STATEMENT["case"] and "nature" not in c.DESCRIPTION and "nature" in c.STATEMENT["publication"]
+    assert "is it a problem for this patient" in reading_prompt("case", [("", "x")])
+    yes, no = card(problem="yes", problem_why="a sign"), card(problem="no", problem_why="expected")
+    assert ag.merged([("a", no), ("b", no)], "case")["problem"] == "no"
+    got = ag.merged([("a", yes), ("b", no)], "case")
+    assert got["problem"] == "possible" and "problem" in got["doubts"]
+    assert got["problem_why"] == {"a": "a sign", "b": "expected"}
+    assert ag.merged([("a", {**no, "problem": ""}), ("b", no)], "case")["problem"] == "possible"

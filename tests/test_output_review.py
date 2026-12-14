@@ -162,7 +162,7 @@ def test_the_mask_puts_each_report_to_both_people_in_turn(sample):
         page = post("Verdi", {"c0": "right", "c1": "right"}, note_text="nothing to add")
         assert "Risponde: <b>Bianchi</b>" in page and "confermato" not in page        # the second, blind
         page = post("Bianchi", {"c0": "right", "c1": "right"})
-        assert "scheda 1: confermato giusto" in page and "non manca niente" in page
+        assert "scheda 1: confermato giusto" in page and "non manca nessun problema" in page
         assert "Avete risposto a tutti i referti" in page
         saved = json.loads((tmp / "gold" / "toy" / "output_review.json").read_text())
         assert set(saved["reports"][note]) == {"Verdi", "Bianchi"} and "mass" not in json.dumps(saved)
@@ -189,7 +189,7 @@ def test_the_run_reads_each_report_once_within_the_budget_and_resumes(tmp_path, 
             calls.append((model, prompt[:20], reasoning, max_tokens))
             if prompt.startswith("You read"):
                 return json.dumps([{**MASS, "quote": "a lobulated calcified mass in the left knee",
-                                    "observed_by": "imaging", "nature": "pathological", "part": "findings",
+                                    "observed_by": "imaging", "problem": "yes", "problem_why": "a sign to explain", "part": "findings",
                                     "specific": True, "what": "mass", "interpretation": "present"}]), "stop"
             return "[]", "stop"
 
@@ -236,10 +236,21 @@ def test_a_text_out_of_room_is_read_again_part_by_part(tmp_path):
                 if "Findings:" in prompt and "Impressions:" in prompt:
                     return "", "length"
                 return json.dumps([{**MASS, "quote": "a lobulated calcified mass in the left knee",
-                                    "observed_by": "imaging", "nature": "pathological", "part": "findings",
+                                    "observed_by": "imaging", "problem": "yes", "problem_why": "a sign to explain", "part": "findings",
                                     "specific": True, "what": "mass", "interpretation": "present"}]), "stop"
             return "[]", "stop"
 
     got = sr.run(notes, Router(), {"one": "m/one", "two": "m/two"}, tmp_path / "out")
     line = json.loads((tmp_path / "out" / "readings.jsonl").read_text().splitlines()[0])
     assert got["read"] == 1 and line["status"] == "read" and line["parts"] == 2 and line["cards"]
+
+
+def test_only_what_changes_something_for_the_patient_is_a_criterion():
+    """14 December 2026: a card wrong in something that changes nothing for the patient is "minor", counted apart
+    (as GREEN counts only the clinically significant errors); a wrong one, or a problem missing, fails."""
+    outcomes = [{"cards": {f"c{i}": "right" for i in range(150)} | {"m": "minor"}, "missing": "none"}]
+    got = orv.criteria(outcomes)
+    assert got["minor"] == 1 and got["wrong"] == 0 and got["passes"]
+    assert not orv.criteria([{**outcomes[0], "missing": "some"}])["passes"]
+    assert not orv.criteria([{"cards": {**outcomes[0]["cards"], "w": "wrong"}, "missing": "none"}])["passes"]
+    assert "minor" in orv.ANSWERS and "problem" in orv.FIELDS

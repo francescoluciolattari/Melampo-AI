@@ -2,8 +2,12 @@
 
 Melampo reads a whole report and writes a card for every finding it states (``reading.read_text``): what, its
 state, when, whose, where, its value, its code. The bench of the one procedure asks people to confirm every card,
-not a label on a few words: each card is **right**, **wrong** (with the fields that are wrong) or a **doubt**, and
-for the whole report whether a finding is **missing**. As every confirmation in Melampo, an answer counts when a
+not a label on a few words: each card is **right**, **wrong** (it changes something for the patient: a problem
+invented or called harmless, the certainty turned over, the wrong organ or side, a change in time lost or turned
+over, the cause the report proposes lost), **minor** (wrong in something that changes nothing for the patient) or a
+**doubt**, and for the whole report whether a **problem is missing**. Only what changes something for the patient
+counts (14 December 2026, the owner's decision; as GREEN, Ostmeier et al., Findings of EMNLP 2024, counts only the
+clinically significant errors): a minor error is counted apart and is no criterion. As every confirmation in Melampo, an answer counts when a
 second person gives the same one; two different answers need a third, whose answer decides (``reference_review
 .status``).
 
@@ -34,9 +38,10 @@ from typing import Any
 from melampo.evaluation import reference_review as rr
 from melampo.utils.bounds import upper_error_bound
 
-ANSWERS = ("right", "wrong", "doubt")
+ANSWERS = ("right", "wrong", "minor", "doubt")
 MISSING = ("none", "some")
-FIELDS = ("name", "state", "time", "subject", "site", "value", "category", "code", "other")
+# what is wrong: for "wrong", what changes something for the patient; for "minor", the rest
+FIELDS = ("problem", "state", "site", "change", "cause", "subject", "name", "value", "code", "other")
 SEED = 20261209
 SEEDED_SHARE = 3                 # one report in three carries an error put in on purpose
 THIRD = "to_a_third_person"
@@ -182,14 +187,14 @@ def outcome(report_rows: list[dict], given: dict[str, dict], checks: dict[str, A
 
 
 def criteria(outcomes: list[dict[str, Any]]) -> dict[str, Any]:
-    """The bench's numbers, fixed before the run: every card confirmed right, no report confirmed incomplete, the
-    95% upper bound of the wrong share under 2%."""
+    """The bench's numbers, fixed before the run: no card confirmed wrong for the patient, no report missing a
+    problem, the 95% upper bound of the wrong share under 2%; the minor errors counted apart."""
     cards = [s for o in outcomes for s in o["cards"].values()]
-    right, wrong = cards.count("right"), cards.count("wrong")
-    decided = right + wrong
+    right, wrong, minor = cards.count("right"), cards.count("wrong"), cards.count("minor")
+    decided = right + wrong + minor
     incomplete = sum(o["missing"] == "some" for o in outcomes)
     bound = upper_error_bound(wrong + incomplete, decided) if decided else 1.0
-    return {"reports": len(outcomes), "cards": len(cards), "right": right, "wrong": wrong,
+    return {"reports": len(outcomes), "cards": len(cards), "right": right, "wrong": wrong, "minor": minor,
             "doubt": cards.count("doubt"), "pending": len(cards) - decided - cards.count("doubt"),
             "complete": sum(o["missing"] == "none" for o in outcomes), "incomplete": incomplete,
             "upper_95": round(bound, 4), "passes": decided >= 150 and wrong == 0 and incomplete == 0 and bound < 0.02}

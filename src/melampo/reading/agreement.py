@@ -33,15 +33,15 @@ from typing import Any
 
 from . import card as c
 
-COMPARED = ("category", "specific", "interpretation", "value", "threshold", "side", "observed_by", "nature", "part")
+COMPARED = ("category", "specific", "interpretation", "value", "threshold", "side", "observed_by", "part")
 # the fields every card must give (26 November 2026, declared after the seventh run: in 270 second readings one
 # interpreter gave its card without a category, and "not given" was taken for "read otherwise"): when one reading
 # does not give one and the other does, the field is the other's, with the doubt "<field>_given_by_one"; a field
 # both give differently stays empty, a doubt. The optional fields (value, threshold, side, the direction, ...) are
 # readings when empty: "no threshold" is what the reader read.
 # the part of the document (27 November 2026) is required: every sentence is in some part, "other" included
-REQUIRED = ("category", "specific", "observed_by", "nature", "part")
-COMPARED_IN = {"case": ("state", "temporality", "subject"), "publication": ("direction", "compares")}
+REQUIRED = ("category", "specific", "observed_by", "part", "nature")
+COMPARED_IN = {"case": ("state", "temporality", "subject"), "publication": ("direction", "compares", "nature")}
 LABELS = ("words", "name", "what", "site", "time")
 
 
@@ -103,6 +103,16 @@ def merged(cards: list[tuple[str, dict]], context: str) -> dict:
         else:
             out[k] = None
             doubts.append(k)
+    if context == "case":
+        # is it a problem for the patient (14 December 2026): what all say alike; otherwise "possible", a doubt --
+        # never "no" unless every interpreter says it, so that no problem is lost (principle of doubt)
+        given = [card.get("problem") for _, card in cards]
+        if given[0] and all(v == given[0] for v in given):
+            out["problem"] = given[0]
+        else:
+            out["problem"] = "possible"
+            doubts.append("problem")
+        out["problem_why"] = {reader: card.get("problem_why", "") for reader, card in cards if card.get("problem_why")}
     out["labels"] = {reader: card.get("name", "") for reader, card in cards}
     out["readings"] = {reader: card for reader, card in cards}
     out["readers"] = [reader for reader, _ in cards]

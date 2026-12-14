@@ -34,7 +34,6 @@ DESCRIBE = (
     "\"shift to the left\" give no side);\n"
     f"- observed_by: one of {', '.join(c.OBSERVED_BY)};\n"
     "- time: when it is observed or its order, as written (\"before the pain\", \"on the second day\"), or \"\";\n"
-    "- nature: pathological, or physiological (a normal response, such as a raised heart rate with fever);\n"
     "- part: the part of the document its sentence is in, read on the whole document as its author wrote it, with "
     "or without a heading: in a report or a letter indication (the question asked, the reason for the exam, the "
     "referral, the clinical information), history, comparison (an earlier exam), technique (how the exam was done, "
@@ -49,10 +48,16 @@ STATE = {
         "tendon involvement\": tendon involvement, absent); a normal structure missing or not seen is itself a "
         "finding, present (\"the left pedicle is absent\": absent left pedicle, present; \"non-visualization of the "
         "tendon\": non-visualized tendon, present); what the text explains as an artifact or a normal effect "
-        "(\"pulsation artifact\", \"a mass-like appearance caused by flow\") is the artifact, nature physiological, "
-        "never a lesion;\n"
+        "(\"pulsation artifact\", \"a mass-like appearance caused by flow\") is the artifact, never a lesion;\n"
         "- temporality: current, past (history, a previous episode), or hypothetical (a plan, a risk);\n"
-        "- subject: patient, or family_member (\"mother with diabetes\");\n"),
+        "- subject: patient, or family_member (\"mother with diabetes\");\n"
+        "- problem: is it a problem for this patient, as a diagnostician judges it, in the context of the whole "
+        "document (the question asked, the age, the history, the earlier exams, the conclusion): yes (it must be "
+        "explained or followed); possible (it may be, or you cannot tell); no (normal, expected for the patient, a "
+        "known consequence of a treatment, benign and to be left alone). Judge what it means for the patient, not "
+        "what kind of thing it is: a physiological response can be part of a problem, an abnormal thing can be "
+        "expected; when in doubt, possible;\n"
+        "- problem_why: why, in a few words, and the published criterion when there is one;\n"),
     "publication": (
         "- direction: when the text says, without a number, that having it makes the disease more likely or less "
         "likely: {\"when\": \"present\" or \"absent\", \"effect\": \"more_likely\" or \"less_likely\", \"words\": the "
@@ -65,7 +70,8 @@ STATE = {
         "setting (emergency department, primary care, hospital, surgical, population, other), patients, design "
         "(meta_analysis, systematic_review, prospective_cohort, retrospective_cohort, cross_sectional, case_control, "
         "case_series, case_report, review, guideline, other), pooled (true for a meta-analysis's pooled value), verbal "
-        "(a word of frequency such as \"often\" when there is no number); never a measure outside this object;\n"),
+        "(a word of frequency such as \"often\" when there is no number); never a measure outside this object;\n"
+        "- nature: pathological, or physiological (a normal response, such as a raised heart rate with fever);\n"),
 }
 
 TASK = {
@@ -85,7 +91,7 @@ def reading_prompt(context: str, sections: list[tuple[str, str]], subject: str =
                    exam: str = "") -> str:
     """The directive for one text: the same description for every context, the context's statement, the one form.
     ``knowledge``: what this interpreter is given besides the text (``reading.knowledge``: the manual, the atlas,
-    verified examples), never a reading of it; ``exam``: the exam, when the caller knows it (context only)."""
+    no examples since 14 December), never a reading of it; ``exam``: the exam, when the caller knows it (context only)."""
     if context not in c.CONTEXTS:
         raise ValueError(f"context {context!r}: one of {c.CONTEXTS}")
     text = "\n\n".join(f"## {t}\n{x}" if t else x for t, x in sections)

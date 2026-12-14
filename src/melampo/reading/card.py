@@ -5,9 +5,19 @@ with which interpretation. The name is a label. One card holds that description,
 every model and every text; only what the text *states about it* changes with the context:
 
 - ``case`` (a report, a note, a letter of this patient): the state in this patient -- present, absent, uncertain;
-  when (current, past, hypothetical); whose (the patient, a family member);
+  when (current, past, hypothetical); whose (the patient, a family member); and whether it is a problem for this
+  patient, judged as a diagnostician judges it, in the context of the whole document (14 December 2026);
 - ``publication`` (an article, a guideline, a book): the measures in a population -- frequency, accuracy, the
-  direction without a number, and what the measures compare.
+  direction without a number, and what the measures compare; and the nature of the manifestation (pathological or
+  physiological), which a disease's profile keeps.
+
+Why a case asks "is it a problem?" and not "pathological or physiological?" (the owner's decision, 14 December
+2026): the second describes the thing in general, the first what it means for this patient now. A raised heart rate
+with fever is physiological and is part of the problem to explain; surgical sutures after a bypass are neither, and
+are no problem unless the text says something of them (a collection, a dehiscence); small osteophytes at 78 are
+pathological and expected. The diagnosis explains the problems and the possible problems; what is no problem stays
+as the case's context (``clinical.case_graph_builder``). Before, every affirmed card entered the case as a finding
+to explain: on the CT-RATE cards of 13-14 December, 1008 of 4106 were normal or physiological ("trachea patent").
 
 The card carries no code: a code (HPO, a concept of the thesaurus) is given afterwards, to the reading both
 interpreters agree on (``reading.normalize``). Coding before comparing makes disagreements the text does not have:
@@ -27,7 +37,10 @@ CONTEXTS = ("case", "publication")
 CATEGORIES = ("manifestation", "test", "score", "outcome", "risk_factor", "form")
 OBSERVED_BY = ("history", "examination", "laboratory", "imaging", "endoscopy", "intraoperative", "histopathology",
                "course")
-NATURES = ("pathological", "physiological")
+NATURES = ("pathological", "physiological")           # a publication's manifestation
+# is it a problem for this patient (a case): yes; possible; no (normal, expected for the age, a known consequence of
+# a treatment, benign and to be left alone). The interpreters write why, in words (``problem_why``).
+PROBLEMS = ("yes", "possible", "no")
 # what the observation says of the thing (as SNOMED CT's "has interpretation"): "present" when the thing itself is
 # the finding (fever, a mass); "increased"/"decreased" for a quantity; "normal"/"abnormal"; "positive"/"negative"
 # for a sign or a test
@@ -51,19 +64,21 @@ MEASURE_FIELDS = ("with_disease", "sensitivity", "specificity", "lr_positive", "
                   "patients", "design", "pooled", "verbal")
 
 DESCRIPTION = ("words", "name", "category", "specific", "what", "interpretation", "value", "threshold", "site",
-               "side", "observed_by", "time", "nature", "part")
-STATEMENT = {"case": ("state", "temporality", "subject"), "publication": ("direction", "compares", "measures")}
+               "side", "observed_by", "time", "part")
+STATEMENT = {"case": ("state", "temporality", "subject", "problem", "problem_why"),
+             "publication": ("direction", "compares", "measures", "nature")}
 LISTED = {"category": CATEGORIES, "observed_by": OBSERVED_BY, "nature": NATURES, "interpretation": INTERPRETATIONS,
-          "side": SIDES, "part": PARTS, "state": STATES, "temporality": TEMPORALITIES, "subject": SUBJECTS, "compares": COMPARES}
+          "side": SIDES, "part": PARTS, "state": STATES, "temporality": TEMPORALITIES, "subject": SUBJECTS, "compares": COMPARES,
+          "problem": PROBLEMS}
 
 _DESCRIBED = {
     "words": "fever (temperature 38.6 °C)", "name": "fever", "category": "manifestation", "specific": True,
     "what": "body temperature", "interpretation": "increased", "value": {"number": 38.6, "unit": "°C"},
-    "threshold": None, "site": "", "side": "", "observed_by": "examination", "time": "", "nature": "pathological",
+    "threshold": None, "site": "", "side": "", "observed_by": "examination", "time": "",
     "part": "history"}
 EXAMPLE = {
-    "case": {**_DESCRIBED, "state": "present", "temporality": "current", "subject": "patient",
-             "quote": "Febbre a 38,6 °C dalla notte."},
+    "case": {**_DESCRIBED, "state": "present", "temporality": "current", "subject": "patient", "problem": "yes",
+             "problem_why": "a fever is a sign of a disease to explain", "quote": "Febbre a 38,6 °C dalla notte."},
     "publication": {**_DESCRIBED, "part": "results", "words": "fever (temperature above 38 °C) in 30 of 100 patients",
                     "value": None, "threshold": {"comparator": ">", "number": 38, "unit": "°C"},
                     "direction": None, "compares": "disease_vs_without",
@@ -71,6 +86,7 @@ EXAMPLE = {
                                  "specificity": None, "lr_positive": None, "lr_negative": None, "comparator": None,
                                  "setting": "emergency department", "patients": 100, "design": "prospective_cohort",
                                  "pooled": False, "verbal": None},
+                    "nature": "pathological",
                     "quote": "Fever above 38 °C was present in 30 of 100 patients."},
 }
 
@@ -159,14 +175,16 @@ def read(raw: dict, context: str) -> dict:
         "value": _quantity(raw.get("value")), "threshold": _quantity(raw.get("threshold"), comparator=True),
         "site": _text(raw.get("site")), "side": _one_of(raw.get("side"), SIDES),
         "observed_by": _one_of(raw.get("observed_by"), OBSERVED_BY), "time": _text(raw.get("time")),
-        "nature": _one_of(raw.get("nature"), NATURES), "part": _one_of(raw.get("part"), PARTS), "quote": _text(raw.get("quote")),
+        "part": _one_of(raw.get("part"), PARTS), "quote": _text(raw.get("quote")),
     }
     if context == "case":
         card.update(state=_one_of(raw.get("state"), STATES), temporality=_one_of(raw.get("temporality"), TEMPORALITIES),
-                    subject=_one_of(raw.get("subject"), SUBJECTS))
+                    subject=_one_of(raw.get("subject"), SUBJECTS), problem=_one_of(raw.get("problem"), PROBLEMS),
+                    problem_why=_text(raw.get("problem_why")))
     else:
         nested = raw.get("measures")
         card.update(direction=direction_of(raw.get("direction")), compares=_one_of(raw.get("compares"), COMPARES),
+                    nature=_one_of(raw.get("nature"), NATURES),
                     measures={k: nested[k] for k in MEASURE_FIELDS if k in nested} if isinstance(nested, dict)
                     else {})
     return card
@@ -176,6 +194,6 @@ def example(context: str) -> str:
     return json.dumps(EXAMPLE[context], ensure_ascii=False)
 
 
-__all__ = ["CATEGORIES", "COMPARES", "CONTEXTS", "DESCRIPTION", "DIRECTIONS", "EXAMPLE", "INTERPRETATIONS",
+__all__ = ["CATEGORIES", "COMPARES", "CONTEXTS", "DESCRIPTION", "DIRECTIONS", "EXAMPLE", "INTERPRETATIONS", "PROBLEMS",
            "MEASURE_FIELDS", "NATURES", "OBSERVED_BY", "PARTS", "SIDES", "STATEMENT", "STATES", "SUBJECTS", "TEMPORALITIES",
            "direction_of", "example", "fields", "problems", "read"]

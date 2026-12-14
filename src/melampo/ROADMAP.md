@@ -7,7 +7,7 @@ registro delle verifiche contro il codice reale che ha prodotto questa
 versione, utile solo a chi voglia capire perché una voce è segnata chiusa
 o aperta.
 
-**Aggiornata al**: 17 settembre 2026 per le voci P0-P3 sotto; **13 dicembre
+**Aggiornata al**: 17 settembre 2026 per le voci P0-P3 sotto; **14 dicembre
 2026** per la sezione "Dove siamo e i prossimi passi", che vale su tutto il
 resto. **Non definitiva** — verificare lo stato di ogni voce contro il codice
 reale prima di assumerla vera, la stessa disciplina che ha prodotto questa
@@ -15,30 +15,34 @@ versione dalla precedente. Lo stato verificato di ogni parte è in
 `docs/it/README.md` (e `docs/en/README.md`); le misure e i criteri in
 `docs/it/VALIDATION.md`.
 
-## Dove siamo e i prossimi passi (13 dicembre 2026)
+## Dove siamo e i prossimi passi (14 dicembre 2026)
 
 Nell'ordine in cui ha senso farli; ogni misura ha i criteri fissati prima del
 run (VALIDATION).
 
-1. **La procedura unica con la conoscenza del lettore di Kintsch** (12
-   dicembre): rileggere gli stessi 60 referti di Radiopaedia (workflow
-   `sample-reading`, `start=0`, `knowledge=true`) e analizzarli scheda per
-   scheda contro il primo run, come sviluppo. Si ripete finché l'analisi non
-   trova più errori universali.
+1. **Ciò che conta per il paziente** (14 dicembre, decisione del titolare):
+   ogni scheda di un caso dice se è un problema per il paziente (sì,
+   possibile, no), giudicato nel contesto come un diagnostico, al posto di
+   «patologico/fisiologico»; nella diagnosi entrano da spiegare solo i problemi
+   e i problemi possibili, il resto è contesto del caso. Rileggere i 60 referti
+   di Radiopaedia (`sample-reading`, `start=0`) come sviluppo e analizzarli.
 2. **La revisione di due persone** su 30 referti mai visti da una correzione
    (`start=60`, `notes=30`; 13 dicembre, decisione del titolare), nella
-   maschera dell'output: 100% delle schede confermate giuste, nessun referto
-   incompleto, almeno 150 schede, limite al 95% sotto il 2%. Se 30 referti
-   danno meno di 150 schede, si aggiungono i referti seguenti dell'estrazione
-   (`start=90`) finché non bastano.
+   maschera dell'output, che conta solo ciò che cambia qualcosa per il
+   paziente (come GREEN): nessuna scheda sbagliata per il paziente, nessun
+   problema mancante, almeno 150 schede, limite al 95% sotto il 2%; gli errori
+   minori contati a parte. Se 30 referti danno meno di 150 schede, si
+   aggiungono i referti seguenti (`start=90`). È il banco della procedura
+   unica.
 3. **I codici dopo il confronto**: solo 33 schede su 310 ne hanno uno nel primo
    run; la causa si legge dalle domande del run (`questions.jsonl`).
-4. **Il banco della procedura unica su ctrate10** (workflow `one-bench`, 13
-   dicembre). I 65 referti letti sono sviluppo; la misura sono gli altri 90,
-   letti dopo le correzioni, con Nemotron gratuito e senza i codici. Il 14
-   dicembre: 40 letti (4,85 USD), regola del banco corretta e fissata, esempi
-   tolti dalla conoscenza degli interpreti; restano 50 referti (circa 6 USD), con i criteri
-   di ctrate9: se passano, si toglie il lettore precedente (`finding_owner`).
+4. **Il lettore precedente** (`finding_owner`, le affermazioni): il banco
+   `one-bench` su ctrate10 (13-14 dicembre, 140 referti letti) contava le
+   caselle del vecchio lettore (dispositivo, "a parte", a chi appartiene una
+   struttura), non ciò che conta per il paziente: archiviato il 14 dicembre.
+   Il lettore precedente si toglie quando la revisione delle persone (punto 2)
+   passa; ciò che la procedura ne usa (l'atlante, l'incertezza scelta per
+   misura) resta.
 5. **Il lato immagine (LIDC-IDRI)**: i run `misura` e `verifica` con le nuove
    domande a VoxTell, poi il confine del volume sui dati nuovi; il notebook
    RIDER per la ripetibilità.

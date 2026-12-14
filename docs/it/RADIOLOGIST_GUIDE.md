@@ -1,7 +1,7 @@
 # Gold set: guida per i radiologi
 
 *[English](../en/RADIOLOGIST_GUIDE.md) · Italiano · versione del 10 ottobre 2026, ruolo di riferimento e ruoli
-multipli dal 31 ottobre, affermazioni dal 2 novembre 2026, maschera dell'output dal 13 dicembre 2026*
+multipli dal 31 ottobre, affermazioni dal 2 novembre 2026, maschera dell'output dal 13 dicembre 2026, ciò che conta per il paziente dal 14 dicembre 2026*
 
 Due radiologi etichettano **da soli e in cieco** le stesse menzioni; un terzo decide i disaccordi. Il sistema non
 è mai mostrato: un suggerimento sbagliato visto prima della lettura la influenza (Dratsch et al., *Radiology*
@@ -125,12 +125,19 @@ contiene controlli che non si vedono, e la seconda persona non vede mai le rispo
    i due nomi (il nome della prima persona sempre uguale). Un referto alla volta: risponde la prima persona, poi la
    seconda, senza guardare.
 2. **Leggere prima tutto il referto**, poi ogni scheda. Una scheda dice le parole, il reperto, lo stato, quando, di
-   chi, la sede e il lato, il valore, la categoria e il codice; "i due lettori non concordano su" nomina un campo
-   lasciato vuoto.
-3. **Ogni scheda: giusta, sbagliata o dubbio.** Sbagliata quando ciò che la scheda dice è falso per il testo;
-   spuntare che cosa è sbagliato (reperto, stato, quando, di chi, sede -- il lato ne fa parte --, valore,
-   categoria, codice, altro) e scrivere la correzione nella nota. Dubbio solo quando è la frase stessa a leggersi
-   in due modi.
+   chi, la sede e il lato, il valore, la categoria, il codice e **se è un problema per il paziente** (sì,
+   possibile, no) con il perché; "i due lettori non concordano su" nomina un campo lasciato vuoto.
+3. **Ogni scheda: giusta, sbagliata, minore o dubbio** (dal 14 dicembre 2026 conta solo ciò che cambia qualcosa
+   per il paziente, come GREEN conta solo gli errori clinicamente significativi). **Sbagliata** quando la scheda
+   cambia qualcosa per il paziente: un problema inventato, o un problema detto innocuo ("no" dove è o può essere un
+   problema), la certezza capovolta (affermato, negato, possibile), l'organo o il lato sbagliato, un cambiamento nel
+   tempo perso o capovolto, la causa proposta dal referto persa. **Minore** quando la scheda sbaglia qualcosa che
+   non cambia niente per il paziente (una categoria, un nome, un valore senza conseguenze). Spuntare che cosa è
+   sbagliato e scrivere la correzione nella nota. Dubbio solo quando è la frase stessa a leggersi in due modi.
+   - **Se è un problema per il paziente:** giudicare come un diagnostico, nel contesto di tutto il referto: le
+     suture dopo un bypass non sono un problema, salvo che il referto ne dica qualcosa; piccoli osteofiti in un
+     paziente anziano sono attesi; un nodulo da seguire è un problema. Una scheda che dice "no" dove il referto dà
+     un problema è sbagliata.
    - **Stato:** presente quando la frase dice che c'è; assente con "no", "without", "not seen", "has resolved";
      normale con "normal", "clear", "patent"; incerto con "likely", "suggestive of", "possible". Una negazione vale
      solo per le parole vicine ("a mass … without local invasion": la massa è presente, l'invasione assente).
@@ -140,8 +147,8 @@ contiene controlli che non si vedono, e la seconda persona non vede mai le rispo
      non ha valore.
    - **Una scheda che il testo non afferma** è sbagliata, qualunque cosa dica.
    - **Un codice mancante** non è sbagliato: "nessun codice" non è un codice sbagliato.
-4. **Alla fine: manca un reperto?** Sì se il referto afferma un reperto che nessuna scheda ha; scrivere quale nella
-   nota.
+4. **Alla fine: manca un problema?** Sì se il referto dice un problema, o un problema possibile, che nessuna scheda
+   ha; scrivere quale nella nota. Un'affermazione normale senza scheda non è un problema mancante.
 5. **L'esito** compare quando hanno risposto tutti e due: due risposte uguali confermano, due diverse vanno a una
    terza persona. Le risposte restano in `data/gold/<set>/output_review.json` (id, nomi, risposte); ciò che si
    scrive a parole resta su questo computer.

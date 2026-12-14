@@ -145,10 +145,19 @@ method, with which interpretation; the name is a label.
 
 1. **One card.** Each finding is described by the same fields (`reading.card`): words, name, category, what is
    observed, its interpretation (present, increased, decreased, normal, abnormal, positive, negative), value,
-   threshold, site, side, method (`observed_by`), time, nature, and the sentence. Only what the text states about
+   threshold, site, side, method (`observed_by`), time, and the sentence. Only what the text states about
    it changes with the context: for a patient, the state (present, absent, uncertain), when (current, past,
-   hypothetical) and whose (the patient, a family member); for a publication, the measures in a population, the
-   direction without a number and what the measures compare. The directive is one (`reading.prompt`), the form is
+   hypothetical), whose (the patient, a family member) and **whether it is a problem for the patient** (yes,
+   possible, no, with why: 14 December 2026, the owner's decision); for a publication, the measures in a population,
+   the direction without a number, what the measures compare and the nature (pathological, physiological). "Is it a
+   problem" is the diagnostician's question, judged in the context of the whole document; "pathological or
+   physiological" describes the thing in general (a raised heart rate with fever is physiological and part of the
+   problem; sutures after a bypass are neither, and no problem unless the text says something of them). Two
+   readings that differ give "possible", a doubt: "no" only when every interpreter says it, so that no problem is
+   lost. In the graph of the case only what is or may be a problem is a finding to explain (the unexplained
+   findings, the lateral cycle); what is no problem stays as the case's context (`case_graph.to_explain`). Before,
+   every affirmed card was a finding to explain: 1008 of 4106 CT-RATE cards of 13-14 December were normal or
+   physiological ("trachea patent"). The directive is one (`reading.prompt`), the form is
    one, and what comes in another form is not read and is counted for its model.
 2. **Comparison before any code.** The two interpreters' cards are compared as two reviewers compare the data
    they extracted on one form (Cochrane MECIR C45-C46): only cards of the same sentence; the same name and thing
@@ -177,7 +186,7 @@ as two with the same HPO code. A card the interpreters did not agree on enters t
 finding stated with uncertainty (doubtful, never decided). When an interpreter gives no reading (an answer cut
 off is not a reading: it is not kept, and the summary says so), nothing of that text is agreed or coded, and
 only labels that name at least two interpreters enter a thesaurus (25 November 2026, after the fifth run). A
-field every card must give (category, specific, method, nature) that one reading does not give and the other does
+field every card must give (category, specific, method, part; a publication's nature) that one reading does not give and the other does
 is the other's, with the doubt `<field>_given_by_one`: not given is not read otherwise (26 November 2026, after
 the seventh run: 270 second readings without a category had been dropped as a disagreement).
 

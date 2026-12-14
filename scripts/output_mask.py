@@ -9,8 +9,9 @@ reading wrote, and say whether a finding is missing.
 ``readings.jsonl`` is the output of the run (``sample_reading.py``, workflow "Sample reading"), downloaded by hand;
 ``test_span.json`` is RaTE-NER's Radiopaedia test file on this computer. One report at a time, in the order of the
 draw: its sentences, then every card -- the words, the finding, its state, when, whose, where, its value, its
-category, its code, and the fields the two interpreters did not agree on -- each answered right, wrong (with the
-fields that are wrong) or doubt, and at the end whether a finding the report states has no card. The report is put
+category, its code, whether it is a problem for the patient and why, and the fields the two interpreters did not
+agree on -- each answered right, wrong for the patient, minor (wrong in what changes nothing for the patient) or
+doubt, and at the end whether a problem the report states has no card (14 December 2026). The report is put
 to the first person, then to the second, who does not see the first's answers. The outcome is shown when both have
 answered; a report decided leaves everyone's list (``evaluation.output_review``: two equal answers confirm, a third
 person decides; the hidden checks against automation bias).
@@ -52,17 +53,22 @@ SUBJECT = {"patient": "il paziente", "family_member": "un familiare"}
 CATEGORY = {"manifestation": "reperto o sintomo", "test": "esame", "score": "punteggio", "outcome": "esito",
             "risk_factor": "fattore di rischio", "form": "forma della malattia"}
 SIDE = {"left": "sinistra", "right": "destra", "both": "entrambi i lati"}
-FIELD = {"name": "reperto", "state": "stato", "time": "quando", "subject": "di chi", "site": "sede",
-         "value": "valore", "category": "categoria", "code": "codice", "other": "altro"}
+FIELD = {"problem": "problema inventato o detto innocuo", "state": "certezza capovolta (certo, negato, possibile)",
+         "site": "organo o lato", "change": "cambiamento nel tempo", "cause": "causa proposta dal referto persa",
+         "subject": "di chi", "name": "nome", "value": "valore", "code": "codice", "other": "altro"}
 CARD_FIELD = {"name": "reperto", "what": "che cosa", "category": "categoria", "specific": "uno solo o un elenco",
               "interpretation": "stato", "state": "stato", "value": "valore", "threshold": "soglia", "site": "sede",
-              "side": "lato", "observed_by": "come è osservato", "nature": "natura", "part": "parte del referto",
+              "side": "lato", "observed_by": "come è osservato", "problem": "è un problema per il paziente?",
+              "problem_why": "perché", "part": "parte del referto",
               "temporality": "quando", "subject": "di chi", "time": "momento"}
-ANSWER = {"right": "giusto", "wrong": "sbagliato", "doubt": "dubbio"}
-OUTCOME = {"right": "confermato giusto", "wrong": "confermato sbagliato", "doubt": "dubbio confermato",
+PROBLEM = {"yes": "sì", "possible": "possibile", "no": "no"}
+ANSWER = {"right": "giusto", "wrong": "sbagliato, cambia qualcosa per il paziente",
+          "minor": "sbagliato, ma non cambia niente per il paziente", "doubt": "dubbio"}
+OUTCOME = {"right": "confermato giusto", "wrong": "confermato sbagliato", "minor": "errore minore confermato",
+           "doubt": "dubbio confermato",
            rr.PENDING: "serve un'altra persona", rr.DISPUTED: "risposte diverse: serve una terza persona",
            orv.THIRD: "il controllo nascosto non torna: serve una terza persona",
-           "none": "non manca niente", "some": "manca qualcosa"}
+           "none": "non manca nessun problema", "some": "manca un problema"}
 
 
 class Sample:
@@ -159,6 +165,11 @@ def describe(card: dict, hpo_names: dict[str, str]) -> list[tuple[str, str]]:
            ("di chi", SUBJECT.get(card.get("subject", ""), card.get("subject") or "—")), ("sede", site),
            ("valore", value), ("categoria", CATEGORY.get(card.get("category", ""), card.get("category") or "—")),
            ("codice", code)]
+    if card.get("problem"):
+        why = card.get("problem_why") or {}
+        why = "; ".join(why.values()) if isinstance(why, dict) else str(why)
+        out.append(("è un problema per il paziente?", PROBLEM.get(card["problem"], card["problem"])
+                    + (f" ({why})" if why else "")))
     return out
 
 
@@ -168,7 +179,7 @@ def page(sample: Sample, people: list[str] | None = None, message: str = "", bad
     out = [_head(message, bad)]
     if not people:
         out.append('<p>Per ogni referto: leggerlo tutto, poi dire di ogni scheda scritta da Melampo se è giusta, '
-                   'sbagliata (e in che cosa) o in dubbio, e alla fine se manca un reperto che il referto afferma. '
+                   'sbagliata in modo che cambia qualcosa per il paziente, sbagliata in un dettaglio che non cambia niente, o in dubbio, e alla fine se manca un problema che il referto dice. '
                    'Ogni referto viene posto alle due persone, una dopo l\'altra: la seconda non vede le risposte '
                    'della prima. Conta quando le due risposte sono uguali; se sono diverse decide una terza '
                    'persona.</p><form class="edit" method="get" action="/"><label>Prima persona<input name="by" '
@@ -204,9 +215,9 @@ def page(sample: Sample, people: list[str] | None = None, message: str = "", bad
         f'&after={quote(note)}">Salta per ora</a>' if len(todo) > 1 else ""
     out.append(f'<form class="review" method="post" action="/answer"><div class="card"><b>Referto {e(note)}</b>'
                f'<div>{text}</div></div><div>Risponde: <b>{e(missing[0])}</b></div>{"".join(cards)}'
-               f'<div class="card"><b>Manca un reperto che il referto afferma?</b><div class="opts">'
-               f'<label><input type="radio" name="missing" value="none" required>no, non manca niente</label>'
-               f'<label><input type="radio" name="missing" value="some">sì, manca qualcosa</label></div>'
+               f'<div class="card"><b>Manca un problema (o un problema possibile) che il referto dice?</b><div class="opts">'
+               f'<label><input type="radio" name="missing" value="none" required>no, non manca nessun problema</label>'
+               f'<label><input type="radio" name="missing" value="some">sì, manca un problema</label></div>'
                f'<label>Che cosa manca, o la correzione delle schede sbagliate (resta su questo computer)'
                f'<textarea name="note"></textarea></label></div>'
                f'<input type="hidden" name="note_id" value="{e(note)}"><input type="hidden" name="turn" '
