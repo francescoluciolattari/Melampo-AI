@@ -212,16 +212,17 @@ testo. `reading.knowledge` dà a ciascun interprete, oltre al testo, solo ciò c
 **il manuale** (`data/reading/manual.md`, che cosa dicono le fonti di come una frase afferma ciò che afferma);
 **l'atlante** -- per ogni struttura che il testo nomina con un nome esatto di UBERON, con un solo senso nel contesto e
 che non sia il modificatore del nome di un'altra struttura, l'organo di cui è parte (raggiunto attraverso `part_of`,
-mai una classe di organi, mai un lato); **esempi verificati** (`reading_memory`, due fonti di meccanismo diverso), i
-più vicini distribuiti a turno così che **ogni interprete abbia i suoi** e un esempio non possa portarli entrambi
-nella stessa direzione. Mai dato: una lettura di questo testo (le risposte del lettore date ai modelli non davano
+mai una classe di organi, mai un lato). **Nessun esempio verificato dal 14 dicembre 2026** (decisione del titolare):
+la lettura deve essere contestuale e semantica su qualunque referto, non per somiglianza con referti già letti; gli
+esempi dati dal 12 al 13 dicembre erano scelti per il referto intero e portavano entrambi gli interpreti nella stessa
+direzione ("evaluated in favor of" letto come affermato due volte). Il manuale dice invece, con le sue fonti, che
+un'interpretazione che chi scrive offre come propria è incerta, qualunque siano le parole. Mai dato: una lettura di questo testo (le risposte del lettore date ai modelli non davano
 guadagno e venivano ripetute: role probe, 13 ottobre). Dopo il confronto **i controlli del lettore**
 (`reading.checks`) svuotano, con un dubbio `checked:<campo>`, ciò che il testo non scrive: un valore il cui numero e
 la cui unità non sono nella sua frase, un lato la cui parola non è scritta per il reperto (né è l'unico lato
 che la sua frase nomina) o è una direzione. Altri due
 controlli sono stati provati sulle 310 schede del primo run e lasciati fuori perché possono sbagliare (la portata del
-rilevatore di asserzioni, 3 su 3 falsi; la sede nel testo, 29 su 29 falsi). La lettura del campione costruisce le
-frasi degli esempi da CT-RATE nel run (`scripts/ctrate_samples.sh`, condiviso con owner-probe).
+rilevatore di asserzioni, 3 su 3 falsi; la sede nel testo, 29 su 29 falsi).
 
 I referti sono passati subito alla procedura unica, per decisione del proprietario del 25 novembre 2026
 (`MELAMPO_REPORT_READER`, predefinito `one`); il lettore precedente (`anatomy`: il lessico, il lettore di Kintsch,

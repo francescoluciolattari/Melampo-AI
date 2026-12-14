@@ -1,4 +1,4 @@
-How a sentence states what it states: what the sources say (version of 11 November 2026).
+How a sentence states what it states: what the sources say (version of 14 December 2026).
 
 1. One sentence, several propositions. "A hypodense lesion in the right kidney (cyst?)" states two: there is a
    lesion (stated) and it is a cyst (questioned). Each proposition has its own polarity, its own commitment of
@@ -17,6 +17,11 @@ How a sentence states what it states: what the sources say (version of 11 Novemb
    - What a word does in its sentence decides, not the word (Skelton 1988: an approximator can work as a shield).
    Hyland (1996) calls the first attribute hedges ("generally", "approximately") and the second reliability
    hedges ("possible", "may", "probably"). Only the reliability, the plausibility shield, is an uncertainty.
+   - A plausibility shield is any form in which the writer offers a judgement as their own instead of stating it:
+     a verb of judging, evaluating, interpreting, considering or favouring, with whatever words and in whatever
+     language. What is seen is stated; the interpretation the writer offers of it is uncertain, at the level
+     the sentence gives (5). An attribution, on the contrary, says whose a finding is or what causes it, as a
+     fact ("due to", "secondary to"): it is stated.
 
 3. Speculation and negation (BioScope, Vincze et al. 2008, which includes radiology reports).
    - A sentence is speculative when "neither its existence nor its non-existence is unequivocally stated".

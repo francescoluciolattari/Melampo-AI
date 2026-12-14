@@ -45,12 +45,11 @@ jobs:
           set -e
           curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
           curl -sSL --fail -o uberon.obo https://github.com/obophenotype/uberon/releases/latest/download/uberon.obo
-      # the sample measured (ctrate10) and the samples of the verified examples given to the interpreters (ctrate8,
-      # ctrate9: their reports are not ctrate10's), drawn by the same script as owner-probe
+      # the sample measured (ctrate10), drawn by the same script as owner-probe
       - name: The samples (CT-RATE)
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          SETS: ctrate8,ctrate9,ctrate10
+          SETS: ctrate10
         run: bash scripts/ctrate_samples.sh
       - name: The previous run
         if: github.event.inputs.resume_run != ''
@@ -77,7 +76,7 @@ jobs:
           uv run --no-sync python scripts/one_bench.py estimate "${ITEMS[@]}" --corpus ctrate_train.jsonl $EXTRA \
             | tee out/estimate.json
           uv run --no-sync python scripts/one_bench.py read "${ITEMS[@]}" --corpus ctrate_train.jsonl \
-            --uberon uberon.obo --memory-items 'owner_items_ctrate[1-9].jsonl' \
+            --uberon uberon.obo \
             --budget "${{ github.event.inputs.budget }}" --out out $EXTRA 2>&1 | tee out/run.log
           uv run --no-sync python scripts/one_bench.py score "${ITEMS[@]}" --readings out/readings.jsonl --uberon uberon.obo \
             --out out/score.json | tee -a out/run.log

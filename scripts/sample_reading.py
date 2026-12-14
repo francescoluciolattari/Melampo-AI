@@ -77,28 +77,12 @@ def reports(rows: list[dict], count: int = NOTES, start: int = 0) -> list[dict]:
     return out
 
 
-def load_knowledge(uberon: Path | None, memory_items: str):
-    """The knowledge of the interpreters (``reading.knowledge``): the manual, the atlas when ``uberon`` is given,
-    the verified examples whose sentences the items of their samples give (CT-RATE, read in the run, never
-    committed); an example whose item changed is not its sentence (``owner_probe.fingerprints``)."""
-    import glob
-
-    from melampo.memory import reading_memory as rm
+def load_knowledge(uberon: Path | None):
+    """The knowledge of the interpreters (``reading.knowledge``): the manual, and the atlas when ``uberon`` is
+    given. No examples since 14 December 2026."""
     from melampo.reading.knowledge import Knowledge
 
-    memory = None
-    if memory_items:
-        op = _script("owner_probe")
-        texts = {}
-        for f in sorted(glob.glob(memory_items)):
-            known = op.fingerprints(Path(f).stem.replace("owner_items_", ""))
-            for x in Path(f).read_text("utf-8").splitlines():
-                if x.strip():
-                    it = json.loads(x)
-                    if known.get(it["item_id"], op.fingerprint(it)) == op.fingerprint(it):
-                        texts[it["item_id"]] = it
-        memory = rm.ReadingMemory.load(None, texts)
-    return Knowledge.load(uberon, memory)
+    return Knowledge.load(uberon)
 
 
 def estimate(notes: list[dict], free: bool = False) -> dict:
@@ -207,8 +191,6 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--free", action="store_true", help="each interpreter by its free variant where there is one")
     ap.add_argument("--resume", type=Path)
     ap.add_argument("--uberon", type=Path, help="uberon.obo: the atlas the interpreters are given")
-    ap.add_argument("--memory-items", default="",
-                    help="glob of the items of the samples of the verified examples (owner_items_ctrate*.jsonl)")
     ap.add_argument("--no-knowledge", action="store_true", help="the interpreters get the text only (before 12 Dec)")
     ap.add_argument("--out", type=Path, default=Path("sample_reading"))
     args = ap.parse_args(argv)
@@ -229,7 +211,7 @@ def main(argv: list[str]) -> int:
         from melampo.reading.normalize import HpoIndex
 
         hpo = HpoIndex(dp.Terms.from_obo(args.hpo.read_text("utf-8", errors="replace").splitlines()))
-    knowledge = None if args.no_knowledge else load_knowledge(args.uberon, args.memory_items)
+    knowledge = None if args.no_knowledge else load_knowledge(args.uberon)
     readers = rs.free_readers(rs.READERS) if args.free else rs.READERS
     counts = run(notes, rs.Router(key, args.budget), readers, args.out, hpo, args.resume, rs.READER_ROOM,
                  knowledge)

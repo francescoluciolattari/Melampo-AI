@@ -4,7 +4,7 @@ before it (``finding_owner``, the claims, the Kintsch reader of ``MELAMPO_REPORT
 
     python scripts/one_bench.py estimate --items owner_items_ctrate10.jsonl --corpus ctrate_train.jsonl
     python scripts/one_bench.py read --items owner_items_ctrate10.jsonl --corpus ctrate_train.jsonl \
-        --hpo hp-full.obo --uberon uberon.obo --memory-items 'owner_items_ctrate[89].jsonl' --out out/ \
+        --uberon uberon.obo --out out/ \
         [--budget 5] [--resume previous/]
     python scripts/one_bench.py score --items owner_items_ctrate10.jsonl --readings out/readings.jsonl \
         --out out/score.json
@@ -13,8 +13,8 @@ The sample: the 300 items of ctrate10 (155 CT-RATE training reports, drawn on 8 
 with ``data/reading/labelling_convention.md`` and adjudicated with a second labeller BEFORE any reading:
 ``data/gold/ctrate10/labels.txt``). Each report is read whole, once, as a case of a public corpus, with exactly the
 procedure every text has (``sample_reading.run``: ``read_text``, the two interpreters with reasoning, the
-knowledge of the Kintsch reader, its checks after the agreement). The knowledge's verified examples come from
-ctrate8 and ctrate9 only: no sentence of ctrate10 is ever given to an interpreter.
+knowledge of the Kintsch reader -- the manual and the atlas, no examples since 14 December -- and its checks after
+the agreement).
 
 ``score`` puts each item's label beside the cards the procedure wrote about that structure in that sentence, and
 counts the criteria of ctrate9 (``owner_probe.criteria``, the same code), fixed before the run:
@@ -309,7 +309,6 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--readings", type=Path)
     ap.add_argument("--hpo", type=Path)
     ap.add_argument("--uberon", type=Path)
-    ap.add_argument("--memory-items", default="")
     ap.add_argument("--budget", type=float, default=5.0)
     ap.add_argument("--free", action="store_true", help="each interpreter by its free variant where there is one")
     ap.add_argument("--resume", type=Path)
@@ -331,10 +330,6 @@ def main(argv: list[str]) -> int:
                 if r.get("status") == "read"} if args.resume else set()
         print(json.dumps(sr.estimate([n for n in notes if n["note_id"] not in done], args.free)))
         return 0
-    import glob
-
-    if any(SAMPLE in Path(f).name for f in glob.glob(args.memory_items)):
-        raise SystemExit("the sentences of the sample measured are never given to the interpreters")
     key = os.environ.get("OPENROUTER_API_KEY", "")
     if not key:
         print("OPENROUTER_API_KEY is not set", file=sys.stderr)
@@ -345,7 +340,7 @@ def main(argv: list[str]) -> int:
         from melampo.memory import disease_profiles as dp
         from melampo.reading.normalize import HpoIndex
         hpo = HpoIndex(dp.Terms.from_obo(args.hpo.read_text("utf-8", errors="replace").splitlines()))
-    knowledge = sr.load_knowledge(args.uberon, args.memory_items)
+    knowledge = sr.load_knowledge(args.uberon)
     readers = rs.free_readers(rs.READERS) if args.free else rs.READERS
     counts = sr.run(notes, rs.Router(key, args.budget), readers, args.out, hpo, args.resume, rs.READER_ROOM,
                     knowledge)

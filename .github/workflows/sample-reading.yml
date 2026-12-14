@@ -29,7 +29,7 @@ on:
         description: "number of a previous run of this workflow to resume (empty = start)"
         default: ""
       knowledge:
-        description: "the interpreters are given the Kintsch reader's knowledge: the manual, the atlas (UBERON), verified examples (CT-RATE, needs the secret HF_TOKEN)"
+        description: "the interpreters are given the Kintsch reader's knowledge: the manual, the atlas (UBERON); no examples since 14 December 2026"
         type: boolean
         default: true
 
@@ -55,14 +55,6 @@ jobs:
           echo "31d254863d2ee7ef959d36ab1dacc13950abb8bb811304d41629106a6c2a399c  test_span.json" | sha256sum -c -
           curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
           curl -sSL --fail -o uberon.obo https://github.com/obophenotype/uberon/releases/latest/download/uberon.obo
-      # the sentences of the verified examples (data/reading/memory.jsonl: CT-RATE samples 5-9), drawn as in
-      # owner-probe by the same script; the texts stay in the run
-      - name: The samples of the verified examples (CT-RATE)
-        if: github.event.inputs.knowledge == 'true'
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          SETS: ctrate8,ctrate9
-        run: bash scripts/ctrate_samples.sh
       - name: The previous run
         if: github.event.inputs.resume_run != ''
         uses: actions/download-artifact@v4
@@ -88,7 +80,7 @@ jobs:
             --notes "${{ github.event.inputs.notes }}" --start "${{ github.event.inputs.start }}" | tee out/estimate.json
           MEMORY=()
           if [ "${{ github.event.inputs.knowledge }}" = "true" ]; then
-            MEMORY=(--uberon uberon.obo --memory-items 'owner_items_ctrate*.jsonl')
+            MEMORY=(--uberon uberon.obo)
           else
             MEMORY=(--no-knowledge)
           fi

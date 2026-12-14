@@ -424,9 +424,9 @@ risks:
       - control: The reader's checks after the agreement, of another mechanism and only those that cannot be wrong -- a value whose number and unit are not in its sentence, a side not written for the finding or written as a direction -- empty the field with a doubt (12 December 2026)
         tests:
           - tests/test_reading.py::test_the_readers_checks_empty_what_the_text_does_not_write
-      - control: The interpreters are given only knowledge that holds whatever the text says -- the manual, the organ of a named part from UBERON, verified examples different for each interpreter -- never a reading of the text, so that the knowledge cannot lead both the same way
+      - control: The interpreters are given only knowledge that holds whatever the text says -- the manual, the organ of a named part from UBERON -- never a reading of the text, and since 14 December 2026 no verified examples (they led both the same way on texts like those already read)
         tests:
-          - tests/test_reading.py::test_the_knowledge_is_rules_facts_and_verified_examples_each_reader_its_own
+          - tests/test_reading.py::test_the_knowledge_is_rules_and_facts_never_examples
           - tests/test_reading.py::test_the_atlas_gives_only_the_organ_a_named_part_belongs_to
       - control: The directive names the errors found, as rules for every text (a side only as written, an artefact is no lesion, an absence written one way, no value without number and unit)
         tests:

@@ -258,19 +258,16 @@ def test_the_directive_names_the_errors_of_the_first_output_review():
     assert c.read({**c.EXAMPLE["case"], "value": {"number": 15, "unit": "mm"}}, "case")["value"]["number"] == 15
 
 
-def test_the_knowledge_is_rules_facts_and_verified_examples_each_reader_its_own(tmp_path):
+def test_the_knowledge_is_rules_and_facts_never_examples(tmp_path):
     """12 December 2026: the interpreters are given knowledge that holds whatever the text says -- the manual, the
-    atlas, verified examples, different for each reader -- never a reading of the text."""
-    from melampo.memory import reading_memory as rm
+    atlas -- never a reading of the text; since 14 December no verified examples either (the owner's decision: the
+    reading must be contextual and semantic on any report, not by likeness to reports already read)."""
     from melampo.reading.knowledge import Knowledge
 
-    examples = [rm.Example(item_id=f"x{i}", sample="s", structure="lung", claims=["finding"],
-                           sentence=f"a nodule {i} in the right lung", mention="lung") for i in range(8)]
-    k = Knowledge(manual="MANUAL TEXT", memory=rm.ReadingMemory(examples), per_reader=2)
-    given = k.examples("a nodule in the lung", ["one", "two"])
-    assert len(given["one"]) == len(given["two"]) == 2 and not set(given["one"]) & set(given["two"])
+    k = Knowledge(manual="MANUAL TEXT")
     blocks = k.block("a nodule in the lung", ["one", "two"])
-    assert "MANUAL TEXT" in blocks["one"] and blocks["one"] != blocks["two"]
+    assert "MANUAL TEXT" in blocks["one"] and blocks["one"] == blocks["two"]
+    assert "already read and verified" not in blocks["one"] and set(k.version()) == {"manual", "atlas"}
     prompts = {}
 
     def chat(name):
@@ -280,7 +277,7 @@ def test_the_knowledge_is_rules_facts_and_verified_examples_each_reader_its_own(
         return ask
     read_text([("", "a nodule in the lung")], "case", {"one": chat("one"), "two": chat("two")}, public=True,
               knowledge=k)
-    assert prompts["one"] != prompts["two"] and prompts["one"].rstrip().endswith("a nodule in the lung")
+    assert prompts["one"].rstrip().endswith("a nodule in the lung") and "MANUAL TEXT" in prompts["one"]
     assert "it prevails over everything above" in prompts["one"]
 
 

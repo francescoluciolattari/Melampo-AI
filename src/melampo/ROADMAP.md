@@ -35,7 +35,9 @@ run (VALIDATION).
    run; la causa si legge dalle domande del run (`questions.jsonl`).
 4. **Il banco della procedura unica su ctrate10** (workflow `one-bench`, 13
    dicembre). I 65 referti letti sono sviluppo; la misura sono gli altri 90,
-   letti dopo le correzioni, con Nemotron gratuito e senza i codici (circa 8 USD), con i criteri
+   letti dopo le correzioni, con Nemotron gratuito e senza i codici. Il 14
+   dicembre: 40 letti (4,85 USD), regola del banco corretta e fissata, esempi
+   tolti dalla conoscenza degli interpreti; restano 50 referti (circa 6 USD), con i criteri
    di ctrate9: se passano, si toglie il lettore precedente (`finding_owner`).
 5. **Il lato immagine (LIDC-IDRI)**: i run `misura` e `verifica` con le nuove
    domande a VoxTell, poi il confine del volume sui dati nuovi; il notebook

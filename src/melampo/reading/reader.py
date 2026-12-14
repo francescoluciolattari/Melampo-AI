@@ -47,8 +47,8 @@ def read_text(sections: list[tuple[str, str]], context: str, chats: dict[str, Ca
     research (CT-RATE, Radiopaedia; 9 December 2026), read as a case and allowed to OpenRouter -- never a patient
     of this practice. ``answers``: the interpreters' answers to the reading already given (a cache: the
     same text is not asked again). ``knowledge``: a ``reading.knowledge.Knowledge`` -- what each interpreter is
-    given besides the text, knowledge that holds whatever the text says, with different verified examples for each
-    (12 December 2026). After the agreement, for every text, the reader's checks (``reading.checks``) empty, with a doubt, what it
+    given besides the text, knowledge that holds whatever the text says: the manual and the atlas (12 December
+    2026; no examples since 14 December). After the agreement, for every text, the reader's checks (``reading.checks``) empty, with a doubt, what it
     knows for certain is not in the text. Returns the agreed cards, each with its concept, and what was asked."""
     if context not in c.CONTEXTS:
         raise ValueError(f"context {context!r}")
