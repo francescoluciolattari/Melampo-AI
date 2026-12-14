@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/melampo-logo-on-dark.png">
+    <img src="docs/assets/melampo-logo-on-light.png" alt="Melampo AI" width="360">
+  </picture>
+</p>
+
 # Project Melampo
 
 Melampo reads the documents of a clinical case (notes, reports, laboratory tables, images) and proposes a

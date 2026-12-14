@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/melampo-logo-on-dark.png">
+    <img src="../assets/melampo-logo-on-light.png" alt="Melampo AI" width="360">
+  </picture>
+</p>
+
 # Melampo: che cos'è e a che cosa serve
 
 *[English](../en/README.md) · Italiano · aggiornato al 13 dicembre 2026*

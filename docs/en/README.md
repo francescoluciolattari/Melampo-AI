@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/melampo-logo-on-dark.png">
+    <img src="../assets/melampo-logo-on-light.png" alt="Melampo AI" width="360">
+  </picture>
+</p>
+
 # Melampo — what it is and what it is for
 
 *English · [Italiano](../it/README.md) · as of 13 December 2026*
