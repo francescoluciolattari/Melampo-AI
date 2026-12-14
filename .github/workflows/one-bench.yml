@@ -79,7 +79,7 @@ jobs:
           uv run --no-sync python scripts/one_bench.py read "${ITEMS[@]}" --corpus ctrate_train.jsonl \
             --uberon uberon.obo --memory-items 'owner_items_ctrate[1-9].jsonl' \
             --budget "${{ github.event.inputs.budget }}" --out out $EXTRA 2>&1 | tee out/run.log
-          uv run --no-sync python scripts/one_bench.py score "${ITEMS[@]}" --readings out/readings.jsonl \
+          uv run --no-sync python scripts/one_bench.py score "${ITEMS[@]}" --readings out/readings.jsonl --uberon uberon.obo \
             --out out/score.json | tee -a out/run.log
           [ -f out/summary.json ] && cat out/summary.json >> "$GITHUB_STEP_SUMMARY" || true
           python -c "import json; s=json.load(open('out/score.json')); print(json.dumps({k: s[k] for k in ('items', 'lost_items', 'passed', 'all_passed')}, indent=1))" >> "$GITHUB_STEP_SUMMARY"

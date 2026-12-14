@@ -78,3 +78,21 @@ def test_nemotron_by_its_free_variant_and_the_estimate_of_muse_alone():
     sr = ob._script("sample_reading")
     note = [{"note_id": "x", "lines": [], "text": "x" * 2000}]
     assert sr.estimate(note, True)["usd"] < sr.estimate(note)["usd"]
+
+
+def test_what_is_another_structure_or_placed_by_the_words_is_aside():
+    """14 December 2026: "small lymph nodes ... carina" (the nodes, placed at the carina) and an abscess "which looks
+    adjacent to the greater curvature of the stomach" were counted as findings of the carina and the stomach."""
+    ob.ANATOMY.update({"lymph node", "carina", "stomach"})
+    carina = {"clause": "Small lymph nodes in the mediastinum, carina.", "mention": "carina", "structure": "carina"}
+    nodes = {"quote": "Small lymph nodes in the mediastinum, carina.", "site": "carina", "what": "lymph nodes",
+             "name": "small lymph nodes in carina", "words": "carina"}
+    assert ob.structures_in("lymph nodes") == ["lymph node"] and not ob.about(nodes, carina)
+    stomach = {"clause": "an abscess which looks adjacent to the greater curvature of the stomach",
+               "mention": "stomach", "structure": "stomach"}
+    abscess = {"quote": stomach["clause"], "site": "greater curvature of stomach", "what": "abscess",
+               "name": "abscess adjacency to stomach",
+               "words": "which looks adjacent to the greater curvature of the stomach"}
+    assert not ob.about(abscess, stomach)
+    wall = {**abscess, "site": "stomach", "what": "gastric wall thickening", "words": "the stomach wall is thick"}
+    assert ob.about(wall, stomach)

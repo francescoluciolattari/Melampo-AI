@@ -111,6 +111,37 @@ def _side_of(structure: str) -> str:
     return "left" if structure.endswith("_left") else "right" if structure.endswith("_right") else ""
 
 
+ANATOMY: set[str] = set()       # UBERON's names and exact synonyms, lower case (``load_anatomy``)
+# single words that UBERON names but that say no structure in a card's "what"
+NOT_A_STRUCTURE = {"tissue", "extension", "segment", "sputum", "suture", "thorax", "abdomen", "vessel", "throat",
+                   "wall", "region", "body", "effusion"}
+
+
+def load_anatomy(path: Path | None) -> None:
+    if path is None or not path.exists():
+        return
+    from melampo.memory import disease_profiles as dp
+
+    terms = dp.Terms.from_obo(path.read_text("utf-8", errors="replace").splitlines())
+    ANATOMY.update(n.lower() for t, n in terms.names.items() if t.startswith("UBERON:"))
+    for t, names in (getattr(terms, "synonyms", {}) or {}).items():
+        if t.startswith("UBERON:"):
+            ANATOMY.update(n.lower() for n in names)
+
+
+def structures_in(what: str) -> list[str]:
+    """The structures a card's "what" names, by UBERON's names ("lymph nodes": lymph node)."""
+    words = [w[:-1] if w.endswith("s") and len(w) > 3 and not w.endswith("ss") else w
+             for w in re.findall(r"[a-z]+", what.lower())]
+    found = []
+    for n in (3, 2, 1):
+        for i in range(len(words) - n + 1):
+            gram = " ".join(words[i:i + n])
+            if gram in ANATOMY and (n > 1 or (len(gram) >= 6 and gram not in NOT_A_STRUCTURE)):
+                found.append(gram)
+    return found
+
+
 def about(card: dict, item: dict) -> bool:
     """Is the card about the item's structure in the item's sentence (the rule declared in the docstring)?"""
     from melampo.memory.spatial_relation import PROJECTION, PROXIMITY, read_relation
@@ -125,6 +156,24 @@ def about(card: dict, item: dict) -> bool:
     needs = [mention, _stems(item["structure"].replace("_", " ")) - GENERIC]
     if mention & PART and organ <= mention:
         needs.append(mention - organ)          # "upper lobe" is of the lung: the part names its organ
+    other = [x for x in structures_in(card.get("what") or "") if not (_stems(x) & (organ | mention))]
+    if other:
+        return False                           # what is seen is another structure: the site only places it
+    words = card.get("words") or ""
+    tokens = list(re.finditer(r"[a-z0-9]+", words.lower()))
+    for need in needs:
+        hit = [i for i, m in enumerate(tokens) if _stems(m.group(0)) & need]
+        if not hit:
+            continue
+        # back from the mention over the words of its phrase and "of" ("the greater curvature of the stomach"), not
+        # over another indicator: is the phrase placed by a spatial indicator?
+        i = hit[0]
+        while i >= 0 and hit[0] - i <= 6:
+            if read_relation(words, tokens[i].start(), "en").kind in (PROXIMITY, PROJECTION):
+                return False                   # the card's own words place it by the structure
+            if i < hit[0] and tokens[i].group(0) in ("in", "at", "on", "within", "inside", "into"):
+                break
+            i -= 1
     for field in ("site", "what", "name"):
         text = card.get(field) or ""
         stems = _stems(text)
@@ -203,6 +252,7 @@ def score(items: list[dict], readings: list[dict]) -> dict:
     labels = op.claims_labels(SAMPLE)
     by_note = {str(r["note_id"]): r for r in readings if r.get("status") == "read"}
     rows, lost = [], []
+    by_id = {it["item_id"]: it for it in items}
     for it in items:
         got = by_note.get(str(it["report"]))
         if got is None:
@@ -220,9 +270,19 @@ def score(items: list[dict], readings: list[dict]) -> dict:
         want, got = op.outcome_of_claims(set(r["gold_claims"])), r["one"]
         have = "aside" if got["verdict"] == "elsewhere" else got["statement"]
         if not r["gold_doubt"] and got["verdict"] != "doubt" and have != want:
+            it = by_id[r["item_id"]]
             errors.append({"item": r["item_id"], "label": "+".join(r["gold_claims"]), "read": have,
+                           # CT-RATE's words: in the run's artifact only, never committed
+                           "structure": it["structure"], "mention": it["mention"], "clause": it["clause"],
                            "cards": got["cards"]})
     w = crit["without_doubt"]
+    one = {r["item_id"]: r["one"] for r in unseen}
+    for kind in ("7_lost_items", "8_given_items"):          # the uncertainty lost or given, to read one by one
+        for item_id in w.get(kind, []):
+            it = by_id[item_id]
+            errors.append({"item": item_id, "criterion": kind[0], "label": "+".join(labels[item_id][0]),
+                           "structure": it["structure"], "mention": it["mention"], "clause": it["clause"],
+                           "cards": one[item_id]["cards"]})
     passed = {"1": w["1_aside_attached_as_certain"] == 0, "2": w["2_findings_set_aside"] == 0,
               "3": w["3_upper_95"] < 0.02, "4": w["4_upper_95"] < 0.02, "6": w["6_doubt_without_upper_95"] < 0.02,
               "7": w["7_upper_95"] < 0.02, "8": w["8_upper_95"] < 0.02,
@@ -258,6 +318,7 @@ def main(argv: list[str]) -> int:
     items = jsonl(args.items)
     check_sample(items)
     if args.cmd == "score":
+        load_anatomy(args.uberon)
         got = score(items, jsonl(args.readings))
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(got, indent=1, ensure_ascii=False) + "\n", "utf-8")
