@@ -268,6 +268,9 @@ class ReportReaders:
     thesaurus: Any = None
     reader: str = ONE
     references: Any = None   # reference_values.ReferenceValues: what a card's measure is compared with
+    # the Kintsch reader's knowledge given to the interpreters (the manual; the atlas with MELAMPO_UBERON): the
+    # same the benches read with, connected to the patient's reading on 15 December 2026
+    knowledge: Any = None
 
     @classmethod
     def from_env(cls) -> ReportReaders:
@@ -326,7 +329,19 @@ class ReportReaders:
                 references = ReferenceValues.load()
             except Exception as error:  # noqa: BLE001 -- without the library a measure is only a measure
                 notes.append(f"references_unavailable:{type(error).__name__}")
-        return cls(linker, lesion, organ, tuple(notes), owner, interpreters, hpo, thesaurus, reader, references)
+        knowledge = None
+        if reader == ONE:
+            from ..reading.knowledge import Knowledge
+
+            uberon = os.environ.get("MELAMPO_UBERON", "").strip()
+            try:
+                knowledge = Knowledge.load(Path(uberon) if uberon and Path(uberon).exists() else None)
+                notes.append("knowledge:manual" + ("+atlas" if knowledge.anatomy is not None else ""))
+            except Exception as error:  # noqa: BLE001 -- without the atlas the manual is still given
+                knowledge = Knowledge.load(None)
+                notes.append(f"knowledge:manual;atlas_unavailable:{type(error).__name__}")
+        return cls(linker, lesion, organ, tuple(notes), owner, interpreters, hpo, thesaurus, reader, references,
+                   knowledge)
 
     # -- the narrative ---------------------------------------------------------------------------------------
     def read_sites(self, text: str, report_id: str) -> dict[str, Any]:
@@ -449,7 +464,8 @@ class ReportReaders:
                                      "reason": "read_by:" + ",".join(interpreters)})
                 continue
             try:
-                got = read_text([("", text)], "case", self.interpreters, hpo=self.hpo, thesaurus=self.thesaurus)
+                got = read_text([("", text)], "case", self.interpreters, hpo=self.hpo, thesaurus=self.thesaurus,
+                                knowledge=self.knowledge)
             except Exception as error:  # noqa: BLE001 -- one document must not stop the case
                 out["texts"].append({"report": source_id, "kinds": routing.get("kinds"), "read": False,
                                      "reason": f"reading_failed:{type(error).__name__}"})
@@ -508,9 +524,12 @@ class ReportReaders:
             for card in cards:
                 if card.get("read_by"):
                     continue            # the extractor's row: its doubts are the extractor's
-                if card["doubts"]:
+                # whether it is a problem, read differently, is "possible": a doubt that stays in the diagnostic
+                # path, never a question for a person (the principle of doubt, 14 December 2026)
+                doubts = [d for d in card["doubts"] if d != "problem"]
+                if doubts:
                     out["to_a_person"].append({"report": source_id, "mention": card.get("words") or card["name"],
-                                               "reason": "doubt:" + ",".join(card["doubts"]),
+                                               "reason": "doubt:" + ",".join(doubts),
                                                "clause": card.get("quote", "")})
                 if (card.get("image") or {}).get("review"):
                     out["to_a_person"].append({"report": source_id, "mention": card.get("words") or card["name"],

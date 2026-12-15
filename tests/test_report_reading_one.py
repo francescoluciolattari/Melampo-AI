@@ -136,3 +136,16 @@ def test_what_is_no_problem_is_the_cases_context_never_a_finding_to_explain():
     assert {f.problem for f in graph.findings} == {"no", "yes"}
     assert [f.words for f in unexplained_findings(graph)] == ["Nodulo di 9 mm nel lobo superiore destro."]
     assert [o.words for o in observations(graph)] == ["Nodulo di 9 mm nel lobo superiore destro."]
+
+
+def test_the_patients_reading_gets_the_knowledge_the_benches_read_with(monkeypatch):
+    """15 December 2026: the samples were read with the Kintsch reader's knowledge (the manual, the atlas); the
+    patient's reading was not given it. It is now, and whether a problem was read differently stays in the path."""
+    from melampo.data.report_reading import ReportReaders
+
+    monkeypatch.setenv("MELAMPO_NARRATIVE_READER", "off")
+    monkeypatch.setenv("MELAMPO_REPORT_READER", "one")
+    monkeypatch.delenv("MELAMPO_UBERON", raising=False)
+    readers = ReportReaders._from_env()
+    assert readers.knowledge is not None and readers.knowledge.manual
+    assert "knowledge:manual" in readers.notes

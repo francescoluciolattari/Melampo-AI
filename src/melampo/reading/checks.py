@@ -113,4 +113,41 @@ def check(cards: list[dict], text: str = "") -> int:
     return emptied
 
 
-__all__ = ["check", "sentence_of", "side_written", "value_written"]
+INVISIBLE = re.compile("[\u200b\u200c\u200d\u2060\ufeff]")
+
+
+def _same(card: dict) -> tuple[str, str]:
+    """The same finding: its name and its side (no effusion on the right, an effusion on the left: no contradiction)."""
+    return re.sub(r"[^a-z0-9]+", " ", str(card.get("name") or "").lower()).strip(), str(card.get("side") or "")
+
+
+def discordances(cards: list[dict], text: str = "") -> int:
+    """What the text itself puts in doubt, found by the reader's side after the agreement (15 December 2026, after
+    the first review of the output on reports never seen): a doubt each, never a changed field.
+
+    * ``report_contradiction``: the same finding of the patient, now, stated present and absent by agreed cards
+      ("the right ovary revealed no adnexal lesions" and "the uterine body is effaced by the adnexal lesion"): both
+      readings are right, the report says two opposite things -- a discordance of the document, for a person. On
+      the cards of 260 reports read from 13 to 15 December (RaTE-NER, CT-RATE) it finds 3, all three true
+      contradictions of the report ("no pericardial effusion-thickening" after an 11 mm pericardial effusion);
+    * ``text_defect``: the card's sentence holds an invisible character (RaTE-NER's "\u200b acute bony injury
+      identified", where a word is missing): the text read is not the text written."""
+    found = 0
+    stated: dict[tuple[str, str], set[str]] = {}
+    agreed = [c for c in cards if "one_interpreter" not in (c.get("doubts") or [])
+              and c.get("subject", "patient") == "patient" and c.get("temporality", "current") in ("current", "")]
+    for card in agreed:
+        if card.get("state") in ("present", "absent") and _same(card)[0]:
+            stated.setdefault(_same(card), set()).add(card["state"])
+    for card in agreed:
+        if stated.get(_same(card)) == {"present", "absent"}:
+            card.setdefault("doubts", []).append("report_contradiction")
+            found += 1
+    for card in cards:
+        if INVISIBLE.search(str(card.get("quote") or "")) or INVISIBLE.search(sentence_of(card, text) if text else ""):
+            card.setdefault("doubts", []).append("text_defect")
+            found += 1
+    return found
+
+
+__all__ = ["check", "discordances", "sentence_of", "side_written", "value_written"]

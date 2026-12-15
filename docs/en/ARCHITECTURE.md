@@ -157,7 +157,10 @@ method, with which interpretation; the name is a label.
    lost. In the graph of the case only what is or may be a problem is a finding to explain (the unexplained
    findings, the lateral cycle); what is no problem stays as the case's context (`case_graph.to_explain`). Before,
    every affirmed card was a finding to explain: 1008 of 4106 CT-RATE cards of 13-14 December were normal or
-   physiological ("trachea patent"). The directive is one (`reading.prompt`), the form is
+   physiological ("trachea patent"). The patient's reading is given the same knowledge as the benches (the manual,
+   the atlas with `MELAMPO_UBERON`: 15 December 2026), and after the agreement the reader's side marks what the text
+   itself puts in doubt: a finding stated present and absent by the same report, a sentence with an invisible
+   character (`reading.checks.discordances`). The directive is one (`reading.prompt`), the form is
    one, and what comes in another form is not read and is counted for its model.
 2. **Comparison before any code.** The two interpreters' cards are compared as two reviewers compare the data
    they extracted on one form (Cochrane MECIR C45-C46): only cards of the same sentence; the same name and thing

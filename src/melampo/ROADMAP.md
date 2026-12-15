@@ -33,7 +33,11 @@ run (VALIDATION).
    problema mancante, almeno 150 schede, limite al 95% sotto il 2%; gli errori
    minori contati a parte. Se 30 referti danno meno di 150 schede, si
    aggiungono i referti seguenti (`start=90`). È il banco della procedura
-   unica.
+   unica. Il 15 dicembre: 50 referti, 188 schede, nessun errore per il
+   paziente dopo la rilettura dei tre "sbagliati", ma una sola persona guidata
+   (A e B identici): revisione di sviluppo. Il titolare conferma la procedura
+   unica come lettura del progetto; resta la misura con una seconda persona
+   indipendente.
 3. **I codici dopo il confronto**: solo 33 schede su 310 ne hanno uno nel primo
    run; la causa si legge dalle domande del run (`questions.jsonl`).
 4. **Il lettore precedente** (`finding_owner`, le affermazioni): il banco

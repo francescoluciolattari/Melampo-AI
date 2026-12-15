@@ -159,7 +159,10 @@ con quale metodo, con quale interpretazione; il nome è un'etichetta.
    problema si perde. Nel grafo del caso è un reperto da spiegare solo ciò che è o può essere un problema (i reperti
    non spiegati, il ciclo laterale); ciò che non è un problema resta come contesto del caso
    (`case_graph.to_explain`). Prima ogni scheda affermata era un reperto da spiegare: 1008 delle 4106 schede
-   CT-RATE del 13-14 dicembre erano normali o fisiologiche ("trachea pervia"). La direttiva è una (`reading.prompt`), la forma è una,
+   CT-RATE del 13-14 dicembre erano normali o fisiologiche ("trachea pervia"). La lettura del paziente riceve la
+   stessa conoscenza dei banchi (il manuale, l'atlante con `MELAMPO_UBERON`: 15 dicembre 2026), e dopo l'accordo il
+   lato del lettore segna ciò che il testo stesso mette in dubbio: un reperto detto presente e assente dallo stesso
+   referto, una frase con un carattere invisibile (`reading.checks.discordances`). La direttiva è una (`reading.prompt`), la forma è una,
    e ciò che arriva in un'altra forma non si legge e si conta per il suo modello.
 2. **Il confronto prima di ogni codice.** Le schede dei due interpreti si confrontano come due revisori
    confrontano i dati estratti su un modulo comune (Cochrane MECIR C45-C46): solo schede della stessa frase; lo
