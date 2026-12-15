@@ -11,9 +11,12 @@ read, so no model is asked: what is measured is the **diagnostic path** (``case_
 ranking), with the rapid part of the intuition engine as in the pipeline, and the October path on the same
 findings. The reading is measured apart (the output review; ``published_cases.py`` on MedCaseReasoning end to end).
 
-**No circularity.** The HPO annotations the curated profiles come from cite their publications, and some cite the
-same case reports Phenopacket Store curates: the library for this evaluation is built without every annotation whose
-reference is a publication of the store (``curated_profiles.py --exclude-references``, the list given by ``pmids``).
+**No circularity.** The HPO annotations cite their publications, and some cite the same case reports Phenopacket
+Store curates. ``filter-hpoa`` writes the annotations without every line whose reference is a publication of the
+store (the list ``pmids`` gives), and that file is the only one the evaluation reads: for the curated profiles AND for
+the concept graph the rapid part and the October path rank on (``MELAMPO_HPOA_PATH``). The first run (15 December
+2026) gave the concept graph the whole file: the October path's top 1 (30 of 84) was measured on annotations made
+from those very cases, and that run decides nothing.
 
 **The sample, fixed before**: one phenopacket per disease, the first by its id in each disease's cohort, the diseases
 in the order of a draw with the seed below; ``--limit`` of them. The criterion is published_cases.py's (VALIDATION,
@@ -120,7 +123,10 @@ def sample(items: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("pmids", "coverage", "run"))
+    ap.add_argument("cmd", choices=("pmids", "filter-hpoa", "coverage", "run"))
+    ap.add_argument("--hpoa", type=Path, help="filter-hpoa: phenotype.hpoa")
+    ap.add_argument("--exclude", type=Path, help="filter-hpoa: the references to leave out (pmids)")
+    ap.add_argument("--to", type=Path, help="filter-hpoa: the filtered annotations")
     ap.add_argument("--cases", type=Path, required=True)
     ap.add_argument("--mondo", type=Path)
     ap.add_argument("--profiles", default="")
@@ -130,6 +136,20 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--no-october", action="store_true", help="the diagnostic path only (the October path is slow)")
     ap.add_argument("--out", type=Path, default=Path("phenopacket_cases"))
     args = ap.parse_args(argv)
+    if args.cmd == "filter-hpoa":
+        drop = set(args.exclude.read_text("utf-8").split()) if args.exclude else set()
+        kept = removed = 0
+        with args.hpoa.open(encoding="utf-8", errors="replace") as src, args.to.open("w", encoding="utf-8") as dst:
+            for line in src:
+                parts = line.rstrip("\n").split("\t")
+                if not line.startswith(("#", "database_id")) and len(parts) > 4 and \
+                        set(parts[4].replace(",", ";").split(";")) & drop:
+                    removed += 1
+                    continue
+                kept += 1
+                dst.write(line)
+        print(json.dumps({"kept": kept, "removed": removed, "references": len(drop)}))
+        return 0
     items = packets(args.cases)
     if args.cmd == "pmids":
         print("\n".join(sorted({x for p in items for x in pmids(p)})))
@@ -157,6 +177,7 @@ def main(argv: list[str]) -> int:
                "profiles": len(getattr(library, "profiles", {}) or {}),
                "without_mondo": sum(1 for p in chosen if not any(
                    i.startswith("MONDO:") or i in mapping for i in diagnosis_ids(p)))}
+        got["mondo_without_profile"] = got["sample"] - got["with_profile"] - got["without_mondo"]
         (args.out / "coverage.json").write_text(json.dumps(got, indent=1) + "\n", "utf-8")
         print(json.dumps(got))
         return 0
@@ -179,16 +200,17 @@ def main(argv: list[str]) -> int:
             proposals = pipeline._graph_candidates_for(labels)
             out = diagnose(graph_of(p), library, proposals=proposals, below=below)
             ranking = out["ranking"]
+            names = {k for k, ids in library.by_name.items() if disease_id in ids}
+            proposed = pc.position([norm(str(x.get("condition") or x.get("name") or "")) for x in proposals], names)
             row = {"case": str(p.get("id", "")), "disease": disease_id, "status": "evaluated",
                    "case_diagnosis_status": "ok" if ranking else "no_ranking",
                    "rank_case_diagnosis": pc.ranking_position(ranking, disease_id, library),
-                   "ranked": len(ranking),
+                   "ranked": len(ranking), "proposals": len(proposals), "rank_proposed": proposed,
                    "exams_to_propose": len(out.get("exams_to_propose", [])), "rank_october": None}
             if not args.no_october:
                 result = pipeline.run({"case_id": f"ppkt-{p.get('id', '')}", "findings": labels})
                 october = [norm(str(h.get("label") or "")) for h in
                            (result.get("diagnostic_result") or {}).get("october_path", {}).get("differential", [])]
-                names = {k for k, ids in library.by_name.items() if disease_id in ids}
                 row["rank_october"] = pc.position(october, names)
         except Exception as error:  # noqa: BLE001 -- one case must not stop the run; it says why
             row = {"case": str(p.get("id", "")), "disease": disease_id, "status": f"failed:{type(error).__name__}"}

@@ -41,3 +41,13 @@ def test_the_case_holds_the_features_and_never_the_diagnosis(tmp_path):
 def test_an_omim_id_goes_to_the_one_mondo_disease_that_cross_references_it():
     m = pp.to_mondo({"MONDO:1": {"OMIM:152700", "Orphanet:536"}, "MONDO:2": {"OMIM:9"}, "MONDO:3": {"OMIM:9"}})
     assert m == {"OMIM:152700": "MONDO:1", "ORPHA:536": "MONDO:1"}
+
+
+def test_the_annotations_read_leave_out_the_stores_publications(tmp_path, capsys):
+    (tmp_path / "p.txt").write_text("PMID:1\n")
+    (tmp_path / "a.hpoa").write_text("#x\ndatabase_id\tn\tq\th\tr\nOMIM:1\tx\t\tHP:1\tPMID:1\n"
+                                     "OMIM:1\tx\t\tHP:2\tOMIM:1\nOMIM:2\tx\t\tHP:3\tPMID:7;PMID:1\n")
+    assert pp.main(["filter-hpoa", "--cases", str(tmp_path), "--hpoa", str(tmp_path / "a.hpoa"),
+                    "--exclude", str(tmp_path / "p.txt"), "--to", str(tmp_path / "f.hpoa")]) == 0
+    kept = (tmp_path / "f.hpoa").read_text()
+    assert "HP:2" in kept and "HP:1" not in kept and "HP:3" not in kept

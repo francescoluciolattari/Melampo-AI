@@ -328,6 +328,15 @@ presentazione la dice è scartato (`evaluation/case_corpus.py`).
   stesso report). Questo livello decide il percorso di ottobre, con il criterio sopra. (2) **Da capo a fondo**, la
   lettura e il percorso, sui primi 15 casi di MedCaseReasoning con un profilo, nell'ordine del corpus, entro 5 USD:
   riportato con i suoi intervalli, da solo non decide nulla.
+- **Primo run di phenopacket-cases (15 dicembre 2026) -- nullo, non decide nulla**: 200 phenopacket estratti, 84
+  con un profilo; case_diagnosis primi 1 4/84, primi 3 19/84, primi 5 29/84; il percorso di ottobre primo 30/84,
+  primi 5 32/84 (appaiato sui primi 5: 8 contro 11, McNemar p 0,65). Il confronto non è valido: i profili curati
+  avevano escluso le pubblicazioni dello store, ma il grafo dei concetti su cui ordinano la parte rapida e il
+  percorso di ottobre ha ricevuto TUTTO il file delle annotazioni, quelle pubblicazioni comprese -- il primo posto
+  del percorso di ottobre è stato misurato su annotazioni fatte dagli stessi casi. Corretto: un solo file di
+  annotazioni filtrato per i profili e per il grafo dei concetti (`filter-hpoa`); ogni riga del risultato dice ora
+  dove la parte rapida ha messo la diagnosi (`rank_proposed`), per vedere se case_diagnosis perde ciò che la parte
+  rapida ha trovato. Il criterio resta quello fissato; il prossimo run è il primo valido.
 - **Prima copertura (15 dicembre 2026)**: 837 casi caricati, 60 scartati perché la presentazione dice la diagnosi;
   la Release della conoscenza ha 2 profili, quindi si può giudicare 1 caso. Decisione del titolare: entrambe le
   strade -- subito i profili curati (`scripts/curated_profiles.py`: annotazioni HPO con quelle di Orphanet, e i

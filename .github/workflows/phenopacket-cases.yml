@@ -52,14 +52,18 @@ jobs:
           set -e
           mkdir -p out
           uv run --no-sync python scripts/phenopacket_cases.py pmids --cases all_phenopackets.zip > pmids.txt
+          # the annotations without the store's publications: the ONLY annotations this evaluation reads, for the
+          # profiles and for the concept graph of the rapid part and of the October path
+          uv run --no-sync python scripts/phenopacket_cases.py filter-hpoa --cases all_phenopackets.zip \
+            --hpoa phenotype.hpoa --exclude pmids.txt --to phenotype.filtered.hpoa | tee out/hpoa_filter.json
           REVIEW=()
           [ -f knowledge/profiles.json ] && REVIEW=(--release-profiles knowledge/profiles.json --release-names knowledge/names.json)
-          uv run --no-sync python scripts/curated_profiles.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.hpoa \
+          uv run --no-sync python scripts/curated_profiles.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.filtered.hpoa \
             --doid-owl doid.owl --symp symp.obo "${REVIEW[@]}" --exclude-references pmids.txt --out library
           cp library/counts.json out/library_counts.json
       - name: Evaluate
         env:
-          MELAMPO_HPOA_PATH: phenotype.hpoa
+          MELAMPO_HPOA_PATH: phenotype.filtered.hpoa
         run: |
           set -o pipefail
           ARGS=(--cases all_phenopackets.zip --mondo mondo.obo --profiles library/profiles --names library/names.json \
@@ -68,7 +72,7 @@ jobs:
           EXTRA=()
           [ "${{ github.event.inputs.october }}" = "true" ] || EXTRA=(--no-october)
           uv run --no-sync python scripts/phenopacket_cases.py run "${ARGS[@]}" --hpo hp.obo "${EXTRA[@]}" 2>&1 | tee out/run.log
-          for f in library_counts.json coverage.json summary.json; do [ -f "out/$f" ] && cat "out/$f" >> "$GITHUB_STEP_SUMMARY"; done; true
+          for f in hpoa_filter.json library_counts.json coverage.json summary.json; do [ -f "out/$f" ] && cat "out/$f" >> "$GITHUB_STEP_SUMMARY"; done; true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

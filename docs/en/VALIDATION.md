@@ -315,6 +315,14 @@ rejected (`evaluation/case_corpus.py`).
   of the store** (no case judged by a profile made from its own report). This tier decides the October path, by the
   criterion above. (2) **End to end**, the reading and the path, on the first 15 MedCaseReasoning cases with a
   profile, in the corpus's order, within 5 USD: reported with its intervals, it decides nothing on its own.
+- **First phenopacket-cases run (15 December 2026) -- void, decides nothing**: 200 phenopackets drawn, 84 with a
+  profile; case_diagnosis top 1 4/84, top 3 19/84, top 5 29/84; the October path top 1 30/84, top 5 32/84
+  (paired top 5: 8 vs 11, McNemar p 0.65). The comparison is not valid: the curated profiles left out the store's
+  publications, but the concept graph the rapid part and the October path rank on was given the WHOLE annotation
+  file, those publications included -- the October path's top 1 was measured on annotations made from the very
+  cases. Corrected: one filtered annotation file for the profiles and the concept graph (`filter-hpoa`); each
+  result row now says where the rapid part put the diagnosis (`rank_proposed`), to see whether case_diagnosis loses
+  what the rapid part found. The criterion stays as fixed; the next run is the first valid one.
 - **First coverage (15 December 2026)**: 837 cases loaded, 60 rejected because the presentation states the
   diagnosis; the knowledge Release has 2 profiles, so 1 case can be judged. The owner's decision: both ways -- the
   curated profiles at once (`scripts/curated_profiles.py`: HPO annotations with Orphanet's, and the Disease
