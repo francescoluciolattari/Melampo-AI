@@ -25,3 +25,5 @@ python scripts/hpo_probe.py sample --parrot PARROT/data/PARROT_v1_0.jsonl --seed
   coppie su 21 la frase italiana scelta non è la traduzione di quella inglese. Lo stesso accade in 5 coppie su 50
   del campione di sviluppo, dove però l'etichetta era una sola per coppia.
 - Le 28 righe che finiscono con "?" sono da far rivedere a un radiologo.
+
+(15 December 2026: `scripts/hpo_probe.py` was removed with the reader before the one procedure; it stays in the history of the repository.)

@@ -47,8 +47,8 @@ calls billed models or downloads large data.
 ## 4. Adding or changing a reading
 
 1. Write the change and its unit tests.
-2. Draw a fresh sample (`scripts/owner_probe.py sample --seed <new seed>`): it excludes every report of the
-   earlier samples.
+2. Draw a fresh sample: reports no correction has seen (`scripts/sample_reading.py --start <first unseen>` on the
+   drawn RaTE-NER sample, or a new draw with a new seed).
 3. Label it **before** any reader or model runs on it; mark doubtful labels with "?".
 4. Write the criteria in VALIDATION §5 and in the pull request.
 5. Keep the change off in ingestion (an environment variable) until the probe passes.
@@ -64,9 +64,7 @@ calls billed models or downloads large data.
 |---|---|---|
 | `ci` | tests, DVC pins | push, pull request |
 | `docs-check` | registers, links, English and Italian in step | push, pull request |
-| `owner-probe` | whose is the finding: reader, models, claims (inputs `sets`, `arms`, `models`) | manual |
 | `role-probe` | the role of a word: reader and chat models | manual |
-| `hpo-probe` | from a finding to an HPO term | manual |
 | `external-check` | the linker on CRAFT and MedMentions | manual |
 | `public-reports` | public report corpora for the gold-set sample | manual |
 | `ci-probe`, `lattice-probe`, `phrase-probe`, `head-probe`, `verify-probe` | readings of the phrase and their checks | manual |

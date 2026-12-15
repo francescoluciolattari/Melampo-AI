@@ -26,24 +26,24 @@ controllo nomina un test che non esiste. Gravità e probabilità sono prime stim
 
 | Id | Pericolo | Controllo | Stato |
 |---|---|---|---|
-| R01 | reperto attaccato alla struttura sbagliata | lettore e modelli devono essere d'accordo per un reperto certo; altrimenti in dubbio con ogni lettura; una persona solo per una discordanza del documento; le parti lette con UBERON | parziale: 1 su 24 attribuito in silenzio nell'ultimo campione nuovo valido |
-| R02 | reperto giusto tolto | né il lettore né i modelli da soli mettono da parte un reperto | controllato: 0 tolti sui campioni nuovi |
-| R03 | il modello afferma ciò che la frase non dice | le affermazioni devono essere parole copiate; parole marcate diverse invalidano la risposta | controllato |
-| R04 | reperto assente o negato letto come presente | rilevazione delle asserzioni; le osservazioni negate passano fra le normali | controllato |
-| R05 | fatto passato letto come attuale | la storia attaccata come storia | controllato |
+| R01 | reperto attaccato alla struttura sbagliata | gli interpreti della procedura unica devono essere d'accordo per un reperto certo, sede compresa; altrimenti un dubbio tenuto nel percorso con ogni lettura; una persona solo per una discordanza del documento; l'atlante dà solo l'organo di una parte nominata | parziale: revisione dell'output del 15 dicembre 2026, consolidamento di sviluppo (188 schede, 3 sbagliate, nessuna un errore di lettura di Melampo); la seconda persona indipendente è da fare |
+| R02 | reperto giusto tolto | nessun interprete da solo mette da parte un reperto; «nessun problema» solo se lo dicono tutti gli interpreti | parziale: revisione dell'output del 15 dicembre 2026, consolidamento di sviluppo |
+| R03 | il modello afferma ciò che la frase non dice | i controlli del lettore svuotano ciò che il testo non scrive (un valore, un lato); un numero non scritto non si confronta mai | controllato |
+| R04 | reperto assente o negato letto come presente | ogni scheda dice presente o assente, letto da entrambi; letto diversamente, un dubbio; assente e non valutabile tenuti distinti | controllato |
+| R05 | fatto passato letto come attuale | ogni scheda dice il suo tempo e di chi è, letto da entrambi; letto diversamente, un dubbio | controllato |
 | R06 | referto di un paziente mandato fuori dall'ospedale | il router rifiuta i modelli esterni; la procedura unica di lettura legge il testo di un paziente solo con interpreti su questa macchina; le probe richiedono corpora pubblici; un caso va a un servizio esterno solo se dichiarato caso di un corpus pubblico (`read_text(public=True)`) | controllato |
 | R07 | testo non pseudonimizzato nelle revisioni o nell'addestramento | i record di revisione lo rifiutano | controllato |
 | R08 | apprendimento da etichette non confermate | base clinica obbligatoria; una seconda persona conferma le revisioni | controllato |
 | R09 | record di un altro paziente uniti al caso | identificativi esatti; i record estranei non vengono mai presi | controllato |
 | R10 | ipotesi promossa senza conferma | numero minimo di conferme; la promozione chiede una persona | controllato |
 | R11 | il memory retriever riporta prove da una memoria vuota | — | **aperto**: da correggere con un'astensione esplicita |
-| R12 | esame e frase nominano lati diversi | una domanda sul lato a una persona | controllato |
-| R13 | misure fatte su dati usati per tarare | split congelati, campioni nuovi, regola delle risposte perse | controllato |
-| R14 | il modello non risponde | una risposta persa vale «non so» e va a una persona | controllato |
-| R15 | stato normale o fisiologico letto come reperto | i modelli confrontano ogni aspetto con quello abituale; il lettore controlla con HPO e PATO | parziale: 4 su 169 nel run claims2, prima del controllo |
-| R16 | misura giudicata con un valore ricordato | solo una riga di riferimento citata, ricalcolata dal lettore | parziale: 21 righe su 29 verificate; la procedura unica non confronta ancora la misura di una scheda con le righe |
-| R17 | il quesito dell'impegnativa letto come reperto attuale | si leggono le sezioni, le conclusioni e la frase precedente; una contraddizione va alla persona | parziale: 4 su 99 in claims4, prima del controllo |
-| R18 | la procedura unica legge i documenti del paziente prima di essere misurata | una scheda non concordata è un reperto affermato con incertezza; letture appaiate solo nella stessa frase e da ogni interprete; il lettore precedente tenuto per misurare il cambiamento; data la conoscenza del lettore di Kintsch e applicati i suoi controlli (12 dicembre 2026) | parziale: primo run su 60 referti di Radiopaedia, sviluppo: nessun reperto inventato, 3 errori condivisi, doppioni in 20 referti; correzioni dichiarate; la revisione di due persone su referti mai visti è da fare |
+| R12 | esame e frase nominano lati diversi | un lato solo come scritto per il reperto; lo stesso reperto detto presente e assente sullo stesso lato è una discordanza per una persona | parziale: il lato dell'esame rispetto alla frase non è più controllato (lettore precedente tolto, 15 dicembre 2026) |
+| R13 | misure fatte su dati usati per tarare | split congelati, campioni nuovi, criteri della revisione dell'output fissati prima del run | controllato |
+| R14 | il modello non risponde | una risposta persa non è una lettura: niente concordato, niente codificato, il testo dice che non è stato letto | controllato |
+| R15 | stato normale o fisiologico letto come reperto | a ogni scheda si chiede se è o può essere un problema per il paziente; «no» solo se lo dicono tutti gli interpreti | parziale: revisione dell'output del 15 dicembre 2026, consolidamento di sviluppo |
+| R16 | misura giudicata con un valore ricordato | solo una riga della biblioteca, scelta da ogni interprete, ricalcolata dal lettore | parziale: 21 righe su 29 verificate; misurato solo con interpreti di prova |
+| R17 | il quesito dell'impegnativa letto come reperto attuale | ogni scheda dice la parte del documento; le intestazioni la controllano; il sospetto del richiedente è il quesito, mai un reperto attuale | parziale: revisione dell'output del 15 dicembre 2026, consolidamento di sviluppo |
+| R18 | la procedura unica legge i documenti del paziente prima di essere misurata | una scheda non concordata è un reperto affermato con incertezza; letture appaiate solo nella stessa frase e da ogni interprete; data la conoscenza del lettore di Kintsch e applicati i suoi controlli (12 dicembre 2026) | parziale: primo run su 60 referti di Radiopaedia, sviluppo: nessun reperto inventato, 3 errori condivisi, doppioni in 20 referti; correzioni dichiarate; la revisione di due persone su referti mai visti è da fare |
 | R19 | un codice dato prima di confrontare le letture | nessun codice sulla scheda; si codifica solo la lettura concordata, per scelta di ogni interprete | controllato |
 | R20 | la frase di un paziente entra nella conoscenza condivisa | solo le pubblicazioni scrivono il tesauro; il testo di un paziente solo su questa macchina | controllato |
 | R21 | un peso di un profilo da un numero letto male | un solo valore per misura; pesa solo se letto da entrambi gli interpreti; i giudici verificano numeri e direzione | controllato |

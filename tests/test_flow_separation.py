@@ -15,9 +15,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 # where a diagnosis starts and where a person reviews it: the pipeline, the result, the reading of a report, the
-# case folder and the archive of the confirmed cases, the interpreter of the images, the comparison of cases
+# case folder and the archive of the confirmed cases, the comparison of cases
 FLOW = ("melampo.reasoning.clinical_pipeline", "melampo.reasoning.case_diagnosis", "melampo.data.report_reading",
-        "melampo.data.case_review", "melampo.memory.case_base", "melampo.imaging.interpreter",
+        "melampo.data.case_review", "melampo.memory.case_base",
         "melampo.reasoning.case_analogy", "melampo.memory.case_anonymisation")
 SCRIPTS = ("scripts/review_mask.py", "scripts/case_base.py")
 APART = ("melampo.evaluation", "melampo.imaging.longitudinal")

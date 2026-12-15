@@ -2,6 +2,8 @@
 runs no diagnosis; its clinical basis decides the learning cycle; what arrives with it is kept for learning and a
 finding away from the diagnosis goes to the physician; a merge keeps the earlier findings and is read whole."""
 
+import json
+
 from melampo.app import build_default_runtime
 from melampo.data.ingestion import PHYSICIAN_NOTE_KEY
 from melampo.data.report_reading import ReportReaders, build_linker
@@ -11,6 +13,32 @@ from melampo.training.confirmed_case_store import InMemoryConfirmedCaseStore
 from melampo.training.training_extraction import extract_and_purge
 
 LINKER = None
+# what the stand-in interpreters read (15 December 2026: the one procedure is the only reader): a card for each
+# sentence of these reports that describes something, with its site in the report's words
+SAID = {
+    "massa solida di 32 mm": ("Nel lobo superiore destro massa solida di 32 mm a margini spiculati.",
+                              "solid mass", "lobo superiore destro", "right"),
+    "lesione ipodensa di 15 mm": ("Nel lobo epatico destro lesione ipodensa di 15 mm.", "hypodense liver lesion",
+                                  "lobo epatico destro", "right"),
+    "nodulo di 9 mm": ("Nel lobo superiore destro nodulo di 9 mm.", "pulmonary nodule", "lobo superiore destro",
+                       "right"),
+}
+
+
+def _card(words, quote, name, site, side):
+    return {"words": words, "name": name, "category": "manifestation", "specific": True, "what": "",
+            "interpretation": "present", "value": None, "threshold": None, "site": site, "side": side,
+            "observed_by": "imaging", "time": "", "problem": "yes", "problem_why": "a lesion to explain",
+            "part": "findings", "state": "present", "temporality": "current", "subject": "patient", "quote": quote}
+
+
+def _interpreter(prompt):
+    if not prompt.startswith("You read"):
+        return "[]"
+    return json.dumps([_card(w, *said) for w, said in SAID.items() if said[0] in prompt])
+
+
+_interpreter.local_only = True
 
 
 def _pipeline():
@@ -18,7 +46,7 @@ def _pipeline():
     if LINKER is None:
         LINKER = build_linker()[0]
     pipeline = build_default_runtime().pipeline
-    pipeline.ingestion.report_readers = ReportReaders(LINKER, reader="anatomy")
+    pipeline.ingestion.report_readers = ReportReaders(LINKER, interpreters={"a": _interpreter, "b": _interpreter})
     return pipeline
 
 

@@ -45,6 +45,28 @@ COMPARED_IN = {"case": ("state", "temporality", "subject"), "publication": ("dir
 LABELS = ("words", "name", "what", "site", "time")
 
 
+
+# The reading of the uncertainty chosen by measure (14 November 2026): Muse Spark Open's, on ctrate8 and ctrate9
+# (0 lost, 0 given on 293 items), with Nemotron 3 Ultra as the second reader (VALIDATION).
+UNCERTAINTY_FROM = "muse"
+
+
+def uncertainty_readers(valid: dict[str, dict]) -> list[dict]:
+    """The answers whose uncertainty is read (11 November 2026): with ``MELAMPO_UNCERTAINTY_FROM`` set to model
+    names (comma separated, a part of the name is enough), only theirs; unset, the reading chosen by measure
+    (``UNCERTAINTY_FROM``, 14 November 2026: Muse Spark Open); ``all`` or no chosen model among the readers,
+    every model's (their union). The choice is measured, never assumed: on ctrate5 one model gave the
+    uncertainty to 13 stated findings, the other to 1; on ctrate9 Muse lost none and gave none."""
+    import os
+
+    asked = os.environ.get("MELAMPO_UNCERTAINTY_FROM", UNCERTAINTY_FROM)
+    chosen = [m.strip() for m in asked.split(",") if m.strip() and m.strip().lower() != "all"]
+    if not chosen:
+        return list(valid.values())
+    picked = [a for m, a in valid.items() if any(c in m for c in chosen)]
+    return picked or list(valid.values())     # a chosen model that did not answer: all the readings, never none
+
+
 def letters(text: str) -> str:
     return re.sub(r"[^\w]+", " ", str(text).lower()).strip()
 
@@ -66,12 +88,11 @@ def _alike(a: Any, b: Any) -> bool:
 
 def _uncertainty_of(cards: list[tuple[str, dict]]) -> tuple[str, list[str]] | None:
     """When the readings differ on whether a finding is uncertain (one reads "uncertain", another "present" or
-    "absent"), the reading of the uncertainty chosen by measure (``memory.finding_owner.UNCERTAINTY_FROM``, 14
+    "absent"), the reading of the uncertainty chosen by measure (``UNCERTAINTY_FROM``, 14
     November 2026: Muse Spark Open's, 0 lost and 0 given on 293 items of ctrate8-9; ``MELAMPO_UNCERTAINTY_FROM``
     changes it): its state, and who read it. None when no reader was chosen, or the chosen ones differ. Applied to
     the one procedure on 11 December 2026: in the first output review nine hedged findings ("likely", "suggestive
     of") stayed empty, Nemotron reading them stated."""
-    from ..memory.finding_owner import uncertainty_readers
 
     states = {reader: card.get("state") for reader, card in cards}
     if "uncertain" not in states.values() or not set(states.values()) <= {"uncertain", "present", "absent"}:

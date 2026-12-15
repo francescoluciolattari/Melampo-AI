@@ -27,24 +27,24 @@ with a physician.
 
 | Id | Hazard | Control | Status |
 |---|---|---|---|
-| R01 | finding attached to the wrong structure | reader and models must agree for a certain finding; otherwise in doubt with every reading; a person only on a discordance of the document; parts read with UBERON | partial: 1 of 24 attributed silently on the last valid fresh sample |
-| R02 | right finding removed | neither reader nor models alone set a finding aside | controlled: 0 removed on fresh samples |
-| R03 | model states what the sentence does not say | claims must be copied words; other marked words invalidate the answer | controlled |
-| R04 | absent or negated finding read as present | assertion detection; negated observations moved to normal | controlled |
-| R05 | past fact read as current | history attached as history | controlled |
+| R01 | finding attached to the wrong structure | the interpreters of the one procedure must agree for a certain finding, its site included; otherwise a doubt kept in the path with every reading; a person only on a discordance of the document; the atlas gives only the organ of a named part | partial: output review of 15 December 2026, development consolidation (188 cards, 3 wrong, none a reading error of Melampo); the second independent person is to come |
+| R02 | right finding removed | no interpreter alone sets a finding aside; "no problem" only when every interpreter says it | partial: output review of 15 December 2026, development consolidation |
+| R03 | model states what the sentence does not say | the reader's checks empty what the text does not write (a value, a side); a number not written is never compared | controlled |
+| R04 | absent or negated finding read as present | each card says present or absent, read by both; read differently, a doubt; absent and not assessed kept apart | controlled |
+| R05 | past fact read as current | each card says its time and whose it is, read by both; read differently, a doubt | controlled |
 | R06 | patient's report sent outside the hospital | router refuses external models; the one procedure of reading reads a patient's text only with interpreters on this machine; probes need public corpora; a case reaches an external endpoint only declared as a case of a public corpus (`read_text(public=True)`) | controlled |
 | R07 | text not pseudonymised enters review or training | review records refuse it | controlled |
 | R08 | learning from unconfirmed labels | clinical basis required; second person confirms reviews | controlled |
 | R09 | another patient's records merged | exact identifiers; unrelated records never swept in | controlled |
 | R10 | hypothesis promoted without confirmation | minimum confirmations; promotion asks a person | controlled |
 | R11 | memory retriever reports evidence from an empty memory | — | **open**: to fix with an explicit abstention |
-| R12 | exam and sentence name different sides | a laterality question to a person | controlled |
-| R13 | figures measured on tuned data | frozen splits, fresh samples, lost-answer rule | controlled |
-| R14 | model does not answer | a lost answer is "cannot say" and goes to a person | controlled |
-| R15 | a normal or physiological state read as a finding | the models compare each aspect with the usual one; the reader checks with HPO and PATO | partial: 4 of 169 in the claims2 run, before the control |
-| R16 | a measure judged against a remembered value | only a cited reference row, recomputed by the reader | partial: 21 of 29 rows verified; the one procedure does not yet compare a card's measure with the rows |
-| R17 | the referral's question read as a current finding | the sections of the report, the conclusion and the sentence before are read; a contradiction goes to a person | partial: 4 of 99 in claims4, before the control |
-| R18 | the one procedure reads the patient's documents before it is measured | a card not agreed is a finding stated with uncertainty; readings paired only in one sentence and by every interpreter; the reader before kept to measure the change; the Kintsch reader's knowledge given and its checks applied (12 December 2026) | partial: first run on 60 Radiopaedia reports, development: no finding invented, 3 shared errors, duplicates in 20 reports; corrections declared; the review of two people on reports never seen is to run |
+| R12 | exam and sentence name different sides | a side only as written for the finding; the same finding stated present and absent on one side is a discordance for a person | partial: the side of the exam against the sentence is no longer checked (reader before removed, 15 December 2026) |
+| R13 | figures measured on tuned data | frozen splits, fresh samples, criteria of the output review fixed before the run | controlled |
+| R14 | model does not answer | a lost answer is no reading: nothing agreed, nothing coded, the text says it was not read | controlled |
+| R15 | a normal or physiological state read as a finding | every card asked whether it is or may be a problem for the patient; "no" only when every interpreter says it | partial: output review of 15 December 2026, development consolidation |
+| R16 | a measure judged against a remembered value | only a row of the library, chosen by every interpreter, recomputed by the reader | partial: 21 of 29 rows verified; measured with stand-in interpreters only |
+| R17 | the referral's question read as a current finding | each card says the part of the document; the headings check it; the requester's suspicion is the question, never a current finding | partial: output review of 15 December 2026, development consolidation |
+| R18 | the one procedure reads the patient's documents before it is measured | a card not agreed is a finding stated with uncertainty; readings paired only in one sentence and by every interpreter; the Kintsch reader's knowledge given and its checks applied (12 December 2026) | partial: first run on 60 Radiopaedia reports, development: no finding invented, 3 shared errors, duplicates in 20 reports; corrections declared; the review of two people on reports never seen is to run |
 | R19 | a code given before the readings are compared | no code on the card; only the agreed reading is coded, by the choice of every interpreter | controlled |
 | R20 | a patient's sentence enters the shared knowledge | only publications write the thesaurus; a patient's text only on this machine | controlled |
 | R21 | a weight of a profile from a misread number | one value per measure; weighs only when both interpreters read it; the judges verify numbers and direction | controlled |

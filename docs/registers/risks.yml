@@ -11,22 +11,20 @@ risks:
     severity: 4
     probability: 3
     controls:
-      - control: The deterministic reader and the models must agree for a certain finding; otherwise the finding stays in doubt with every reading, and a person decides only a discordance of the document (the principle of doubt, 7 November 2026)
+      - control: The interpreters of the one procedure must agree for a certain finding, its site included; otherwise the card stays a doubt in the diagnostic path with every reading, and a person decides only a discordance of the document (the principle of doubt, 7 November 2026; the reader before the one procedure removed on 15 December 2026)
         tests:
-          - tests/test_finding_owner.py::test_the_reader_and_the_model_decide_together
-          - tests/test_claims_reading.py::test_the_models_one_stream_must_agree_or_it_stays_in_doubt
-          - tests/test_claims_reading.py::test_a_finding_said_its_own_but_only_placed_by_its_own_words_stays_in_doubt
-          - tests/test_claims_reading.py::test_the_principle_of_doubt
-          - tests/test_claims_reading.py::test_the_conclusion_closes_a_doubt_of_reading
-          - tests/test_report_document.py::test_a_finding_read_in_the_referral_goes_to_a_person_and_an_indication_is_kept_as_such
+          - tests/test_reading.py::test_a_field_read_differently_is_a_doubt_never_resolved
+          - tests/test_reading.py::test_a_finding_only_one_named_is_read_again_by_the_other_independently
+          - tests/test_reading.py::test_cards_of_different_sentences_are_never_paired
+          - tests/test_reading_checks.py::test_what_the_text_itself_puts_in_doubt
           - tests/test_pathology_findings.py::test_the_diagnosis_takes_its_items_and_the_clinical_information_is_the_question
           - tests/test_pathology_findings.py::test_items_of_another_section_are_given_only_when_the_diagnosis_names_one_structure
-      - control: A structure the model names is read as the linked one, a part or another with UBERON
+      - control: The site is the card's words, coded afterwards in its sentence; the atlas gives the interpreters only the organ a named part belongs to; a card placed elsewhere is never folded into another
         tests:
-          - tests/test_claims_reading.py::test_a_part_the_model_names_is_the_structure_when_uberon_gives_it_that_part
-          - tests/test_claims_reading.py::test_a_part_the_linked_structure_does_not_have_is_not_made_its_own
-          - tests/test_claims_reading.py::test_another_structure_that_reaches_it_is_a_finding_that_involves_it
-    measured_by: owner-probe, criterion 1 (VALIDATION.md)
+          - tests/test_reading.py::test_the_atlas_gives_only_the_organ_a_named_part_belongs_to
+          - tests/test_reading.py::test_a_card_placed_elsewhere_is_never_folded_into_another_as_a_name_of_it
+          - tests/test_report_reading_one.py::test_the_cards_become_the_findings_of_the_graph_of_the_case
+    measured_by: the output review of the one procedure (VALIDATION.md, 15 December 2026 -- 188 cards of 50 reports, 3 wrong, none of them a reading error of Melampo; the criterion of the second independent person still open)
     status: partial
   - id: R02
     hazard: A right finding is removed from its structure
@@ -35,11 +33,12 @@ risks:
     severity: 4
     probability: 2
     controls:
-      - control: Neither the reader alone nor the models alone set a finding aside
+      - control: No interpreter alone sets a finding aside -- what only one named is read again by the other, independently; "no problem" only when every interpreter says it, and a finding of no problem stays in the case's context
         tests:
-          - tests/test_claims_reading.py::test_what_is_of_another_structure_is_set_aside_only_with_the_reader_or_its_relation_words
-          - tests/test_statement_reading.py::test_a_type_the_reader_contradicts_goes_to_a_person_and_the_models_alone_set_nothing_aside
-    measured_by: owner-probe, criterion 2
+          - tests/test_reading.py::test_a_finding_only_one_named_is_read_again_by_the_other_independently
+          - tests/test_reading.py::test_a_case_asks_whether_it_is_a_problem_and_no_problem_is_lost
+          - tests/test_report_reading_one.py::test_what_is_no_problem_is_the_cases_context_never_a_finding_to_explain
+    measured_by: the output review of the one procedure (VALIDATION.md, 15 December 2026 -- 188 cards of 50 reports, 3 wrong, none of them a reading error of Melampo; the criterion of the second independent person still open)
     status: controlled
   - id: R03
     hazard: A language model states something the sentence does not say
@@ -50,9 +49,8 @@ risks:
     controls:
       - control: Every claim must be words copied from the sentence; an answer about other words is not valid
         tests:
-          - tests/test_claims_reading.py::test_words_not_in_the_sentence_are_dropped_and_other_marked_words_make_the_answer_invalid
-          - tests/test_claims_reading.py::test_a_piece_shortened_with_dots_is_copied_when_every_part_is_there_in_order
-          - tests/test_statement_reading.py::test_the_piece_must_be_in_the_sentence
+          - tests/test_reading.py::test_the_readers_checks_empty_what_the_text_does_not_write
+          - tests/test_report_reading_sides.py::test_a_number_the_sentence_does_not_write_is_never_compared
     status: controlled
   - id: R04
     hazard: An absent or negated finding is read as present
@@ -64,7 +62,8 @@ risks:
       - control: Assertion detection (negation, possibility, time) on every finding
         tests:
           - tests/test_layered_assertion.py::test_a_paraphrase_of_absence_negates_without_a_negation_word
-          - tests/test_claims_reading.py::test_an_absence_listed_as_an_observation_is_an_absence
+          - tests/test_case_graph.py::test_four_states_and_the_difference_between_absent_and_not_assessed
+          - tests/test_reading.py::test_a_field_read_differently_is_a_doubt_never_resolved
     status: controlled
   - id: R05
     hazard: A fact of the past is read as a current finding
@@ -73,9 +72,10 @@ risks:
     severity: 3
     probability: 2
     controls:
-      - control: Past facts are attached as history, not as findings
+      - control: Every card says its time (current or past) and whose it is, read by both interpreters; read differently it is a doubt; past facts are not current findings
         tests:
-          - tests/test_statement_reading.py::test_the_thyroid_gets_its_history_and_the_kidney_its_measure
+          - tests/test_assertion_and_boundary.py::test_a_past_finding_is_not_current
+          - tests/test_reading.py::test_a_field_read_differently_is_a_doubt_never_resolved
     status: controlled
   - id: R06
     hazard: A patient's report is sent to a service outside the hospital
@@ -167,10 +167,12 @@ risks:
     severity: 4
     probability: 2
     controls:
-      - control: A laterality conflict goes to a person, the finding stays where the sentence puts it
+      - control: A side only as the text writes it for the finding (never a direction); a report that states the same finding present and absent on the same side is a discordance for a person; the finding stays where the sentence puts it
         tests:
-          - tests/test_claims_reading.py::test_the_exam_on_one_side_and_the_sentence_on_the_other_goes_to_a_person
-    status: controlled
+          - tests/test_reading.py::test_the_readers_checks_empty_what_the_text_does_not_write
+          - tests/test_reading_checks.py::test_what_the_text_itself_puts_in_doubt
+    measured_by: the output review of the one procedure (VALIDATION.md, 15 December 2026 -- 188 cards of 50 reports, 3 wrong, none of them a reading error of Melampo; the criterion of the second independent person still open); the side of the exam against the side of the sentence is no longer checked since the reader before the one procedure was removed
+    status: partial
   - id: R15
     hazard: A normal or physiological state is read as a finding
     situation: "\"bladder partially filled, anechoic content\" becomes an abnormality of the bladder"
@@ -178,13 +180,11 @@ risks:
     severity: 3
     probability: 3
     controls:
-      - control: The models compare each aspect the sentence describes with the usual one; a model that cannot tell keeps the finding in doubt
+      - control: Every card is asked whether it is or may be a problem for the patient, in context; "no" only when every interpreter says it, two readings that differ give "possible", a doubt kept in the diagnostic path
         tests:
-          - tests/test_claims_reading.py::test_each_aspect_is_compared_with_the_usual_and_the_same_is_normal
-      - control: What the models call usual and the reader knows as a deviation of that tissue (HPO, PATO) stays in doubt, with the reader's reading beside the models'
-        tests:
-          - tests/test_claims_reading.py::test_what_the_models_call_usual_and_the_reader_knows_as_a_deviation_stays_in_doubt
-    measured_by: owner-probe, criterion 4 (VALIDATION.md)
+          - tests/test_reading.py::test_a_case_asks_whether_it_is_a_problem_and_no_problem_is_lost
+          - tests/test_report_reading_one.py::test_what_is_no_problem_is_the_cases_context_never_a_finding_to_explain
+    measured_by: the output review of the one procedure (VALIDATION.md, 15 December 2026 -- 188 cards of 50 reports, 3 wrong, none of them a reading error of Melampo; the criterion of the second independent person still open)
     status: partial
   - id: R16
     hazard: A measure is judged against a value the model remembers
@@ -193,9 +193,8 @@ risks:
     severity: 3
     probability: 3
     controls:
-      - control: The models compare a measure only with a reference row they are given and cite; the reader recomputes the comparison
+      - control: A measure is compared only with a reference row of the library; the reader recomputes the comparison
         tests:
-          - tests/test_reference_values.py::test_a_comparison_the_cited_row_does_not_support_goes_to_a_person
           - tests/test_reference_values.py::test_the_reader_recomputes_the_comparison_of_the_cited_row
       - control: Every reference row has its source, licence and status; only reviewed rows are for clinical use
         tests:
@@ -205,7 +204,7 @@ risks:
           - tests/test_report_reading_sides.py::test_a_measure_both_interpreters_compare_with_one_row_becomes_a_measurement_of_the_library
           - tests/test_report_reading_sides.py::test_interpreters_that_choose_different_rows_leave_the_measure_without_one_and_say_so
           - tests/test_report_reading_sides.py::test_a_number_the_sentence_does_not_write_is_never_compared
-    measured_by: owner-probe, measures compared with a reference (VALIDATION.md); the one procedure's comparison with stand-in interpreters only, to be measured on the bench of December 2026
+    measured_by: the one procedure's comparison with stand-in interpreters only; to be measured on reports with measures
     status: partial
   - id: R17
     hazard: The referral's question or the clinical history is read as a current finding
@@ -214,14 +213,12 @@ risks:
     severity: 4
     probability: 3
     controls:
-      - control: The sections of the report are read (LOINC report sections); a finding read in a section of indication goes to a person, an indication is kept as such
+      - control: Each card says the part of the document its sentence is in, read on the whole document; the report's headings (LOINC report sections) check it, and a part they contradict is a doubt kept in the path; what the requester suspects is the question, a hypothesis, never a current finding
         tests:
-          - tests/test_report_document.py::test_a_finding_read_in_the_referral_goes_to_a_person_and_an_indication_is_kept_as_such
           - tests/test_report_document.py::test_the_kinds_of_section_follow_the_loinc_sections_of_a_report
-      - control: The conclusion and the sentence before are read; a conclusion or an "its" that gives the finding to another structure goes to a person
-        tests:
-          - tests/test_report_document.py::test_its_and_the_conclusion_are_checked_against_the_anatomy
-    measured_by: owner-probe, criterion 4 (VALIDATION.md)
+          - tests/test_report_reading_sides.py::test_a_part_the_heading_contradicts_is_a_doubt_kept_in_the_path
+          - tests/test_report_reading_sides.py::test_what_the_requester_suspects_is_the_question_a_hypothesis_never_a_current_finding
+    measured_by: the output review of the one procedure (VALIDATION.md, 15 December 2026 -- 188 cards of 50 reports, 3 wrong, none of them a reading error of Melampo; the criterion of the second independent person still open)
     status: partial
   - id: R13
     hazard: A performance figure is measured on data the system was tuned on
@@ -233,8 +230,10 @@ risks:
       - control: Frozen test splits and fresh samples with labels written before the run
         tests:
           - tests/test_frozen_split.py::test_development_rows_hold_back_frozen_documents_unless_final
-      - control: A probe run that loses more than 5% of the answers does not count
-        verified_by: scripts/owner_probe.py (lost_answers, valid_for_criteria)
+      - control: The output review counts only with its criteria fixed before the run -- at least 150 cards, none wrong, nothing missing, a 95% bound under 2% -- and a card of another report put in one report in three
+        tests:
+          - tests/test_output_review.py::test_the_criteria_need_150_cards_none_wrong_nothing_missing_and_a_bound_under_2_percent
+          - tests/test_output_review.py::test_two_people_confirm_a_third_decides_and_a_missed_seed_voids_the_answers
     status: controlled
   - id: R14
     hazard: A language model does not answer, or answers out of format
@@ -243,9 +242,9 @@ risks:
     severity: 3
     probability: 3
     controls:
-      - control: A lost or unreadable answer is "cannot say" and sends the item to a person
+      - control: A lost or unreadable answer is no reading -- nothing is agreed, nothing is coded, and the text says it was not read
         tests:
-          - tests/test_statement_reading.py::test_the_models_are_one_stream_and_nothing_gives_way
+          - tests/test_reading.py::test_when_one_interpreter_gives_no_reading_nothing_is_agreed_and_nothing_is_coded
           - tests/test_form_ambiguity.py::test_a_model_that_does_not_answer_makes_the_verify_check_abstain
     status: controlled
   - id: R18
@@ -265,9 +264,6 @@ risks:
           - tests/test_reading.py::test_a_finding_only_one_named_is_read_again_by_the_other_independently
           - tests/test_reading.py::test_cards_of_different_sentences_are_never_paired
           - tests/test_reading.py::test_when_one_interpreter_gives_no_reading_nothing_is_agreed_and_nothing_is_coded
-      - control: The reader before the one procedure is kept (MELAMPO_REPORT_READER=anatomy) to measure the change on the same benches, with criteria fixed before the run
-        tests:
-          - tests/test_report_reading.py::test_the_physician_note_is_read_sites_and_findings_on_the_text
       - control: What the reader before gave its findings is given to the agreed cards without reading the text again (27 November 2026) -- the pathologist's items to the card of the diagnosis, the clinical information read by the card itself as in every text, the image side only for a report paired with its one volume
         tests:
           - tests/test_report_reading_sides.py::test_the_pathologists_diagnosis_takes_its_tnm_grade_and_margins_and_the_clinical_information_is_read_as_any_text

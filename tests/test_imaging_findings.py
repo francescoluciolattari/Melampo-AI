@@ -162,39 +162,6 @@ def test_findings_and_follows_in_falkordb(tmp_path):
     assert n == [1, 90]
 
 
-def test_the_interpreter_makes_findings_only_where_the_clause_describes_something():
-    from melampo.imaging.interpreter import interpret_exam
-
-    report = ("TC addome con mdc. Fegato di dimensioni nei limiti. Al VII segmento epatico lesione ipodensa di 18 mm. "
-              "Milza nei limiti. Non lesioni focali renali.")
-    def site(word, cid, roles=()):
-        at = report.index(word)
-        return {"mention": word, "start": at, "end": at + len(word), "cid": cid, "roles": list(roles)}
-    sites = [site("addome", "abdomen", ["procedure_site"]), site("Fegato", "liver"), site("epatico", "liver"),
-             site("Milza", "spleen"), site("renali", "kidney")]
-    clause = "Al VII segmento epatico lesione ipodensa di 18 mm"
-    lesion = MaskSegmenter({clause: ball((-50, -70, 100), 9)})
-    organ = MaskSegmenter({"liver": LIVER})
-    got = interpret_exam("pt1", "st1", "2026-01-10", "CT", "rep1", report, sites, volume=np.zeros(SHAPE),
-                         affine=AFFINE, frame_of_reference="1.2.3", lesion_segmenter=lesion, organ_segmenter=organ)
-    assert [f.text.mention for f in got] == ["epatico"]
-    f = got[0]
-    assert f.text.clause == clause and f.text.largest_size_mm == 18.0
-    assert f.image.status == fd.AGREE and f.image.size_check == "consistent" and "shape" in f.vectors
-
-
-def test_without_the_segmenter_installed_the_finding_stays_on_the_text():
-    from melampo.imaging.interpreter import interpret_exam
-    from melampo.imaging.segmenters import VoxTellSegmenter
-
-    report = "Lesione ipodensa di 18 mm nel fegato."
-    at = report.index("fegato")
-    got = interpret_exam("pt1", "st1", "2026-01-10", "CT", "rep1", report,
-                         [{"mention": "fegato", "start": at, "end": at + 6, "cid": "liver"}],
-                         volume=np.zeros(SHAPE), affine=AFFINE, lesion_segmenter=VoxTellSegmenter())
-    assert got[0].image.status == fd.NO_IMAGE and got[0].image.notes[0].startswith("segmenter_unavailable")
-
-
 def test_the_parts_of_a_region_are_counted_without_scipy_too():
     two = ball((-60, -70, 100), 6) | ball((-30, -70, 100), 6)
     sizes = fd._components_numpy(two)

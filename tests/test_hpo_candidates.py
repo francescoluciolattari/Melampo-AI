@@ -1,10 +1,6 @@
 """The HPO candidates of a site and the deterministic choice (31 October 2026), on a small synthetic HPO and UBERON
 with the real shapes: a term with a logical definition, terms named after the organ's adjective, descendants."""
 
-import json
-import sys
-from pathlib import Path
-
 from melampo.memory import hpo_candidates as hc
 
 UBERON = """format-version: 1.2
@@ -122,35 +118,6 @@ def test_the_shortlist_keeps_the_general_terms_and_ranks_by_shared_words():
     assert liver[0] == "HP:0002240"                                   # through its layperson synonym
 
 
-def test_the_probe_scores_and_the_model_chooses_among_real_terms(tmp_path, monkeypatch):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-    import hpo_probe as hp
-
-    p = _phenotypes()
-    assert hp.outcome(p, "HP:0033608", "HP:0033609") == "too_general"
-    assert hp.outcome(p, "HP:0033609", "HP:0033608") == "too_specific"
-    assert hp.outcome(p, hp.NONE, "HP:0033608") == "none_for_term"
-    assert hp.outcome(p, None, "HP:0033608") == "abstained"
-    assert hp.parse_letter("B.", 3) == 1 and hp.parse_letter("D", 3) == 3 and hp.parse_letter("??", 3) is None
-    prompt = hp.choice_prompt("nodulo solido", "lung", [("HP:0033609", "Solid pulmonary nodule")], "it")
-    assert "A. Solid pulmonary nodule" in prompt and "B. none of these" in prompt and "Italian" in prompt
-    it = {"HP:0033608": ("Nodulo polmonare", "OFFICIAL")}
-    assert hp.deterministic_it(p, LOBE, "Nel lobo superiore destro nodulo polmonare di 9 mm", it) == \
-        ("HP:0033608", "named")
-    (tmp_path / "hp.obo").write_text(HPO)
-    (tmp_path / "uberon.obo").write_text(UBERON)
-    (tmp_path / "items.jsonl").write_text(json.dumps(
-        {"item_id": "x-en", "pair": "x", "language": "en", "structure": "lung_upper_lobe_right",
-         "mention": "right upper lobe", "clause": "Solid nodule of 12 mm in the right upper lobe"}) + "\n")
-    (tmp_path / "labels.txt").write_text("x|HP:0033609|solid nodule\n")
-    args = type("A", (), dict(hpo=tmp_path / "hp.obo", uberon=tmp_path / "uberon.obo", italian=None,
-                              items=tmp_path / "items.jsonl", labels=tmp_path / "labels.txt", limit=0, models="",
-                              shortlist=5, workers=1))()
-    report = hp.run_probe(args)
-    row = report["rows"][0]
-    assert row["A"]["outcome"] == "exact" and row["gold_in_candidates"] and row["gold_in_shortlist"]
-
-
 def test_a_term_is_kept_only_where_the_sentence_states_it():
     """"Stated, not inferred" (31 October 2026): a choice the sentence does not state climbs to the nearest
     ancestor it states; a name that says only "abnormal, here" is what any abnormal finding at the site states."""
@@ -180,33 +147,6 @@ def test_equivalent_terms_count_as_one_and_the_common_ancestor():
     assert p.equivalent("HP:0000001", "HP:0000002") and not p.equivalent("HP:0033609", "HP:0033612")
     assert p.common_ancestor(["HP:0033609", "HP:0033612"]) == "HP:0033608"
     assert p.common_ancestor(["HP:0033609"]) == "HP:0033609"
-
-
-def test_the_descent_goes_down_the_site_branches_and_the_integration_checks_it():
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-    import hpo_probe as hp
-
-    p = _phenotypes()
-    assert "HP:0031983" in p.descent_roots(LOBE) or "HP:0002088" in p.descent_roots(LOBE)
-    wanted = ["Abnormal lung morphology", "Abnormal pulmonary thoracic imaging finding", "Pulmonary nodule",
-              "Solid pulmonary nodule"]
-
-    def chat(prompt):          # a reader that goes down to the solid nodule, then stops
-        options = [line for line in prompt.splitlines() if line[:2] in {f"{x}." for x in hp.LETTERS}]
-        for line in options:
-            if line[3:] in wanted and f'"{line[3:]}"' not in prompt:
-                return line[0]
-        return options[-1][0]
-
-    term, path = hp.descend(p, chat, LOBE, "Solid nodule of 12 mm", "Solid nodule of 12 mm", "lung", "en")
-    assert term == "HP:0033609" and path[-1] == "HP:0033609"
-    row = {"B:m": {"answer": "HP:0033612"}, "D:m": {"answer": "HP:0033609"},
-           "_english": {"m": "Solid nodule of 12 mm"}}
-    hp.integrate(p, row, LOBE, ["m"], "HP:0033608")
-    assert row["I"]["answer"] == "HP:0033608" and row["I"]["outcome"] == "exact"   # the common term, stated
-    row = {"B:m": {"answer": hp.NONE}, "D:m": {"answer": "HP:0033609"}, "_english": {"m": "x"}}
-    hp.integrate(p, row, LOBE, ["m"], "HP:0033608")
-    assert row["I"]["answer"] is None and row["I"]["why"] == "none_against_a_term"
 
 
 def test_a_hedged_term_is_not_stated():

@@ -21,7 +21,6 @@ wording, never the answers offered.
 
 from __future__ import annotations
 
-import hashlib
 import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -104,66 +103,6 @@ class Question:
         return out
 
 
-def kind_of(evidence: str, models: dict[str, dict], review: str = "") -> str:
-    """The question to ask, from the reader's evidence and the models' answers (the first that applies)."""
-    if review.startswith("the_exam_is_of_the_"):
-        return "laterality"
-    if "outside_the_exam" in evidence:
-        return "outside_the_exam"
-    if "named_only_in_a_differential" in evidence:
-        return "differential"
-    if "describes:" in evidence:
-        return "other_organ"
-    if "landmark" in evidence or any(a.get("linked") == "reference" or a.get("type") == "reference"
-                                     or any(o.get("of") not in (None, "it") for o in a.get("observed", []) or [])
-                                     for a in models.values()):
-        return "reference_or_finding"
-    return "what_does_it_say"
-
-
-def build_question(ownership, *, report: str, language: str, sentence: str, mention: str, start: int,
-                   structure: str, structure_name: str, context: dict | None = None) -> Question:
-    """The question for one reading sent to a person (``finding_owner.Ownership``)."""
-    context = context or {}
-    evidence = ownership.reader or ""
-    kind = kind_of(evidence, ownership.models or {}, getattr(ownership, "review", ""))
-    described = ownership.placed or next((e.split(":", 1)[1] for e in evidence.split(",") if e.startswith("describes:")), "")
-    name_it = _class_name(structure, "it") or structure_name
-    name_en = structure_name or _class_name(structure, "en")
-    fill = {"m": mention, "e": context.get("exam", "") or "?", "b": described or "?"}
-    it, en = KINDS[kind]
-    key = f"{report}|{start}|{mention}|{structure}|{sentence}"
-    return Question(
-        id=hashlib.sha256(key.encode()).hexdigest()[:16], kind=kind, report=report, language=language,
-        sentence=sentence, mention=mention, start=start, structure=structure, structure_name=structure_name,
-        exam=context.get("exam", ""), section=context.get("section", ""),
-        question_it=it.format(s=name_it, **fill), question_en=en.format(s=name_en, **fill),
-        options=[{"code": code, "label_it": v[0], "label_en": v[1], "needs_text": v[4]} for code, v in STATEMENTS.items()],
-        system={"verdict": ownership.verdict, "reason": ownership.reason, "reader": evidence,
-                "models": ownership.models, "placed": ownership.placed,
-                "statement": getattr(ownership, "statement", ""), "piece": getattr(ownership, "piece", ""),
-                "claims": getattr(ownership, "claims", {}), "review": getattr(ownership, "review", "")},
-    )
-
-
-_NAMES: dict[str, dict[str, list[str]]] = {}
-
-
-def _class_name(cid: str, language: str) -> str:
-    """The class's name in the lexicon of the linker, in the language asked (the first, the usual one)."""
-    if not _NAMES:
-        import json
-        from pathlib import Path
-
-        path = Path(__file__).resolve().parents[3] / "data" / "linking" / "anatomy_lexicon.json"
-        try:
-            _NAMES.update(json.loads(path.read_text("utf-8"))["classes"])
-        except Exception:  # noqa: BLE001
-            pass
-    names = (_NAMES.get(cid) or {}).get(language) or []
-    return names[0] if names else ""
-
-
 def decide(question: Question | dict, code: str, text: str = "") -> dict[str, Any]:
     """What an answer means for the item: keep it at the structure (as which statement), set it aside (and of
     what it is), or leave it open."""
@@ -204,5 +143,5 @@ def review_record(question: Question | dict, code: str, decided_by: str, text: s
                         pseudonymised=pseudonymised)
 
 
-__all__ = ["ASIDE", "KEEP", "KINDS", "OPEN", "STATEMENTS", "Question", "build_question", "decide", "kind_of",
+__all__ = ["ASIDE", "KEEP", "KINDS", "OPEN", "STATEMENTS", "Question", "decide",
            "review_record"]

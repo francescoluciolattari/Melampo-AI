@@ -125,9 +125,9 @@ def needed(kinds: set[str]) -> set[str]:
 
 
 def upper_95(errors: int, n: int) -> float:
-    from owner_probe import upper_95 as u
+    from melampo.utils.bounds import upper_error_bound
 
-    return u(errors, n)
+    return upper_error_bound(errors, n)
 
 
 def one(decision, want: set[str]) -> dict:

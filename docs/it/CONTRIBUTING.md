@@ -50,8 +50,8 @@ modelli a pagamento o scarica dati grandi.
 ## 4. Aggiungere o cambiare una lettura
 
 1. Scrivere la modifica e i suoi test.
-2. Estrarre un campione nuovo (`scripts/owner_probe.py sample --seed <seed nuovo>`): esclude tutti i referti dei
-   campioni precedenti.
+2. Estrarre un campione nuovo: referti che nessuna correzione ha visto (`scripts/sample_reading.py --start <primo
+   non visto>` sul campione estratto di RaTE-NER, o una nuova estrazione con un seed nuovo).
 3. Etichettarlo **prima** che qualsiasi lettore o modello giri su di esso; segnare con "?" le etichette in dubbio.
 4. Scrivere i criteri in VALIDATION §5 e nella pull request.
 5. Tenere la modifica spenta nell'acquisizione (con una variabile d'ambiente) finché la probe non passa.
@@ -67,9 +67,7 @@ modelli a pagamento o scarica dati grandi.
 |---|---|---|
 | `ci` | test, pin DVC | push, pull request |
 | `docs-check` | registri, link, inglese e italiano allineati | push, pull request |
-| `owner-probe` | di chi è il reperto: lettore, modelli, affermazioni (input `sets`, `arms`, `models`) | manuale |
 | `role-probe` | il ruolo di una parola: lettore e modelli | manuale |
-| `hpo-probe` | dal reperto al termine HPO | manuale |
 | `external-check` | il linker su CRAFT e MedMentions | manuale |
 | `public-reports` | corpora pubblici di referti per il campione del gold set | manuale |
 | `ci-probe`, `lattice-probe`, `phrase-probe`, `head-probe`, `verify-probe` | letture del sintagma e i loro controlli | manuale |

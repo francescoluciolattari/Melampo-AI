@@ -180,8 +180,6 @@ def test_without_an_exam_each_card_says_why_there_is_no_image(linker):
 def test_the_exam_paired_with_its_report_gives_the_card_its_image_in_the_ingestion(linker):
     """The same path as the reader before: pydicom's CT sample paired with the one imaging report."""
     pytest.importorskip("pydicom")
-    from test_report_reading import _series_payload
-
     from melampo.data.dicom_volume import assess_series
     from melampo.data.document_processing import ClinicalDocumentProcessor
     from melampo.data.ingestion import ClinicalIngestionPipeline
@@ -201,6 +199,30 @@ def test_the_exam_paired_with_its_report_gives_the_card_its_image_in_the_ingesti
     assert finding["image"]["status"] == "agree" and finding["image"]["size_check"] == "consistent"
     assert reading["texts"][0]["image"] == {"looked_for": 1, "why_not": ""}
     json.dumps(reading)
+
+
+def _series_payload(note):
+    from test_dicom_volume import _ct_series
+
+    return {"case_id": "c1", "report_text": note,
+            "attachments": [{"filename": f"IM{i}", "data": item} for i, item in enumerate(_ct_series(20))]}
+
+
+def test_a_report_is_never_read_on_an_exam_it_may_not_describe():
+    from melampo.data.report_reading import _pair
+
+    pair, why = _pair([("note", REPORT, {}), ("attachment-1", REPORT, {})], ["series"])
+    assert pair is None and why == "exam_not_paired:2_imaging_reports,1_volumes"
+    pair, why = _pair([("note", REPORT, {})], ["series", "series"])
+    assert pair is None and why == "exam_not_paired:1_imaging_reports,2_volumes"
+    pair, why = _pair([("note", REPORT, {})], [])
+    assert pair is None and why == "no_volume_in_the_attachments"
+    assert _pair([("note", REPORT, {})], ["series"]) == (("note", "series"), "")
+
+
+def test_a_remote_model_is_refused_for_the_linker():
+    _, notes = build_linker(chat_endpoint="https://api.example.com/v1", chat_models=("m",))
+    assert any(n.startswith("models_refused") for n in notes)
 
 
 # -- the router, the part of the document (27 November 2026) ------------------------------------------------

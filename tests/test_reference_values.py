@@ -3,8 +3,6 @@ model remembers; the reader recomputes the comparison of the cited row."""
 
 import json
 
-from melampo.reading.llm_reading import claims_prompt, read_claims
-from melampo.memory.finding_owner import HERE, UNSURE, FindingOwner
 from melampo.memory.reference_values import (
     ABOVE,
     WITHIN,
@@ -58,47 +56,6 @@ def test_the_reader_recomputes_the_comparison_of_the_cited_row():
     assert check("measures approximately 16mm in width", "pv", "within", [pv]) == "the_reference_says_above"
     assert check("measures approximately 16mm", "other", "above", [pv]) == "the_cited_reference_was_not_given"
     assert check("volume 109 cm3", "pv", "above", [pv]) == "no_measure_in_the_unit_of_the_reference"
-
-
-def test_the_question_gives_the_rows_and_asks_to_cite_them():
-    s = "The portal vein measures approximately 16mm in width"
-    p = " ".join(claims_prompt(s, 4, 15, "portal vein", references=[_row().line()]).split())
-    assert "[pv]" in p and "cite the id" in p and "never compared with a value you remember" in p
-    p = " ".join(claims_prompt(s, 4, 15, "portal vein").split())
-    assert "none for this structure and exam" in p
-
-
-def _owner(answer, rows):
-    def chat(prompt):
-        return json.dumps(answer)
-
-    chats = {"m0": chat, "m1": chat}
-    return FindingOwner(None, chats, question="claims", references=ReferenceValues(rows))
-
-
-def _answer(against):
-    return {"marked": "portal vein", "same": "yes", "observed": [], "normal": [], "past": [], "certainty": [],
-            "alternatives": [], "device": [], "not_assessable": [],
-            "measure": [{"words": "measures approximately 16mm in width", "reference": "pv", "against": against}]}
-
-
-def test_a_comparison_the_cited_row_supports_is_attached_with_its_reference():
-    s = "The portal vein measures approximately 16mm in width"
-    read = read_claims(json.dumps(_answer("above")), s, "portal vein")
-    assert read["measure_refs"] == [{"words": "measures approximately 16mm in width", "reference": "pv",
-                                     "against": "above", "of": ""}]
-    got = _owner(_answer("above"), [_row()])("portal vein", s, 4, "en", "portal_vein_and_splenic_vein")
-    assert got.verdict == HERE and got.claims["measure_refs"][0]["reference"] == "pv"
-
-
-def test_a_comparison_the_cited_row_does_not_support_goes_to_a_person():
-    s = "The portal vein measures approximately 16mm in width"
-    got = _owner(_answer("within"), [_row()])("portal vein", s, 4, "en", "portal_vein_and_splenic_vein")
-    assert got.verdict == UNSURE and "measure_the_reference_says_above" in got.reader
-    # a row the model was not given (one it remembers) is not a reference
-    got = _owner(_answer("above"), [])("portal vein", s, 4, "en", "portal_vein_and_splenic_vein")
-    # a model's error, not a discordance of the document: a doubt kept in the path (9 November 2026)
-    assert got.verdict == "doubt" and "measure_the_cited_reference_was_not_given" in got.reader
 
 
 def test_paragraphs_never_a_chapter_and_their_links(tmp_path):

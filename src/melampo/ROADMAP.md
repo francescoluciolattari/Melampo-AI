@@ -35,24 +35,22 @@ run (VALIDATION).
    aggiungono i referti seguenti (`start=90`). È il banco della procedura
    unica. Il 15 dicembre: 50 referti, 188 schede, nessun errore per il
    paziente dopo la rilettura dei tre "sbagliati", ma una sola persona guidata
-   (A e B identici): revisione di sviluppo. Il titolare conferma la procedura
+   (A e B identici): consolidamento di sviluppo. Il titolare conferma la procedura
    unica come lettura del progetto; resta la misura con una seconda persona
    indipendente.
 3. **I codici dopo il confronto**: solo 33 schede su 310 ne hanno uno nel primo
    run; la causa si legge dalle domande del run (`questions.jsonl`).
-4. **Il lettore precedente** (`finding_owner`, le affermazioni): il banco
-   `one-bench` su ctrate10 (13-14 dicembre, 140 referti letti) contava le
-   caselle del vecchio lettore (dispositivo, "a parte", a chi appartiene una
-   struttura), non ciò che conta per il paziente: archiviato il 14 dicembre.
-   Il lettore precedente si toglie quando la revisione delle persone (punto 2)
-   passa; ciò che la procedura ne usa (l'atlante, l'incertezza scelta per
-   misura) resta.
+4. **Il lettore precedente** (`finding_owner`, le affermazioni): tolto il 15
+   dicembre (decisione del titolare), con le probe `owner-probe` e `hpo-probe`,
+   la memoria degli esempi e gli adattatori dei lettori; ciò che la procedura ne
+   usa resta (l'atlante in `reading/anatomy.py`, l'incertezza scelta per
+   misura in `reading/agreement.py`, il manuale).
 5. **Il lato immagine (LIDC-IDRI)**: i run `misura` e `verifica` con le nuove
    domande a VoxTell, poi il confine del volume sui dati nuovi; il notebook
    RIDER per la ripetibilità.
 6. **Dopo**: la crescita su NLST; il test 2 (appendicite) e il test 3; le
    decisioni su gravità e assenze; l'addestramento (LoRA) quando ci saranno GPU ed etichette
-   confermate da persone (`reader_training.py`).
+   confermate da persone.
 7. **In sospeso** (13 dicembre, decisione del titolare): l'accreditamento
    PhysioNet. CT-RATE e RaTE-NER ne fanno le veci; si riprende solo se serve
    un riferimento che loro non danno.

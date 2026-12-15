@@ -191,8 +191,9 @@ diagnosis and on RIDER, and the comparison of cases counts only those a measure 
 (`imaging/attribute_measures.py`; today none). `imaging/longitudinal.py` stays out of the flow: its constants cite
 no source until they are measured on RIDER and NLST.
 
-The reader before the one procedure (`MELAMPO_REPORT_READER=anatomy`: `finding_owner`, the claims, the Kintsch
-reader) stays until the bench of December 2026 has measured the one procedure against it on the same sample.
+The reader before the one procedure (`finding_owner`, the claims, the Kintsch reader as a reader of reports) was
+removed on 15 December 2026, when the owner confirmed the one procedure as the project's reading; what the one
+procedure uses of it stays (`reading/anatomy.py`, the uncertainty chosen by measure in `reading/agreement.py`).
 
 ## CLI commands
 

@@ -1,7 +1,5 @@
 """What a class of the atlas is, read from UBERON and HPO, the same for every class (11 November 2026)."""
 
-import json
-
 from melampo.memory import class_kinds as ck
 
 HPO = """format-version: 1.2
@@ -67,15 +65,3 @@ def test_a_name_never_crosses_a_parenthesis(monkeypatch):
     assert [m["mention"] for m in propose_mentions(text, linker.lexicon, linker.parts)] == ["left kidney (cyst"]
 
 
-def test_an_item_that_is_not_the_item_labelled_is_known():
-    import sys
-    from pathlib import Path
-
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-    import owner_probe as op
-
-    item = {"clause": "A cyst in the left kidney", "mention": "left kidney", "structure": "kidney_left"}
-    assert op.fingerprint(item) != op.fingerprint({**item, "structure": "kidney_cyst_left"})
-    known = op.fingerprints("ctrate5")
-    assert len(known) == 300 and all(len(v) == 16 for v in known.values())
-    json.dumps(known)

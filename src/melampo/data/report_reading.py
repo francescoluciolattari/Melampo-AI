@@ -1,25 +1,20 @@
-"""Reading the case's reports: the narrative reader and the imaging interpreter, in the ingestion (30 October 2026).
+"""Reading the case's documents, in the ingestion (30 October 2026; the one procedure since 25 November 2026).
 
-Until now the report router (``report_router``) named the interpreters a document needs, and two of them --
-``narrative_reader`` and ``imaging`` -- were measured in their probes but never run on a case. This module runs them
-on what ``ingestion.prepare_payload`` left in the payload: the physician's note and every attachment's text, and
-the DICOM series of the attachments.
+The report router (``report_router``) names the interpreters a document needs; this module runs them on what
+``ingestion.prepare_payload`` left in the payload: the physician's note and every attachment's text, and the DICOM
+series of the attachments.
 
-* **Narrative reader.** The known anatomical names of each text (``memory.mention_finder.propose_mentions``: lexicon and part
-  table, longest first) are linked in their sentence by the ``AnatomyLinker`` (the report read as a whole,
-  ``ReportState``). An accepted link becomes a site row (``report_graph.site_row``: structure, roles,
-  qualifiers); an abstention keeps its reason, and is what a person reads. When the reader's resources and a
-  local model are configured (below), the linker runs with the Kintsch reader in "review" mode and the model's
-  choice: a disagreement is an abstention, never a silent link.
-* **Imaging interpreter.** In every text read, the sites become findings (``imaging.interpreter.interpret_exam``:
-  a site the clause describes with a size, a character, a degree or a hedge); a text that is not an imaging
-  report keeps them on the text (``not_an_imaging_report``). The findings always have their text side. The image
-  side is added only to an imaging report's findings, when the exam is paired with that report without
-  ambiguity -- exactly one imaging report and exactly one usable volume series among the
-  attachments, of a compatible modality -- and the segmenters are configured: VoxTell isolates the lesion the
-  clause describes, TotalSegmentator gives the patient's atlas, and ``findings.image_evidence`` checks organ,
-  size and character. Otherwise each finding says why there is no image (``exam_not_paired``,
-  ``segmenters_not_configured``, ``segmenter_unavailable:...``): never a silent gap.
+* **The one procedure of reading** (``melampo.reading``, ``read_one``): every text of the case is read with the
+  same card, the same interpreters and the same comparison as the medical publications; the codes are chosen
+  after the agreement, and what the interpreters read differently stays a doubt in the diagnostic path. Since
+  15 December 2026 it is the only reader: the reader before it (``finding_owner``, the claims, the Kintsch
+  reader as a reader of reports) was removed, measured and replaced (VALIDATION, 2026-12-15).
+* **Sites.** The linker (``read_sites``: lexicon, part table, ``AnatomyLinker``) still gives the anatomical sites
+  the clinical pipeline asks for, and the code of a card's site (``site_code``).
+* **The exam.** The image side is added only to an imaging report's findings, when the exam is paired with that
+  report without ambiguity -- exactly one imaging report and exactly one usable volume series among the
+  attachments -- and the segmenters are configured. Otherwise the reading says why there is no image
+  (``exam_not_paired``, ``segmenters_not_configured``, ``segmenter_unavailable:...``): never a silent gap.
 
 Nothing here changes the diagnosis: the reading travels with the case (``CaseContext.provenance["report_reading"]``)
 with the list of what a person must look at. Patient data stay on this machine: the only model the linker may ask
@@ -32,11 +27,10 @@ Configuration (environment, read by ``ReportReaders.from_env``):
 * ``MELAMPO_CI_RESOURCES`` -- directory written by ``scripts/build_ci_resources.py``: the Kintsch reader, in
   "review" mode.
 * ``MELAMPO_LOCAL_CHAT_ENDPOINT`` and ``MELAMPO_LOCAL_CHAT_MODELS`` (comma-separated) -- the local models of the
-  linker's choice stage and the readers of the claims. The readers chosen by measure (14 November 2026,
+  linker's choice stage and the interpreters of the one procedure. The readers chosen by measure (14 November 2026,
   ctrate8 and ctrate9): Nemotron 3 Ultra and Muse Spark Open, both with reasoning, written with the server's
   names and ``+reasoning`` (``nemotron-3-ultra+reasoning,muse-spark-open+reasoning``); Gemma 4 31B is an option.
   ``MELAMPO_LOCAL_CHAT_EXTRA`` (JSON): how this server is asked to reason, when not through the chat template.
-* ``MELAMPO_OWNER_QUESTION`` -- ``claims`` (default since 14 November 2026), ``statement`` or ``owner``.
 * ``MELAMPO_UNCERTAINTY_FROM`` -- whose reading of the uncertainty is kept (default: Muse's; ``all``: every
   model's).
 * ``MELAMPO_IMAGING_SEGMENTERS=voxtell`` -- VoxTell and TotalSegmentator (``MELAMPO_IMAGING_DEVICE``: cuda or cpu).
@@ -55,12 +49,13 @@ IMAGING_KIND = "imaging_report"
 NARRATIVE = "narrative_reader"
 ENV = ("MELAMPO_NARRATIVE_READER", "MELAMPO_UBERON", "MELAMPO_CI_RESOURCES", "MELAMPO_LOCAL_CHAT_ENDPOINT",
        "MELAMPO_LOCAL_CHAT_MODELS", "MELAMPO_IMAGING_SEGMENTERS", "MELAMPO_IMAGING_DEVICE",
-       "MELAMPO_OWNER_QUESTION", "MELAMPO_LOCAL_CHAT_EXTRA", "MELAMPO_REPORT_READER", "MELAMPO_HPO_OBO",
+       "MELAMPO_LOCAL_CHAT_EXTRA", "MELAMPO_HPO_OBO",
        "MELAMPO_THESAURUS", "MELAMPO_DISEASE_PROFILES")
 # the one procedure of reading (25 November 2026, the owner's decision): every document of the case is read with the
 # same card, the same interpreters and the same comparison as the medical publications (``melampo.reading``);
-# "anatomy" is the reader before it, kept only to measure the change on the same benches
-ONE, ANATOMY = "one", "anatomy"
+# confirmed as the project's reading on 15 December 2026, when the reader before it (``finding_owner``, the claims,
+# ``MELAMPO_REPORT_READER=anatomy``) was removed
+ONE = "one"
 _BUILT: dict[tuple[str, ...], "ReportReaders"] = {}
 
 
@@ -134,77 +129,6 @@ def build_linker(uberon: str | None = None, ci_resources: str | None = None, cha
     return al.AnatomyLinker(lexicon, pool, equivalent, **kwargs), notes
 
 
-def finding_owner(linker: Any) -> tuple[Any, str]:
-    """The two readers of "is the clause about this structure" (``finding_owner``): the linker's Kintsch reader, or
-    one built on the chunk lattice alone (it needs no corpus), and the linker's local models if there are any."""
-    from ..memory.finding_owner import FindingOwner
-
-    reader = getattr(linker, "ci_reader", None)
-    if reader is None:
-        try:
-            from ..memory import chunk_lattice as cl
-            from ..memory.ci_reader import CIReader
-            from ..memory.longer_names import LongerNames
-
-            lattice = getattr(linker, "chunk_lattice", None) or cl.ChunkLattice(
-                cl.BlockMemory.load(cl.DEFAULT_PATH, LongerNames.load().names, cl.load_anatomy_names()))
-            reader = CIReader(lattice)
-        except Exception as error:  # noqa: BLE001 -- without the lattice's data the owner is not built
-            return None, f"finding_owner_unavailable:{type(error).__name__}"
-    chats = dict(getattr(linker, "chats", None) or {})
-    anatomy, note = None, ""
-    uberon = os.environ.get("MELAMPO_UBERON")
-    if uberon and Path(uberon).exists():
-        from ..memory.finding_owner import Anatomy
-
-        try:
-            anatomy, note = Anatomy.from_uberon(Path(uberon)), "+uberon"
-        except Exception as error:  # noqa: BLE001 -- the owner reads without the organs
-            note = f"+uberon_unavailable:{type(error).__name__}"
-    # the question asked of the models: "is the finding of this structure?" (default) or, once measured, "what
-    # does the sentence say of this structure?" (MELAMPO_OWNER_QUESTION=statement, 1 November 2026)
-    # ... or claim by claim (MELAMPO_OWNER_QUESTION=claims, 2 November 2026), with what the reader knows of
-    # abnormalities from HPO and PATO (MELAMPO_HPO, MELAMPO_PATO)
-    # claim by claim is the default since 14 November 2026: on ctrate9 (293 items labelled before any reading)
-    # Nemotron 3 Ultra and Muse Spark Open, both with reasoning, read it with 0 errors and 3 doubts (VALIDATION)
-    question = os.environ.get("MELAMPO_OWNER_QUESTION", "claims")
-    question = question if question in ("owner", "statement", "claims") else "claims"
-    anomalies = None
-    if question == "claims":
-        from ..memory.what_is_said import AnomalyWords
-
-        try:
-            anomalies = AnomalyWords.from_env()
-        except Exception as error:  # noqa: BLE001 -- the reader checks less without the ontologies
-            note += f"+anomalies_unavailable:{type(error).__name__}"
-    references = None
-    if question == "claims":
-        # the reference library (4 November 2026): the table, and the local paragraphs of its sources
-        # (MELAMPO_REFERENCE_PASSAGES); without it a measure is only a measure
-        from ..memory.reference_values import ReferenceValues
-
-        try:
-            references = ReferenceValues.load()
-        except Exception as error:  # noqa: BLE001
-            note += f"+references_unavailable:{type(error).__name__}"
-    phenotypes = None
-    if question == "claims":
-        # the concept of what is seen, in the same reading (14 November 2026): HPO (MELAMPO_HPO_OBO), UBERON
-        # (MELAMPO_UBERON) and PATO (MELAMPO_PATO); without them the words are read and no term is chosen
-        hpo, pato = os.environ.get("MELAMPO_HPO_OBO", ""), os.environ.get("MELAMPO_PATO", "")
-        if hpo and uberon and Path(hpo).exists() and Path(uberon).exists():
-            from ..memory import hpo_candidates as hc
-
-            try:
-                phenotypes = hc.load(Path(hpo), Path(uberon), Path(pato) if pato else None)
-                note += "+concepts"
-            except Exception as error:  # noqa: BLE001
-                note += f"+concepts_unavailable:{type(error).__name__}"
-    return (FindingOwner(reader, chats, anatomy, question=question, anomalies=anomalies, references=references,
-                         phenotypes=phenotypes),
-            "finding_owner:reader" + ("+models" if chats else "") + note + (f":{question}" if question != "owner" else ""))
-
-
 def one_procedure_interpreters() -> tuple[dict[str, Any], list[str]]:
     """The interpreters of the one procedure for a patient's documents: the models of
     ``MELAMPO_LOCAL_CHAT_MODELS`` on ``MELAMPO_LOCAL_CHAT_ENDPOINT`` (this machine only), with the room a whole
@@ -260,13 +184,11 @@ class ReportReaders:
     lesion_segmenter: Any = None
     organ_segmenter: Any = None
     notes: tuple[str, ...] = ()
-    owner: Any = None        # finding_owner.FindingOwner: is the clause about the structure (31 October 2026)
     # the one procedure (25 November 2026): the interpreters on this machine, HPO for the codes afterwards, the
-    # thesaurus of the knowledge; ``reader``: ONE, or ANATOMY to measure the reader before it
+    # thesaurus of the knowledge
     interpreters: dict[str, Any] | None = None
     hpo: Any = None
     thesaurus: Any = None
-    reader: str = ONE
     references: Any = None   # reference_values.ReferenceValues: what a card's measure is compared with
     # the Kintsch reader's knowledge given to the interpreters (the manual; the atlas with MELAMPO_UBERON): the
     # same the benches read with, connected to the patient's reading on 15 December 2026
@@ -304,44 +226,27 @@ class ReportReaders:
             lesion = VoxTellSegmenter(device=device)
             organ = TotalSegmentatorSegmenter(fast=False, device="gpu" if device == "cuda" else "cpu")
             notes.append(f"segmenters:voxtell+totalsegmentator:{device}")
-        owner = None
-        reader = os.environ.get("MELAMPO_REPORT_READER", ONE).strip().lower() or ONE
-        if reader not in (ONE, ANATOMY):
-            notes.append(f"report_reader_unknown:{reader}:one_used")
-            reader = ONE
-        if reader == ANATOMY and linker is not None and os.environ.get(
-                "MELAMPO_FINDING_OWNER", "on").lower() not in ("off", "0", "false", "no"):
-            owner, why = finding_owner(linker)
-            notes.append(why)
-        interpreters, hpo, thesaurus = None, None, None
-        if reader == ONE:
-            interpreters, built = one_procedure_interpreters()
-            notes += built
-            hpo, thesaurus = _hpo_and_thesaurus(notes)
-            notes.append("report_reader:one")
-        else:
-            notes.append("report_reader:anatomy")
+        interpreters, built = one_procedure_interpreters()
+        notes += built
+        hpo, thesaurus = _hpo_and_thesaurus(notes)
+        notes.append("report_reader:one")
+        from ..memory.reference_values import ReferenceValues
+
         references = None
-        if reader == ONE:
-            from ..memory.reference_values import ReferenceValues
+        try:
+            references = ReferenceValues.load()
+        except Exception as error:  # noqa: BLE001 -- without the library a measure is only a measure
+            notes.append(f"references_unavailable:{type(error).__name__}")
+        from ..reading.knowledge import Knowledge
 
-            try:
-                references = ReferenceValues.load()
-            except Exception as error:  # noqa: BLE001 -- without the library a measure is only a measure
-                notes.append(f"references_unavailable:{type(error).__name__}")
-        knowledge = None
-        if reader == ONE:
-            from ..reading.knowledge import Knowledge
-
-            uberon = os.environ.get("MELAMPO_UBERON", "").strip()
-            try:
-                knowledge = Knowledge.load(Path(uberon) if uberon and Path(uberon).exists() else None)
-                notes.append("knowledge:manual" + ("+atlas" if knowledge.anatomy is not None else ""))
-            except Exception as error:  # noqa: BLE001 -- without the atlas the manual is still given
-                knowledge = Knowledge.load(None)
-                notes.append(f"knowledge:manual;atlas_unavailable:{type(error).__name__}")
-        return cls(linker, lesion, organ, tuple(notes), owner, interpreters, hpo, thesaurus, reader, references,
-                   knowledge)
+        uberon = os.environ.get("MELAMPO_UBERON", "").strip()
+        try:
+            knowledge = Knowledge.load(Path(uberon) if uberon and Path(uberon).exists() else None)
+            notes.append("knowledge:manual" + ("+atlas" if knowledge.anatomy is not None else ""))
+        except Exception as error:  # noqa: BLE001 -- without the atlas the manual is still given
+            knowledge = Knowledge.load(None)
+            notes.append(f"knowledge:manual;atlas_unavailable:{type(error).__name__}")
+        return cls(linker, lesion, organ, tuple(notes), interpreters, hpo, thesaurus, references, knowledge)
 
     # -- the narrative ---------------------------------------------------------------------------------------
     def read_sites(self, text: str, report_id: str) -> dict[str, Any]:
@@ -373,35 +278,6 @@ class ReportReaders:
                 abstentions.append({**m, "reason": result.reason, "options": list(result.options)[:5],
                                     "proposal": result.fallback or ""})
         return {"report": report_id, "language": language, "sites": sites, "abstentions": abstentions}
-
-    # -- the exam --------------------------------------------------------------------------------------------
-    def read_exam(self, case_key: str, report: dict[str, Any], text: str, volume: dict[str, Any] | None,
-                  why_no_image: str, set_aside: list | None = None,
-                  questions: list | None = None, statements: list | None = None) -> list[dict[str, Any]]:
-        """The findings of one imaging report, with the image side when ``volume`` (array, affine, modality,
-        study) is given and the segmenters are there."""
-        from ..imaging.interpreter import interpret_exam
-
-        kwargs: dict[str, Any] = {}
-        modality = (volume or {}).get("modality") or ""
-        if volume is not None and self.lesion_segmenter is not None:
-            kwargs = {"volume": volume["array"], "affine": volume["affine"],
-                      "frame_of_reference": volume.get("frame_of_reference") or "",
-                      "lesion_segmenter": self.lesion_segmenter, "organ_segmenter": self.organ_segmenter,
-                      "contrast": volume.get("contrast") or "unknown"}
-        elif volume is not None:
-            why_no_image = "segmenters_not_configured"
-        findings = interpret_exam(case_key, (volume or {}).get("study") or report["report"], "", modality,
-                                  report["report"], text, report["sites"], language=report["language"],
-                                  ownership=self.owner, set_aside=set_aside, questions=questions,
-                                  statements=statements, **kwargs)
-        rows = []
-        for f in findings:
-            row = f.as_row()
-            if not kwargs:
-                row["image_notes"] = [*row.get("image_notes", []), why_no_image]
-            rows.append(row)
-        return rows
 
     # -- the one procedure ----------------------------------------------------------------------------------
     def site_code(self, site: str, sentence: str = "", side: str = "") -> tuple[str, str]:
@@ -552,86 +428,8 @@ class ReportReaders:
         return out
 
     def read(self, case_key: str, physician_note: str, bundle: Any = None, router_chat: Any = None) -> dict[str, Any]:
-        """The reading of the whole case: the physician's note and every attachment; with the one procedure
-        unless the reader before it is asked for (``MELAMPO_REPORT_READER=anatomy``)."""
-        if self.reader == ONE:
-            return self.read_one(case_key, physician_note, bundle, router_chat)
-        from .report_router import route
-
-        # "questions": what the review mask shows a person, each complete in itself (``review_question``)
-        # "statements": what a sentence says of a structure that is not a current finding (its history, that it
-        # is normal), when the owner reads the statement (1 November 2026)
-        out: dict[str, Any] = {"readers": list(self.notes), "texts": [], "findings": [], "to_a_person": [],
-                               "questions": [], "statements": []}
-        if self.linker is None:
-            out["status"] = "narrative_reader_not_available"
-            return out
-        sources: list[tuple[str, str, dict[str, Any]]] = []
-        if physician_note.strip():
-            sources.append(("note", physician_note, route(physician_note, router_chat).as_dict()))
-        for attachment in getattr(bundle, "attachments", ()) or ():
-            if attachment.text.strip():
-                sources.append((f"attachment-{attachment.index}", attachment.text, dict(attachment.routing or {})))
-        pathologies = {f"attachment-{a.index}": dict(getattr(a, "pathology", {}) or {})
-                       for a in getattr(bundle, "attachments", ()) or ()}
-        imaging_reports = [s for s in sources if IMAGING_KIND in (s[2].get("kinds") or ())]
-        volumes = _usable_volumes(bundle)
-        paired, why = _pair(imaging_reports, volumes)
-        for source_id, text, routing in sources:
-            if source_id != "note" and _document_to_a_person(source_id, routing, out):
-                continue
-            narrative = NARRATIVE in (routing.get("interpreters") or ())
-            if not narrative and IMAGING_KIND not in (routing.get("kinds") or ()):
-                out["texts"].append({"report": source_id, "kinds": routing.get("kinds"), "read": False})
-                continue
-            reading = self.read_sites(text, source_id)
-            entry = {"report": source_id, "kinds": routing.get("kinds"), "read": True,
-                     "language": reading["language"], "sites": reading["sites"],
-                     "abstentions": reading["abstentions"]}
-            out["texts"].append(entry)
-            out["to_a_person"] += [{"report": source_id, "mention": a["mention"], "reason": a["reason"]}
-                                   for a in reading["abstentions"]]
-            # Every text read gives its findings (a site the clause describes); only an imaging report is looked
-            # for in an exam. A clinical letter or a histology report that describes "a 32 mm mass in the right
-            # upper lobe" states a finding as much as a CT report does (30 October 2026: a report the router read
-            # as a clinical note gave no findings at all).
-            volume, reason = None, "not_an_imaging_report"
-            if IMAGING_KIND in (routing.get("kinds") or ()):
-                reason = why
-                if paired is not None and paired[0] == source_id:
-                    volume = _load(paired[1])
-                    if isinstance(volume, str):
-                        reason, volume = volume, None
-            aside: list[dict[str, Any]] = []
-            asked: list[dict[str, Any]] = []
-            stated: list[dict[str, Any]] = []
-            rows = self.read_exam(case_key, reading, text, volume, reason, aside, asked, stated)
-            if "pathology" in (routing.get("interpreters") or ()):
-                # the pathologist's diagnosis given to its findings, with its TNM, grade, margins, markers
-                # (pathology_findings, 8 November 2026)
-                from .pathology_findings import give_the_diagnosis
-                from .pathology_report import read_pathology
-
-                summary = pathologies.get(source_id) or read_pathology(text, reading["language"]).summary()
-                specimen = [x for x in reading["sites"] if "procedure_site" in (x.get("roles") or ())]
-                rows, stated, of_report = give_the_diagnosis(rows, stated, text, summary, specimen)
-                entry["pathology"] = of_report
-            out["questions"] += asked
-            out["statements"] += [{**x, "report": source_id} for x in stated]
-            out["findings"] += rows
-            out["to_a_person"] += [{"report": source_id, "mention": a["mention"], "reason": a["reason"],
-                                    "clause": a["clause"], "placed": a.get("placed", ""),
-                                    "question": a.get("question", "")} for a in aside]
-            out["to_a_person"] += [{"report": source_id, "mention": r["mention"],
-                                    "reason": ",".join(r["review_reasons"]), "clause": r.get("clause", ""),
-                                    # what the image contradicts (29 November 2026): the mask shows it
-                                    "detail": list(r.get("character_differences") or ()),
-                                    "question": next((q["id"] for q in asked if q["mention"] == r["mention"]
-                                                      and q["structure"] == r["structure"]
-                                                      and q["sentence"] == r["clause"]), "")}
-                                   for r in rows if r["needs_review"]]
-        out["status"] = "read"
-        return out
+        """The reading of the whole case: the physician's note and every attachment, with the one procedure."""
+        return self.read_one(case_key, physician_note, bundle, router_chat)
 
 
 def _document_to_a_person(source_id: str, routing: dict[str, Any], out: dict[str, Any]) -> bool:

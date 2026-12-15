@@ -144,7 +144,6 @@ def test_the_patients_reading_gets_the_knowledge_the_benches_read_with(monkeypat
     from melampo.data.report_reading import ReportReaders
 
     monkeypatch.setenv("MELAMPO_NARRATIVE_READER", "off")
-    monkeypatch.setenv("MELAMPO_REPORT_READER", "one")
     monkeypatch.delenv("MELAMPO_UBERON", raising=False)
     readers = ReportReaders._from_env()
     assert readers.knowledge is not None and readers.knowledge.manual

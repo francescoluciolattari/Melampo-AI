@@ -36,3 +36,5 @@ Convenzioni da far rivedere ai radiologi:
 - "suggestivo di" non vale come affermato: si etichetta ciò che è osservato (pareti vescicali ispessite, non
   cistite);
 - una massa solida e captante è una neoplasia dell'organo; una lesione non caratterizzata non è una cisti.
+
+(15 December 2026: `scripts/hpo_probe.py` was removed with the reader before the one procedure; it stays in the history of the repository.)

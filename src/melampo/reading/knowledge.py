@@ -39,7 +39,7 @@ from ..memory import reading_memory as rm
 @dataclass
 class Knowledge:
     manual: str = ""
-    anatomy: Any = None                 # ``memory.finding_owner.Anatomy`` with UBERON, or None
+    anatomy: Any = None                 # ``reading.anatomy.Anatomy`` with UBERON, or None
     names: dict[str, str] = field(default_factory=dict)     # UBERON id -> its name, for the parts
     _kinds: set[str] | None = None
     _organ_ids: dict[str, str] = field(default_factory=dict)
@@ -49,7 +49,7 @@ class Knowledge:
         """``uberon``: path of ``uberon.obo`` (or None: no atlas)."""
         anatomy, names = None, {}
         if uberon:
-            from ..memory.finding_owner import Anatomy
+            from .anatomy import Anatomy
 
             anatomy = Anatomy.from_uberon(uberon)
             names = dict(getattr(anatomy.uberon, "labels", {}) or {})

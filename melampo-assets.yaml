@@ -522,9 +522,9 @@ assets:
     status: to_download
     source: NVIDIA Nemotron 3 Ultra (OpenRouter nvidia/nemotron-3-ultra-550b-a55b for the public-corpus probes)
     licence: NVIDIA open model terms -- licence review open
-    consumers: [memory/finding_owner.py, data/report_reading.py]
+    consumers: [reading/agreement.py, data/report_reading.py]
     notes: >-
-      First reader of the claims, with reasoning; chosen by measure on ctrate8 and ctrate9. About 8 GPUs.
+      First interpreter of the one procedure, with reasoning; chosen by measure on ctrate8 and ctrate9. About 8 GPUs.
 
   - id: reader-muse-spark-open
     kind: model_weights_reference
@@ -534,9 +534,9 @@ assets:
     licence: >-
       Muse Spark Open terms -- notice "Built with Muse Spark Open" mandatory; derivatives (LoRA adapters
       included) under the same terms; the user must not be a minor (owner's reading, legal review open)
-    consumers: [memory/finding_owner.py, data/report_reading.py]
+    consumers: [reading/agreement.py, data/report_reading.py]
     notes: >-
-      Second reader of the claims, with reasoning, and the reading of the uncertainty. About 1 TB of memory.
+      Second interpreter of the one procedure, with reasoning, and the reading of the uncertainty. About 1 TB of memory.
 
   - id: reader-gemma-4-31b
     kind: model_weights_reference
@@ -544,7 +544,7 @@ assets:
     status: to_download
     source: Google Gemma 4 31B (OpenRouter google/gemma-4-31b-it for the public-corpus probes)
     licence: Gemma 4 terms -- to verify for this medical use
-    consumers: [memory/finding_owner.py, data/report_reading.py]
+    consumers: [data/report_reading.py]
     notes: >-
       Option in place of Nemotron 3 Ultra, beside Muse: on ctrate9 0 errors and 10 doubts. One 80 GB GPU.
 
@@ -718,7 +718,7 @@ assets:
       The rows are facts with their citation. Sources: Radiopaedia CC BY-NC-SA 3.0 (modified; non-commercial,
       for research only: a product replaces these rows or obtains permission); journal guidelines all rights
       reserved (only the value and its citation are kept).
-    consumers: [memory/reference_values.py, memory/finding_owner.py]
+    consumers: [memory/reference_values.py, reading/case_sides.py]
     notes: >-
       Every row is to_verify until a person checks it against the page; only reviewed rows (radiologist) are
       fit for clinical use. The paragraphs of the sources are a local copy (MELAMPO_REFERENCE_PASSAGES,
@@ -729,9 +729,9 @@ assets:
     kind: ontology
     manager: run
     status: present
-    source: https://github.com/obophenotype/uberon/releases/latest/download/uberon.obo (latest release, not pinned, as in owner-probe and hpo-probe)
+    source: https://github.com/obophenotype/uberon/releases/latest/download/uberon.obo (latest release, not pinned)
     licence: CC BY 3.0 (to_verify)
-    consumers: [memory/finding_owner.py, memory/hpo_candidates.py, reading/knowledge.py]
+    consumers: [reading/anatomy.py, memory/hpo_candidates.py, reading/knowledge.py]
     notes: >-
       The full UBERON (relational adjectives, part_of). In the one procedure it gives the interpreters, for each
       structure the text names by an exact name with one sense, the organ it is a part of (reading/knowledge.py);
@@ -742,18 +742,18 @@ assets:
     status: present
     source: https://huggingface.co/datasets/ibrahimhamamci/CT-RATE (gated; the reports' CSV, read with HF_TOKEN)
     licence: CC BY-NC-SA 4.0 (non-commercial, share-alike)
-    consumers: [scripts/owner_probe.py, scripts/ctrate_samples.sh, scripts/sample_reading.py]
+    consumers: [scripts/ctrate_corpus.py, scripts/sample_reading.py]
     notes: >-
-      The samples ctrate..ctrate10 of the benches, and the sentences of the verified examples the interpreters are
-      given (data/reading/memory.jsonl); only ids and labels are committed, the texts stay in the run.
+      The samples ctrate..ctrate10 of the benches (the reader before the one procedure, removed on 15 December
+      2026); only ids and labels are committed, the texts stay in the run.
   - id: parrot-reports
     kind: corpus
     manager: run
     status: present
-    source: https://github.com/PARROT-reports/PARROT_v1.0 (cloned by owner-probe)
+    source: https://github.com/PARROT-reports/PARROT_v1.0 (cloned by the workflows that read it)
     licence: CC BY-NC-SA 4.0 (non-commercial, share-alike)
-    consumers: [scripts/owner_probe.py]
-    notes: Multilingual fictional reports; the claims and statement samples. Texts never committed.
+    consumers: [scripts/fetch_public_reports.py, scripts/role_probe.py]
+    notes: Multilingual fictional reports; the claims and statement samples of the reader before. Texts never committed.
   - id: rate-ner-radiopaedia
     kind: corpus
     manager: run
