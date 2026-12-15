@@ -307,6 +307,14 @@ rejected (`evaluation/case_corpus.py`).
 - **No absolute level is fixed before a first run**: no published figure measures a library of disease profiles in
   this setting; the first run is the baseline, and the level for the next is fixed on it before that run.
 - Budget: never over 5 USD a run, the estimate before reading.
+- **Two tiers, to stay under 5 EUR (the owner's limit, 15 December 2026)**: reading 191 MedCaseReasoning cases
+  would cost about 40-60 USD. (1) The **diagnostic path** is evaluated on **Phenopacket Store** (Danis et al., HGG
+  Advances 2025, CC BY 4.0): published case reports of Mendelian diseases already coded in HPO, no text read, no
+  model, no cost (`phenopacket-cases`, `scripts/phenopacket_cases.py`); one phenopacket per disease, in the order
+  of a draw with seed 20261215; the curated profiles built **without the HPO annotations that cite a publication
+  of the store** (no case judged by a profile made from its own report). This tier decides the October path, by the
+  criterion above. (2) **End to end**, the reading and the path, on the first 15 MedCaseReasoning cases with a
+  profile, in the corpus's order, within 5 USD: reported with its intervals, it decides nothing on its own.
 - **First coverage (15 December 2026)**: 837 cases loaded, 60 rejected because the presentation states the
   diagnosis; the knowledge Release has 2 profiles, so 1 case can be judged. The owner's decision: both ways -- the
   curated profiles at once (`scripts/curated_profiles.py`: HPO annotations with Orphanet's, and the Disease

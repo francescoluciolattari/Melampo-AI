@@ -132,6 +132,20 @@ def position(ranking: list[str], target: set[str]) -> int | None:
     return None
 
 
+def ranking_position(ranking: list[dict[str, Any]], disease_id: str, library) -> int | None:
+    """Where the documented disease stands in case_diagnosis's ranking: a candidate the path added from the profile
+    (its id in the graph is ``cand:`` + the profile id's digest, ``case_diagnosis._candidate``), or a disease named
+    in the case by one of the profile's names."""
+    from melampo.memory.profile_library import norm
+
+    own = {disease_id, "cand:" + hashlib.sha256(disease_id.encode()).hexdigest()[:12]}
+    names = {k for k, ids in library.by_name.items() if disease_id in ids} if library is not None else set()
+    for i, r in enumerate(ranking, start=1):
+        if r.get("disease") in own or norm(str(r.get("words") or "")) in names:
+            return i
+    return None
+
+
 def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     done = [r for r in rows if r.get("status") == "evaluated"]
     n = len(done)
@@ -162,7 +176,7 @@ def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
     result = pipeline.run({"case_id": f"published-{case.case_id}", "report_text": case.presentation,
                            "data_class": "public"})
     cd = result.get("case_diagnosis") or {}
-    ranking = [r.get("disease") for r in cd.get("ranking", [])]
+    ranking = cd.get("ranking", []) or []
     names = {k for k, ids in library.by_name.items() if disease_id in ids}
     october = [str(h.get("label") or "") for h in
                (result.get("diagnostic_result") or {}).get("october_path", {}).get("differential", [])]
@@ -171,7 +185,7 @@ def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
     final = result.get("diagnostic_result") or {}
     return {"case": case.case_id, "disease": disease_id, "status": "evaluated",
             "case_diagnosis_status": cd.get("status", "missing"),
-            "rank_case_diagnosis": position(ranking, {disease_id}),
+            "rank_case_diagnosis": ranking_position(ranking, disease_id, library),
             "rank_october": position([norm(x) for x in october], names),
             "ranked": len(ranking), "exams_to_propose": len(cd.get("exams_to_propose", []) or []),
             "result_label": final.get("result_label", "")}

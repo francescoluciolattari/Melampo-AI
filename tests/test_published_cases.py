@@ -51,3 +51,18 @@ def test_a_patients_reading_is_never_a_public_corpus():
 
     assert ReportReaders().public_corpus is False
     assert "public_corpus" not in ReportReaders.from_env.__code__.co_names
+
+
+def test_the_documented_disease_is_found_as_the_paths_candidate_or_by_its_name(tmp_path):
+    import hashlib
+
+    profile = cg.Disease("MONDO:0004974", cg.HYPOTHESIZED_DISEASES, "acute appendicitis", "profile",
+                         manifestations=[cg.Manifestation("m1", "fever", cg.Concept("HPO", "HP:0001945"))])
+    path = tmp_path / "profiles.json"
+    path.write_text(json.dumps({"profiles": [profile.as_dict()]}))
+    lib = pc.library_from(str(path))
+    candidate = "cand:" + hashlib.sha256(b"MONDO:0004974").hexdigest()[:12]
+    assert pc.ranking_position([{"disease": "x", "words": "y"}, {"disease": candidate, "words": "z"}],
+                               "MONDO:0004974", lib) == 2
+    assert pc.ranking_position([{"disease": "named:1", "words": "Acute appendicitis"}], "MONDO:0004974", lib) == 1
+    assert pc.ranking_position([{"disease": "x", "words": "y"}], "MONDO:0004974", lib) is None

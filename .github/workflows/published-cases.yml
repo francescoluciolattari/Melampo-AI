@@ -21,8 +21,8 @@ on:
         description: "the profiles: curated (HPO annotations and Disease Ontology for every MONDO disease, joined to the Release's systematic reviews; no model) | release (the Release's only)"
         default: "curated"
       limit:
-        description: "at most this many cases with a profile (0: all)"
-        default: "0"
+        description: "at most this many cases with a profile, in the corpus's order (0: all); 15 stays under 5 USD (the estimate says)"
+        default: "15"
       budget:
         description: "USD, the run stops before passing it"
         default: "5"

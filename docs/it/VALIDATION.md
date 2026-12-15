@@ -319,6 +319,15 @@ presentazione la dice è scartato (`evaluation/case_corpus.py`).
   profili delle malattie in questo contesto; il primo run fa da riferimento, e il livello per il successivo si
   fissa su di esso prima di quel run.
 - Spesa: mai oltre 5 USD a run, con la stima prima della lettura.
+- **Due livelli, per restare sotto i 5 EUR (il limite del titolare, 15 dicembre 2026)**: leggere 191 casi di
+  MedCaseReasoning costerebbe circa 40-60 USD. (1) Il **percorso diagnostico** si valuta su **Phenopacket Store**
+  (Danis et al., HGG Advances 2025, CC BY 4.0): case report pubblicati di malattie mendeliane già codificati in HPO,
+  nessun testo letto, nessun modello, nessun costo (`phenopacket-cases`, `scripts/phenopacket_cases.py`); un
+  phenopacket per malattia, nell'ordine di un'estrazione con seme 20261215; i profili curati costruiti **senza le
+  annotazioni HPO che citano una pubblicazione dello store** (nessun caso giudicato da un profilo fatto dal suo
+  stesso report). Questo livello decide il percorso di ottobre, con il criterio sopra. (2) **Da capo a fondo**, la
+  lettura e il percorso, sui primi 15 casi di MedCaseReasoning con un profilo, nell'ordine del corpus, entro 5 USD:
+  riportato con i suoi intervalli, da solo non decide nulla.
 - **Prima copertura (15 dicembre 2026)**: 837 casi caricati, 60 scartati perché la presentazione dice la diagnosi;
   la Release della conoscenza ha 2 profili, quindi si può giudicare 1 caso. Decisione del titolare: entrambe le
   strade -- subito i profili curati (`scripts/curated_profiles.py`: annotazioni HPO con quelle di Orphanet, e i

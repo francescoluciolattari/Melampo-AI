@@ -69,7 +69,12 @@ run (VALIDATION).
    837. Decisione del titolare: entrambe le strade -- i profili curati
    (`scripts/curated_profiles.py`, annotazioni HPO e Disease Ontology per ogni
    malattia MONDO, nessun costo) subito, `library=curated`; la revisione
-   sistematica dopo, sulle diagnosi senza profilo più frequenti.
+   sistematica dopo, sulle diagnosi senza profilo più frequenti. Seconda
+   copertura: 11.072 profili curati, 191 casi su 837; leggerli tutti costerebbe
+   40-60 USD. Sotto i 5 EUR (decisione del titolare): il percorso diagnostico su
+   Phenopacket Store (casi pubblicati già codificati, nessun costo,
+   `phenopacket-cases`), che decide il percorso di ottobre; da capo a fondo su
+   15 casi di MedCaseReasoning entro 5 USD.
 10. **Aperti di sempre**: la licenza del progetto e le date dell'AI Act
    (COMPLIANCE_RISK, "Open items").
 

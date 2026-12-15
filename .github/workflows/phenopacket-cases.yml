@@ -1,0 +1,78 @@
+name: phenopacket-cases
+
+# The diagnostic path on published cases already coded (15 December 2026; scripts/phenopacket_cases.py): Phenopacket
+# Store (Danis et al., HGG Advances 2025; CC BY 4.0), GA4GH phenopackets curated from published case reports of
+# Mendelian diseases. No text is read and no model is asked: it costs nothing. The profiles are the curated ones
+# (scripts/curated_profiles.py), built WITHOUT the HPO annotations that cite a publication of the store, so that no
+# case is judged by a profile made from its own report. The criterion is fixed in docs/en/VALIDATION.md
+# (2026-12-15): it decides the removal of the October path.
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "phenopackets evaluated: one per disease, in the order of the seeded draw (0: one for every disease)"
+        default: "200"
+      october:
+        description: "also the October path on the same findings (slow: about half a minute a case)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+      - run: uv sync --locked
+      - name: The phenopackets, the knowledge Release and the open sources
+        run: |
+          set -e
+          curl -sSL --fail -o all_phenopackets.zip \
+            https://github.com/monarch-initiative/phenopacket-store/releases/latest/download/all_phenopackets.zip
+          latest=$(gh release list --limit 200 --json tagName,createdAt \
+            -q '[.[] | select(.tagName | startswith("knowledge-"))] | sort_by(.createdAt) | last | .tagName // ""')
+          mkdir -p knowledge
+          [ -n "$latest" ] && gh release download "$latest" -D knowledge -p profiles.json -p names.json
+          curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
+          curl -sSL --fail -o mondo.obo https://purl.obolibrary.org/obo/mondo.obo
+          curl -sSL --fail -o doid.owl https://purl.obolibrary.org/obo/doid.owl
+          curl -sSL --fail -o symp.obo https://purl.obolibrary.org/obo/symp.obo
+          curl -sSL --fail -o phenotype.hpoa \
+            https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/phenotype.hpoa
+      - name: The curated profiles, without the store's publications
+        run: |
+          set -e
+          mkdir -p out
+          uv run --no-sync python scripts/phenopacket_cases.py pmids --cases all_phenopackets.zip > pmids.txt
+          REVIEW=()
+          [ -f knowledge/profiles.json ] && REVIEW=(--release-profiles knowledge/profiles.json --release-names knowledge/names.json)
+          uv run --no-sync python scripts/curated_profiles.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.hpoa \
+            --doid-owl doid.owl --symp symp.obo "${REVIEW[@]}" --exclude-references pmids.txt --out library
+          cp library/counts.json out/library_counts.json
+      - name: Evaluate
+        env:
+          MELAMPO_HPOA_PATH: phenotype.hpoa
+        run: |
+          set -o pipefail
+          ARGS=(--cases all_phenopackets.zip --mondo mondo.obo --profiles library/profiles --names library/names.json \
+                --limit "${{ github.event.inputs.limit }}" --out out)
+          uv run --no-sync python scripts/phenopacket_cases.py coverage "${ARGS[@]}" | tee out/coverage.log
+          EXTRA=()
+          [ "${{ github.event.inputs.october }}" = "true" ] || EXTRA=(--no-october)
+          uv run --no-sync python scripts/phenopacket_cases.py run "${ARGS[@]}" --hpo hp.obo "${EXTRA[@]}" 2>&1 | tee out/run.log
+          for f in library_counts.json coverage.json summary.json; do [ -f "out/$f" ] && cat "out/$f" >> "$GITHUB_STEP_SUMMARY"; done; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phenopacket-cases
+          path: out
+          if-no-files-found: error
+          retention-days: 30

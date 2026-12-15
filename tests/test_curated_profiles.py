@@ -54,3 +54,9 @@ def test_the_profiles_come_from_the_annotations_through_mondo_and_join_the_revie
     (tmp_path / "names.json").write_text(json.dumps(names))
     lib = ProfileLibrary.load(folder, tmp_path / "names.json")
     assert lib.find(words="SLE")[0].disease_id == "MONDO:0007915" and lib.version
+
+
+def test_an_annotation_from_a_case_report_the_evaluation_reads_is_left_out():
+    kept = cp.group_hpoa(HPOA + ["OMIM:152700\tSLE\t\tHP:0002725\tPMID:111\tPCS\t\t\t\t\tP\tHPO:x"], {"PMID:111"})
+    assert all("PMID:111" not in line for lines in kept.values() for line in lines)
+    assert len(kept["OMIM:152700"]) == 1 and len(kept["ORPHA:536"]) == 2

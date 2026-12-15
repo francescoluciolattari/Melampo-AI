@@ -754,6 +754,17 @@ assets:
     licence: CC BY-NC-SA 4.0 (non-commercial, share-alike)
     consumers: [scripts/fetch_public_reports.py, scripts/role_probe.py]
     notes: Multilingual fictional reports; the claims and statement samples of the reader before. Texts never committed.
+  - id: phenopacket-store
+    kind: corpus
+    manager: run
+    status: to_download
+    source: https://github.com/monarch-initiative/phenopacket-store/releases/latest/download/all_phenopackets.zip (downloaded by phenopacket-cases)
+    licence: CC BY 4.0 (Danis et al., HGG Advances 2025)
+    consumers: [scripts/phenopacket_cases.py]
+    notes: >-
+      GA4GH phenopackets curated from published case reports of Mendelian diseases: the evaluation of the diagnostic
+      path at no cost (15 December 2026). The curated profiles of that evaluation are built without the HPO
+      annotations citing a publication of the store. Nothing of it is committed.
   - id: medcasereasoning
     kind: corpus
     manager: run

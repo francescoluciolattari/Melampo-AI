@@ -36,14 +36,19 @@ sys.path.insert(0, str(HERE.parent / "src"))
 from melampo.memory import disease_profiles as dp  # noqa: E402
 
 
-def group_hpoa(lines: list[str]) -> dict[str, list[str]]:
+def group_hpoa(lines: list[str], exclude: set[str] | None = None) -> dict[str, list[str]]:
     """The annotation lines by disease id (OMIM:..., ORPHA:...), read once: ``from_hpoa`` reads every line it is
-    given, and twenty thousand diseases over the whole file would read it twenty thousand times."""
+    given, and twenty thousand diseases over the whole file would read it twenty thousand times. ``exclude``: the
+    references (``PMID:...``) whose annotations are left out -- the publications of the cases an evaluation reads,
+    so that no case is judged by a profile made from its own report."""
     out: dict[str, list[str]] = defaultdict(list)
     for line in lines:
         if line.startswith(("#", "database_id")):
             continue
-        out[line.split("\t", 1)[0]].append(line)
+        parts = line.split("\t")
+        if exclude and len(parts) > 4 and set(parts[4].replace(",", ";").split(";")) & exclude:
+            continue
+        out[parts[0]].append(line)
     return out
 
 
@@ -77,6 +82,8 @@ def main(argv: list[str]) -> int:
         ap.add_argument(f"--{name}", type=Path, required=True)
     ap.add_argument("--release-profiles", type=Path, help="the knowledge Release's profiles.json, joined")
     ap.add_argument("--release-names", type=Path, help="the knowledge Release's names.json, joined")
+    ap.add_argument("--exclude-references", type=Path,
+                    help="a file of references (PMID:..., one a line) whose annotations are left out")
     ap.add_argument("--out", type=Path, required=True,
                     help="a folder: profiles/ (MELAMPO_DISEASE_PROFILES) and names.json (MELAMPO_DISEASE_NAMES)")
     args = ap.parse_args(argv)
@@ -86,7 +93,9 @@ def main(argv: list[str]) -> int:
     mondo, hpo, symp = (dp.Terms.from_obo(read(args.mondo)), dp.Terms.from_obo(read(args.hpo)),
                         dp.Terms.from_obo(read(args.symp)))
     doid = {c.doid: c.symptom_ids for c in parse_doid_owl(args.doid_owl) if not c.deprecated}
-    profiles, names, counts = build(mondo, hpo, group_hpoa(read(args.hpoa)), doid, symp)
+    exclude = set(read(args.exclude_references)) - {""} if args.exclude_references else set()
+    profiles, names, counts = build(mondo, hpo, group_hpoa(read(args.hpoa), exclude), doid, symp)
+    counts["references_excluded"] = len(exclude)
     folder = args.out / "profiles"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "curated.json").write_text(json.dumps({"profiles": profiles}) + "\n", "utf-8")
