@@ -59,7 +59,9 @@ jobs:
             echo "No knowledge Release yet: run disease-review first." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          mkdir -p knowledge && gh release download "$latest" -D knowledge -p knowledge.db
+          # the profiles and their names as JSON: the same content and version as the Release's knowledge.db, read
+          # without starting FalkorDBLite (its server did not start on the runner, 15 December 2026)
+          mkdir -p knowledge && gh release download "$latest" -D knowledge -p profiles.json -p names.json
           echo "Knowledge: $latest" | tee -a "$GITHUB_STEP_SUMMARY"
           curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
           curl -sSL --fail -o uberon.obo https://github.com/obophenotype/uberon/releases/latest/download/uberon.obo
@@ -81,7 +83,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p out
-          ARGS=(--cases cases.jsonl --profiles knowledge/knowledge.db --limit "${{ github.event.inputs.limit }}" --out out)
+          ARGS=(--cases cases.jsonl --profiles knowledge/profiles.json --names knowledge/names.json --limit "${{ github.event.inputs.limit }}" --out out)
           [ -d previous ] && ARGS+=(--resume previous)
           [ "${{ github.event.inputs.free }}" = "true" ] && ARGS+=(--free)
           uv run --no-sync python scripts/published_cases.py coverage "${ARGS[@]}" | tee out/coverage.log

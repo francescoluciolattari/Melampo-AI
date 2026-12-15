@@ -64,10 +64,14 @@ def load(path: Path, corpus: str) -> cc.LoadReport:
     return cc.load_medcasereasoning(lines) if corpus == "medcasereasoning" else cc.load_pmc_patients(lines)
 
 
-def library_from(path: str):
-    from melampo.memory.profile_library import ENV, ProfileLibrary
+def library_from(path: str, names: str = ""):
+    """The profiles of a knowledge Release: its ``profiles.json`` with ``names.json`` (the same content and the same
+    version as its ``knowledge.db``, without starting FalkorDBLite), or any path ``MELAMPO_DISEASE_PROFILES`` takes."""
+    from melampo.memory.profile_library import ENV, ENV_NAMES, ProfileLibrary
 
     os.environ[ENV] = path
+    if names:
+        os.environ[ENV_NAMES] = names
     return ProfileLibrary.from_env()
 
 
@@ -166,7 +170,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("cmd", choices=("coverage", "estimate", "run", "summary"))
     ap.add_argument("--corpus", choices=("medcasereasoning", "pmc_patients"), default="medcasereasoning")
     ap.add_argument("--cases", type=Path, required=True, help="the corpus file (JSONL or Parquet)")
-    ap.add_argument("--profiles", default="", help="MELAMPO_DISEASE_PROFILES: a knowledge.db, a file or folder")
+    ap.add_argument("--profiles", default="", help="MELAMPO_DISEASE_PROFILES: profiles.json, a folder or a knowledge.db")
+    ap.add_argument("--names", default="", help="the Release's names.json (MELAMPO_DISEASE_NAMES)")
     ap.add_argument("--limit", type=int, default=0, help="at most this many cases with a profile (0: all)")
     ap.add_argument("--budget", type=float, default=5.0)
     ap.add_argument("--free", action="store_true")
@@ -177,7 +182,7 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     report = load(args.cases, args.corpus)
-    library = library_from(args.profiles) if args.profiles else None
+    library = library_from(args.profiles, args.names) if args.profiles else None
     if args.cmd == "coverage":
         got = coverage(report, library)
         (args.out / "coverage.json").write_text(json.dumps(got, indent=1) + "\n", "utf-8")
