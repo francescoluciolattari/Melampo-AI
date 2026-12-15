@@ -51,6 +51,8 @@ jobs:
           set -e
           curl -sSL --fail -o cases.parquet \
             "https://huggingface.co/datasets/zou-lab/MedCaseReasoning/resolve/refs%2Fconvert%2Fparquet/default/${{ github.event.inputs.split }}/0000.parquet"
+          # the Parquet file as JSONL, read by the script (pyarrow only here, not a dependency of the project)
+          uv run --no-project --with pyarrow python -c "import json, pyarrow.parquet as pq; rows = pq.read_table('cases.parquet').to_pylist(); open('cases.jsonl', 'w').write(''.join(json.dumps(r, default=str) + '\\n' for r in rows)); print(len(rows), 'cases')"
           latest=$(gh release list --limit 200 --json tagName,createdAt \
             -q '[.[] | select(.tagName | startswith("knowledge-"))] | sort_by(.createdAt) | last | .tagName // ""')
           if [ -z "$latest" ]; then
@@ -79,7 +81,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p out
-          ARGS=(--cases cases.parquet --profiles knowledge/knowledge.db --limit "${{ github.event.inputs.limit }}" --out out)
+          ARGS=(--cases cases.jsonl --profiles knowledge/knowledge.db --limit "${{ github.event.inputs.limit }}" --out out)
           [ -d previous ] && ARGS+=(--resume previous)
           [ "${{ github.event.inputs.free }}" = "true" ] && ARGS+=(--free)
           uv run --no-sync python scripts/published_cases.py coverage "${ARGS[@]}" | tee out/coverage.log
