@@ -142,6 +142,10 @@ jobs:
           for file in hp.obo phenotype.hpoa genes_to_phenotype.txt genes_to_disease.txt phenotype_to_genes.txt; do
             uv run dvc import-url --force "${base}/${file}" "data/${file}"
           done
+          # The manifest states the source and version of every asset, and a test holds the DVC pins to it
+          # (tests/test_assets_manifest.py): re-pinned files whose manifest still said the old release made the
+          # run of 15 December 2026 fail. The HPO entries follow the new release.
+          TAG="${TAG}" python3 scripts/pin_hpo_release.py melampo-assets.yaml
 
       - name: Record every rename and obsoletion, so no name is ever lost
         if: steps.hpo.outputs.outdated == 'true'
