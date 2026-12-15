@@ -307,6 +307,12 @@ rejected (`evaluation/case_corpus.py`).
 - **No absolute level is fixed before a first run**: no published figure measures a library of disease profiles in
   this setting; the first run is the baseline, and the level for the next is fixed on it before that run.
 - Budget: never over 5 USD a run, the estimate before reading.
+- **First coverage (15 December 2026)**: 837 cases loaded, 60 rejected because the presentation states the
+  diagnosis; the knowledge Release has 2 profiles, so 1 case can be judged. The owner's decision: both ways -- the
+  curated profiles at once (`scripts/curated_profiles.py`: HPO annotations with Orphanet's, and the Disease
+  Ontology's symptoms, for every MONDO disease they cover; no model, a version of its own, joined to the Release's
+  systematic reviews), and the systematic review afterwards on the most frequent diagnoses without a profile
+  (`coverage` lists them). Known limit: an annotation without a frequency does not weigh in the ranking.
 
 ## 6. Known limits
 

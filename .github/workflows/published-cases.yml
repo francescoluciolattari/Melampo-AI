@@ -17,6 +17,9 @@ on:
       split:
         description: "MedCaseReasoning split: test (897) | val (500)"
         default: "test"
+      library:
+        description: "the profiles: curated (HPO annotations and Disease Ontology for every MONDO disease, joined to the Release's systematic reviews; no model) | release (the Release's only)"
+        default: "curated"
       limit:
         description: "at most this many cases with a profile (0: all)"
         default: "0"
@@ -67,6 +70,18 @@ jobs:
           curl -sSL --fail -o uberon.obo https://github.com/obophenotype/uberon/releases/latest/download/uberon.obo
           curl -sSL --fail -o phenotype.hpoa \
             https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/phenotype.hpoa
+      - name: The curated profiles (no model, no cost)
+        if: github.event.inputs.library == 'curated'
+        run: |
+          set -e
+          curl -sSL --fail -o mondo.obo https://purl.obolibrary.org/obo/mondo.obo
+          curl -sSL --fail -o doid.owl https://purl.obolibrary.org/obo/doid.owl
+          curl -sSL --fail -o symp.obo https://purl.obolibrary.org/obo/symp.obo
+          mkdir -p out
+          uv run --no-sync python scripts/curated_profiles.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.hpoa \
+            --doid-owl doid.owl --symp symp.obo --release-profiles knowledge/profiles.json \
+            --release-names knowledge/names.json --out library
+          cp library/counts.json out/library_counts.json
       - name: The previous run
         if: github.event.inputs.resume_run != ''
         uses: actions/download-artifact@v4
@@ -83,7 +98,12 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p out
-          ARGS=(--cases cases.jsonl --profiles knowledge/profiles.json --names knowledge/names.json --limit "${{ github.event.inputs.limit }}" --out out)
+          if [ "${{ github.event.inputs.library }}" = "curated" ]; then
+            LIB=(--profiles library/profiles --names library/names.json)
+          else
+            LIB=(--profiles knowledge/profiles.json --names knowledge/names.json)
+          fi
+          ARGS=(--cases cases.jsonl "${LIB[@]}" --limit "${{ github.event.inputs.limit }}" --out out)
           [ -d previous ] && ARGS+=(--resume previous)
           [ "${{ github.event.inputs.free }}" = "true" ] && ARGS+=(--free)
           uv run --no-sync python scripts/published_cases.py coverage "${ARGS[@]}" | tee out/coverage.log
@@ -95,7 +115,7 @@ jobs:
             uv run --no-sync python scripts/published_cases.py run "${ARGS[@]}" --budget "${{ github.event.inputs.budget }}" \
               --hpo hp.obo --uberon uberon.obo 2>&1 | tee out/run.log
           fi
-          for f in coverage.json summary.json; do [ -f "out/$f" ] && cat "out/$f" >> "$GITHUB_STEP_SUMMARY"; done; true
+          for f in library_counts.json coverage.json summary.json; do [ -f "out/$f" ] && cat "out/$f" >> "$GITHUB_STEP_SUMMARY"; done; true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

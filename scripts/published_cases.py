@@ -85,14 +85,26 @@ def with_profile(report: cc.LoadReport, library) -> list[tuple[Any, str]]:
     return out
 
 
-def coverage(report: cc.LoadReport, library) -> dict[str, Any]:
+def coverage(report: cc.LoadReport, library, top: int = 60) -> dict[str, Any]:
+    """How many cases the library can judge, by disease; and the documented diagnoses it has no profile for, the
+    most frequent first (the order of the systematic reviews to come): names only, never a presentation."""
+    from melampo.memory.profile_library import norm
+
     found = with_profile(report, library)
     by_disease: dict[str, int] = {}
     for _, did in found:
         by_disease[did] = by_disease.get(did, 0) + 1
+    judged = {c.case_id for c, _ in found}
+    missing: dict[str, int] = {}
+    for case in report.cases:
+        if case.case_id not in judged:
+            key = norm(case.documented_diagnosis)
+            missing[key] = missing.get(key, 0) + 1
     return {**report.as_dict(), "knowledge": getattr(library, "version", ""),
             "profiles": len(getattr(library, "profiles", {}) or {}), "with_profile": len(found),
-            "by_disease": dict(sorted(by_disease.items(), key=lambda kv: -kv[1]))}
+            "by_disease": dict(sorted(by_disease.items(), key=lambda kv: -kv[1])),
+            "without_profile": len(report.cases) - len(found),
+            "without_profile_most_frequent": dict(sorted(missing.items(), key=lambda kv: (-kv[1], kv[0]))[:top])}
 
 
 def wilson(k: int, n: int, z: float = 1.959964) -> list[float]:

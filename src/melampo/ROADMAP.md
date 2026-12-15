@@ -65,8 +65,11 @@ run (VALIDATION).
    workflow `published-cases` con il criterio fissato prima (VALIDATION §5).
 9. **La valutazione sui casi pubblicati**: prima `coverage` (nessun costo: quanti
    casi hanno un profilo), poi `run` (≤ 5 USD); il suo esito decide la rimozione
-   del percorso di ottobre. Serve una libreria di profili più ampia: oggi la
-   revisione sistematica copre l'appendicite.
+   del percorso di ottobre. Prima copertura (15 dicembre): 2 profili, 1 caso su
+   837. Decisione del titolare: entrambe le strade -- i profili curati
+   (`scripts/curated_profiles.py`, annotazioni HPO e Disease Ontology per ogni
+   malattia MONDO, nessun costo) subito, `library=curated`; la revisione
+   sistematica dopo, sulle diagnosi senza profilo più frequenti.
 10. **Aperti di sempre**: la licenza del progetto e le date dell'AI Act
    (COMPLIANCE_RISK, "Open items").
 

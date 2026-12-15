@@ -319,6 +319,12 @@ presentazione la dice è scartato (`evaluation/case_corpus.py`).
   profili delle malattie in questo contesto; il primo run fa da riferimento, e il livello per il successivo si
   fissa su di esso prima di quel run.
 - Spesa: mai oltre 5 USD a run, con la stima prima della lettura.
+- **Prima copertura (15 dicembre 2026)**: 837 casi caricati, 60 scartati perché la presentazione dice la diagnosi;
+  la Release della conoscenza ha 2 profili, quindi si può giudicare 1 caso. Decisione del titolare: entrambe le
+  strade -- subito i profili curati (`scripts/curated_profiles.py`: annotazioni HPO con quelle di Orphanet, e i
+  sintomi della Disease Ontology, per ogni malattia MONDO che coprono; nessun modello, una versione propria, unita
+  alle revisioni sistematiche della Release), e dopo la revisione sistematica sulle diagnosi senza profilo più
+  frequenti (`coverage` le elenca). Limite noto: un'annotazione senza frequenza non pesa nell'ordine.
 
 ## 6. Limiti noti
 
