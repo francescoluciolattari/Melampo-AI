@@ -90,7 +90,7 @@ def test_phase2_memory_retriever_uses_enterprise_weaviate_adapter(tmp_path: Path
     adapter = WeaviateEnterpriseMemoryAdapter()
     processor.upsert_processed_document(processed, adapter)
 
-    result = MemoryRetriever(memory_store=adapter, fallback_enabled=False).retrieve(
+    result = MemoryRetriever(memory_store=adapter).retrieve(
         "cough opacity pneumonia", top_k=2
     )
 

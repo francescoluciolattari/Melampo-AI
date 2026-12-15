@@ -111,24 +111,12 @@ def test_the_mask_shows_the_documents_and_keeps_a_discarded_one_locked(case):
         server.shutdown()
 
 
-def test_a_question_of_the_reading_shows_what_the_system_read_only_after_the_answer(case):
-    from melampo.memory.review_question import Question
-
-    q = Question(id="q1", kind="owner", report="attachment-1", language="it", sentence="Milza di 15 cm.",
-                 mention="Milza", start=0, structure="spleen", structure_name="milza", question_it="Che cosa dice?",
-                 options=[{"code": "measure", "label_it": "La frase dice solo una sua misura"}],
-                 system={"reading": "SEGRETO-DEL-SISTEMA"}).as_dict()
-    case.save_reading({"questions": [q], "to_a_person": [
+def test_what_else_goes_to_a_person_is_shown(case):
+    case.save_reading({"to_a_person": [
         {"report": "note", "mention": "milza", "reason": "doubt:reference_chosen_differently",
          "clause": "Milza di 15 cm."}]})
-    mask = _mask()
-    before = mask.case_page(case)
-    assert "Che cosa dice?" in before and "SEGRETO-DEL-SISTEMA" not in before
-    assert "doubt:reference_chosen_differently" in before           # what else goes to a person
-    case.answer("q1", "measure", "dott. Verdi")
-    after = mask.case_page(case)
-    assert "SEGRETO-DEL-SISTEMA" in after and "dott. Verdi" in after
-    assert case.review()["answers"]["q1"]["record"]["decided_by"] == "dott. Verdi"
+    page = _mask().case_page(case)
+    assert "doubt:reference_chosen_differently" in page and "Domande della lettura" not in page
 
 
 def test_the_mask_shows_what_the_image_contradicts():

@@ -1,0 +1,256 @@
+"""Melampo's diagnostic path on published cases (15 December 2026): the evaluation the October path waits for.
+
+The cases: MedCaseReasoning's test split (Wu et al. 2025, arXiv:2505.11733; 897 cases from open-access case
+reports, MIT licence; https://huggingface.co/datasets/zou-lab/MedCaseReasoning), or PMC-Patients. Each case's
+presentation is read as a document of a case -- the one procedure, its two interpreters, through OpenRouter as a
+public corpus (``ReportReaders.public_corpus``: published, de-identified; never a patient of this practice) -- and
+the whole pipeline runs on it: the graph of the case, the diagnostic path (``case_diagnosis``) and, for the
+comparison only, the October path. The documented diagnosis is never shown to anything: ``case_corpus`` keeps it
+apart and rejects a case whose presentation already states it.
+
+The criterion, fixed before the first run (docs/en/VALIDATION.md, 2026-12-15):
+
+* only the cases whose documented diagnosis has a profile in the knowledge version used are evaluated (the
+  others say ``no_profile``: they measure the library, not the path) -- ``coverage`` counts them, with no model;
+* the measure: where the documented diagnosis stands in case_diagnosis's ranking -- top 1, top 3, top 5 -- each
+  with its 95% interval (Wilson); a case that ends without a ranking says why;
+* the October path is removed when, on the same cases, it does not find the documented diagnosis in its first five
+  more often than case_diagnosis does (paired: exact McNemar, two-sided, 0.05); no absolute level is set before a
+  first run, because no published figure measures a library of disease profiles in this setting.
+
+Commands: ``coverage`` (no model, no cost), ``estimate`` (the cost before reading), ``run`` (the reading and the
+path, the budget never passed, resumable). The texts stay in the run's artifact; nothing of them is committed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import math
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "src"))
+sys.path.insert(0, str(HERE))
+
+from melampo.evaluation import case_corpus as cc
+
+TOP = (1, 3, 5)
+
+
+def _script(name: str):
+    spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def records(path: Path) -> list[dict[str, Any]]:
+    """The corpus's rows: a JSONL file, or a Parquet file (pyarrow)."""
+    if path.suffix == ".parquet":
+        import pyarrow.parquet as pq
+
+        return pq.read_table(path).to_pylist()
+    return [json.loads(x) for x in path.read_text("utf-8").splitlines() if x.strip()]
+
+
+def load(path: Path, corpus: str) -> cc.LoadReport:
+    lines = [json.dumps(r, default=str) for r in records(path)]
+    return cc.load_medcasereasoning(lines) if corpus == "medcasereasoning" else cc.load_pmc_patients(lines)
+
+
+def library_from(path: str):
+    from melampo.memory.profile_library import ENV, ProfileLibrary
+
+    os.environ[ENV] = path
+    return ProfileLibrary.from_env()
+
+
+def with_profile(report: cc.LoadReport, library) -> list[tuple[Any, str]]:
+    """The cases whose documented diagnosis has one profile in the library, with its disease id."""
+    out = []
+    for case in report.cases:
+        profile, _ = library.find(words=case.documented_diagnosis) if library is not None else (None, "no_library")
+        if profile is not None:
+            out.append((case, profile.disease_id))
+    return out
+
+
+def coverage(report: cc.LoadReport, library) -> dict[str, Any]:
+    found = with_profile(report, library)
+    by_disease: dict[str, int] = {}
+    for _, did in found:
+        by_disease[did] = by_disease.get(did, 0) + 1
+    return {**report.as_dict(), "knowledge": getattr(library, "version", ""),
+            "profiles": len(getattr(library, "profiles", {}) or {}), "with_profile": len(found),
+            "by_disease": dict(sorted(by_disease.items(), key=lambda kv: -kv[1]))}
+
+
+def wilson(k: int, n: int, z: float = 1.959964) -> list[float]:
+    if n == 0:
+        return [0.0, 1.0]
+    p = k / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return [round(max(0.0, centre - half), 4), round(min(1.0, centre + half), 4)]
+
+
+def mcnemar_exact(b: int, c: int) -> float:
+    """Two-sided exact McNemar p-value on the discordant pairs (b: only the first finds it, c: only the second)."""
+    n = b + c
+    if n == 0:
+        return 1.0
+    tail = sum(math.comb(n, i) for i in range(0, min(b, c) + 1)) / 2 ** n
+    return min(1.0, 2 * tail)
+
+
+def position(ranking: list[str], target: set[str]) -> int | None:
+    for i, item in enumerate(ranking, start=1):
+        if item in target:
+            return i
+    return None
+
+
+def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    done = [r for r in rows if r.get("status") == "evaluated"]
+    n = len(done)
+    out: dict[str, Any] = {"evaluated": n, "not_evaluated": len(rows) - n,
+                           "without_ranking": sum(1 for r in done if r["case_diagnosis_status"] != "ok")}
+    for k in TOP:
+        hits = sum(1 for r in done if r["rank_case_diagnosis"] is not None and r["rank_case_diagnosis"] <= k)
+        out[f"top{k}"] = {"hits": hits, "rate": round(hits / n, 4) if n else 0.0, "interval_95": wilson(hits, n)}
+    path_only = sum(1 for r in done if (r["rank_case_diagnosis"] or 99) <= 5 and not (r["rank_october"] or 99) <= 5)
+    october_only = sum(1 for r in done if (r["rank_october"] or 99) <= 5 and not (r["rank_case_diagnosis"] or 99) <= 5)
+    p = mcnemar_exact(path_only, october_only)
+    october_better = october_only > path_only and p < 0.05
+    out["october_comparison"] = {"only_case_diagnosis_top5": path_only, "only_october_top5": october_only,
+                                 "mcnemar_p": round(p, 4), "october_path_better": october_better,
+                                 "remove_october_path": bool(n) and not october_better}
+    return out
+
+
+def _pipeline(readers):
+    from melampo.app import build_default_runtime
+
+    pipeline = build_default_runtime().pipeline
+    pipeline.ingestion.report_readers = readers
+    return pipeline
+
+
+def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
+    result = pipeline.run({"case_id": f"published-{case.case_id}", "report_text": case.presentation,
+                           "data_class": "public"})
+    cd = result.get("case_diagnosis") or {}
+    ranking = [r.get("disease") for r in cd.get("ranking", [])]
+    names = {k for k, ids in library.by_name.items() if disease_id in ids}
+    october = [str(h.get("label") or "") for h in
+               (result.get("diagnostic_result") or {}).get("october_path", {}).get("differential", [])]
+    from melampo.memory.profile_library import norm
+
+    final = result.get("diagnostic_result") or {}
+    return {"case": case.case_id, "disease": disease_id, "status": "evaluated",
+            "case_diagnosis_status": cd.get("status", "missing"),
+            "rank_case_diagnosis": position(ranking, {disease_id}),
+            "rank_october": position([norm(x) for x in october], names),
+            "ranked": len(ranking), "exams_to_propose": len(cd.get("exams_to_propose", []) or []),
+            "result_label": final.get("result_label", "")}
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("cmd", choices=("coverage", "estimate", "run", "summary"))
+    ap.add_argument("--corpus", choices=("medcasereasoning", "pmc_patients"), default="medcasereasoning")
+    ap.add_argument("--cases", type=Path, required=True, help="the corpus file (JSONL or Parquet)")
+    ap.add_argument("--profiles", default="", help="MELAMPO_DISEASE_PROFILES: a knowledge.db, a file or folder")
+    ap.add_argument("--limit", type=int, default=0, help="at most this many cases with a profile (0: all)")
+    ap.add_argument("--budget", type=float, default=5.0)
+    ap.add_argument("--free", action="store_true")
+    ap.add_argument("--hpo", type=Path)
+    ap.add_argument("--uberon", type=Path)
+    ap.add_argument("--resume", type=Path)
+    ap.add_argument("--out", type=Path, default=Path("published_cases"))
+    args = ap.parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+    report = load(args.cases, args.corpus)
+    library = library_from(args.profiles) if args.profiles else None
+    if args.cmd == "coverage":
+        got = coverage(report, library)
+        (args.out / "coverage.json").write_text(json.dumps(got, indent=1) + "\n", "utf-8")
+        print(json.dumps(got))
+        return 0
+    todo = with_profile(report, library)
+    if args.limit:
+        todo = todo[:args.limit]
+    results = args.out / "results.jsonl"
+    rows = [json.loads(x) for x in results.read_text("utf-8").splitlines()] if results.exists() else []
+    if args.resume and (args.resume / "results.jsonl").exists() and not rows:
+        rows = [json.loads(x) for x in (args.resume / "results.jsonl").read_text("utf-8").splitlines()]
+        results.write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
+    done = {r["case"] for r in rows}
+    todo = [(c, d) for c, d in todo if c.case_id not in done]
+    sr = _script("sample_reading")
+    if args.cmd == "estimate":
+        print(json.dumps(sr.estimate([{"text": c.presentation, "lines": [0]} for c, _ in todo], args.free)))
+        return 0
+    if args.cmd == "summary":
+        print(json.dumps(summary(rows)))
+        return 0
+    key = os.environ.get("OPENROUTER_API_KEY", "")
+    if not key:
+        print("OPENROUTER_API_KEY is not set", file=sys.stderr)
+        return 1
+    from melampo.data.report_reading import ReportReaders, build_linker
+    from melampo.models.openrouter import OverBudget
+
+    rs = _script("reference_sources")
+    router = rs.Router(key, args.budget)
+    names = rs.free_readers(rs.READERS) if args.free else rs.READERS
+    kept: dict[str, str] = {}
+
+    def chat_of(reader: str):
+        def chat(prompt: str) -> str:
+            k = hashlib.sha1((names[reader] + "\n" + prompt).encode()).hexdigest()
+            if k not in kept:
+                room = rs.READER_ROOM if prompt.startswith(("You read", "You and another reader")) else sr.QUESTION_ROOM
+                answer, finish = router.chat(names[reader], prompt, reasoning=True, max_tokens=room)
+                if finish != "stop":
+                    raise RuntimeError(f"{reader}: {finish or 'no answer'}")
+                kept[k] = answer
+            return kept[k]
+        return chat
+
+    hpo = None
+    if args.hpo:
+        from melampo.memory import disease_profiles as dp
+        from melampo.reading.normalize import HpoIndex
+
+        hpo = HpoIndex(dp.Terms.from_obo(args.hpo.read_text("utf-8", errors="replace").splitlines()))
+    readers = ReportReaders(build_linker()[0], interpreters={r: chat_of(r) for r in names}, hpo=hpo,
+                            knowledge=sr.load_knowledge(args.uberon), public_corpus=True)
+    pipeline = _pipeline(readers)
+    stopped = False
+    for case, disease_id in todo:
+        try:
+            row = evaluate(case, disease_id, library, pipeline)
+        except OverBudget:
+            stopped = True
+            break
+        except Exception as error:  # noqa: BLE001 -- one case must not stop the run; it says why
+            row = {"case": case.case_id, "disease": disease_id, "status": f"failed:{type(error).__name__}"}
+        rows.append(row)
+        with results.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row) + "\n")
+    got = {**summary(rows), "stopped_by_budget": stopped, "spent": round(getattr(router, "cost", 0.0), 4),
+           "knowledge": getattr(library, "version", "")}
+    (args.out / "summary.json").write_text(json.dumps(got, indent=1) + "\n", "utf-8")
+    print(json.dumps(got))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

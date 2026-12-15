@@ -25,14 +25,14 @@ dispositivo medico e non dà diagnosi ai pazienti.
 
 ## A che punto siamo
 
-Verificato sul codice di `main`; la mappa completa è in [ARCHITECTURE](ARCHITECTURE.md).
+Verificato sul codice di `main`; la mappa completa è in [ARCHITECTURE](ARCHITECTURE.md), e la mappa dello stato di ogni parte in [mappa_melampo.svg](../assets/mappa_melampo.svg).
 
 | Parte | Stato | Nota |
 |---|---|---|
 | Acquisizione dei documenti (PDF, DOCX, immagini, DICOM) e orchestratore dei referti | funziona | il modello dice solo il tipo di documento; indizi deterministici decidono insieme a lui |
 | Una sola procedura di lettura, per i documenti del caso e per le pubblicazioni | **funziona, primo run come sviluppo** | predefinita per i referti dal 25 novembre 2026; una scheda, i due interpreti confrontati campo per campo, i codici solo dopo; il testo di un paziente solo su questa macchina. Dal 12 dicembre ogni interprete riceve la conoscenza del lettore di Kintsch (il manuale, l'atlante; nessun esempio dal 14 dicembre) e il lettore controlla le schede concordate. Primo run su 60 referti di Radiopaedia, 310 schede: nessun reperto inventato, 3 errori concordati da entrambi, doppioni in 20 referti, correzioni dichiarate. Dal 14 dicembre la scheda di un caso dice se è un problema per il paziente (sì, possibile, no), giudicato nel contesto, e solo i problemi sono reperti da spiegare; la prossima è la revisione di due persone su referti mai visti, che conta solo ciò che cambia qualcosa per il paziente |
 | Codici dopo l'accordo (HPO, il tesauro) | funziona | si codifica solo la lettura concordata; il tesauro lo scrivono solo le pubblicazioni |
-| Grafo del caso e percorso diagnostico | funziona | quattro stati di ogni manifestazione, rapporti di verosimiglianza, candidate solo dal percorso, esami da proporre |
+| Grafo del caso e percorso diagnostico | funziona | quattro stati di ogni manifestazione, rapporti di verosimiglianza, candidate solo dal percorso, gli esami successivi per informazione attesa (il ciclo diagnostico) |
 | Profili delle malattie: revisione sistematica per malattia | funziona, primi run | appendicite acuta: 79 manifestazioni, 6 con un'accuratezza misurata; il run con la procedura unica è il prossimo |
 | Conoscenza versionata (GitHub Release, FalkorDBLite) | funziona | una Release solo quando il contenuto cambia; rivista ogni trimestre, o a mano |
 | Libreria dei valori di riferimento | parziale | 21 righe su 29 verificate; la procedura unica non la confronta ancora |
@@ -52,7 +52,7 @@ src/melampo/        il sistema
   clinical/         grafo del caso, stati delle manifestazioni, ramo dei farmaci
   memory/           ontologie, profili delle malattie, grafo della conoscenza; il lettore precedente (linker, Kintsch, affermazioni)
   imaging/          interprete d'immagine, segmentatori, reperti
-  reasoning/        pipeline, aree funzionali, intuizione, differenziale, orchestratore
+  reasoning/        pipeline, intuizione, percorso diagnostico, esame successivo, orchestratore
   orchestration/    router dei modelli, runtime degli specialisti
   training/         archivi delle conferme, coppie di preferenza, scheduler nexus
   evaluation/       benchmark, gold set, lettura con LLM, feedback delle revisioni, revisione dell'output

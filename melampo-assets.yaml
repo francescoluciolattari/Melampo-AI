@@ -754,6 +754,19 @@ assets:
     licence: CC BY-NC-SA 4.0 (non-commercial, share-alike)
     consumers: [scripts/fetch_public_reports.py, scripts/role_probe.py]
     notes: Multilingual fictional reports; the claims and statement samples of the reader before. Texts never committed.
+  - id: medcasereasoning
+    kind: corpus
+    manager: run
+    status: to_download
+    source: https://huggingface.co/datasets/zou-lab/MedCaseReasoning (Parquet conversion, split test or val; downloaded by published-cases)
+    licence: >-
+      MIT (dataset card); the cases come from open-access case reports in PubMed Central (Wu et al. 2025,
+      arXiv:2505.11733).
+    consumers: [scripts/published_cases.py, evaluation/case_corpus.py]
+    notes: >-
+      The evaluation of the diagnostic path on published cases (15 December 2026): each presentation read by the
+      one procedure on OpenRouter as a public corpus (ReportReaders.public_corpus); the documented diagnosis kept
+      apart. Nothing of the texts is committed; only counts and positions.
   - id: rate-ner-radiopaedia
     kind: corpus
     manager: run

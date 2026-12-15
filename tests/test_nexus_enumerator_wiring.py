@@ -85,7 +85,6 @@ def _run(pipeline, payload):
         bundle={"a": 1},
         discordances={},
         signals={"escalate": False, "evidence": {"memory_backed": True}},
-        visual_imprints=[],
     )
 
 

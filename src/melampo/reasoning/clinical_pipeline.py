@@ -5,17 +5,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from ..areas.case_context_area import CaseContextArea
-from ..areas.epidemiology_area import EpidemiologyArea
-from ..areas.language_listening_area import LanguageListeningArea
-from ..areas.visual_diagnostic_area import VisualDiagnosticArea
 from ..data.ingestion import PHYSICIAN_NOTE_KEY
 from ..memory.candidate_retrieval import retrieve_candidates
 from ..memory.differential_ranking import rank_differential
 from ..memory.graph_sources import load_verification_graph
 from ..memory.information_content import InformationContentTable
 from ..memory.retriever import MemoryRetriever
-from ..memory.visual_imprint import VisualImprintBuilder
 from ..models.evidence_ranker import EvidenceRanker
 from ..orchestration.model_router import ModelRouter
 from ..orchestration.runtime_services import RuntimeServices
@@ -38,6 +33,26 @@ from .policy_stack import PolicyStack
 # Capped for MechanismEnumerator.run()'s real per-candidate cost -- see the
 # comment at its call site in _nexus_case_context for the measurement.
 NEXUS_ENUMERATION_CANDIDATE_CAP = 8
+
+
+def _findings_for_candidates(payload: dict[str, Any], case: Any) -> list[str]:
+    """The findings the rapid part of the intuition engine starts from (15 December 2026): those the caller gave,
+    then the name of every finding the reading put in the case's graph that the diagnosis must account for --
+    affirmed, of the patient, not judged "no problem" (``case_graph.to_explain``), current. Until today only the
+    caller's list reached it, and a case read from its documents alone gave the rapid part nothing."""
+    out = [str(f) for f in (payload.get("findings") or []) if str(f).strip()]
+    data = ((getattr(case, "provenance", None) or {}).get("case_graph")) or None
+    if data:
+        from ..clinical import case_graph as cg
+
+        graph = cg.CaseGraph.from_dict(data)
+        for f in graph.findings:
+            if not cg.to_explain(f) or f.temporality not in ("", "current"):
+                continue
+            name = str(f.details.get("name") or (f.concept.label if f.concept else "") or f.words).strip()
+            if name and name not in out:
+                out.append(name)
+    return out
 
 
 def _merged_payload(payload: dict[str, Any], routing: Any) -> dict[str, Any]:
@@ -308,14 +323,8 @@ class ClinicalInferencePipeline:
                 # never going to use.
             ),
             "intuition_engine": IntuitionEngine(),
-            "visual_area": VisualDiagnosticArea(),
-            "language_area": LanguageListeningArea(),
-            "context_area": CaseContextArea(),
-            "epidemiology_area": EpidemiologyArea(),
             "diagnostic_orchestrator": diagnostic_orchestrator,
-            "specialist_runtime": SpecialistRuntime(
-                registry=diagnostic_orchestrator.registry
-            ),
+            "specialist_runtime": SpecialistRuntime(registry=diagnostic_orchestrator.registry),
         }
 
     def _encode_modalities(
@@ -375,74 +384,6 @@ class ClinicalInferencePipeline:
             ],
         )
         return retrieval, components["evidence_ranker"].rank(retrieval["evidence"])
-
-    def _specialist_signals(
-        self,
-        components: dict[str, Any],
-        case: CaseContext,
-        query_text: str,
-        volume_features: dict[str, Any],
-        retrieval: dict[str, Any],
-        ranked_evidence: list[dict[str, Any]],
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
-        specialist_runtime = components["specialist_runtime"]
-        radiology_specialist_signal = specialist_runtime.radiology_signal(
-            study_id=str(volume_features.get("study_id", "none")),
-            series_paths=list(volume_features.get("series_paths", [])),
-            metadata=dict(volume_features.get("metadata", {}))
-            if isinstance(volume_features.get("metadata", {}), dict)
-            else {},
-        )
-        grounded_text_specialist_signal = specialist_runtime.grounded_text_signal(
-            case_id=case.case_id,
-            text=query_text,
-            grounding={
-                "retrieval": retrieval,
-                "ranked_evidence": ranked_evidence[:5],
-                "case_provenance": case.provenance,
-            },
-        )
-        return radiology_specialist_signal, grounded_text_specialist_signal
-
-    def _build_area_signals(
-        self,
-        components: dict[str, Any],
-        payload: dict[str, Any],
-        case: CaseContext,
-        bundle: dict[str, Any],
-        volume_features: dict[str, Any],
-        pathology_features: dict[str, Any],
-        radiology_specialist_signal: dict[str, Any],
-        grounded_text_specialist_signal: dict[str, Any],
-    ) -> dict[str, Any]:
-        return {
-            "visual_diagnostic": components["visual_area"].integrate(
-                volume_features=volume_features,
-                pathology_features=pathology_features,
-                patient_visual=payload.get("patient_visual", {}),
-                labs_snapshot=payload.get("labs_snapshot", {}),
-                specialist_signal=radiology_specialist_signal,
-            ),
-            "language_listening": components["language_area"].integrate(
-                report_text=case.report_text,
-                ehr_text=case.ehr_text,
-                patient_complaints=payload.get("patient_complaints", ""),
-                voice_features=payload.get("voice_features", {}),
-                specialist_signal=grounded_text_specialist_signal,
-            ),
-            "case_context": components["context_area"].integrate(
-                {
-                    "demographics": case.demographics,
-                    "provenance": case.provenance,
-                    "bundle_keys": list(bundle.keys()),
-                }
-            ),
-            "epidemiology": components["epidemiology_area"].integrate(
-                demographics=case.demographics,
-                provenance=case.provenance,
-                exposures=payload.get("exposures", {}),
-            ),
-        }
 
     def _graph_candidates_for(self, findings: list[str]) -> list[dict[str, Any]]:
         """Real, IC-weighted candidate diagnoses for IntuitionEngine, or an empty list without findings.
@@ -572,7 +513,6 @@ class ClinicalInferencePipeline:
         bundle: dict[str, Any],
         discordances: dict[str, Any],
         signals: dict[str, Any],
-        visual_imprints: list[dict[str, Any]],
     ) -> dict[str, Any]:
         """The nexus branch's case context, enriched with findings and candidate conditions when available.
 
@@ -616,8 +556,6 @@ class ClinicalInferencePipeline:
             "exposures": payload.get("exposures", {}),
             "discordances": discordances,
             "signals": signals,
-            "visual_imprints": visual_imprints,
-            "diagnostic_visual_imprints": visual_imprints,
             "concept_memory_imprints": payload.get("concept_memory_imprints", []),
             "findings": findings,
             "candidate_conditions": candidate_conditions,
@@ -631,7 +569,6 @@ class ClinicalInferencePipeline:
         bundle: dict[str, Any],
         discordances: dict[str, Any],
         signals: dict[str, Any],
-        visual_imprints: list[dict[str, Any]],
     ) -> dict[str, Any]:
         # The real graph and MechanismEnumerator load only when there is
         # something for them to do -- attached here, not at
@@ -649,7 +586,6 @@ class ClinicalInferencePipeline:
                 bundle=bundle,
                 discordances=discordances,
                 signals=signals,
-                visual_imprints=visual_imprints,
             ),
             # the nexus chain is closed (it promotes nothing); its replay filter still takes two numbers, given
             # here as the yes/no of two explicit rules: evidence found in the memory, an escalation to a person
@@ -771,30 +707,9 @@ class ClinicalInferencePipeline:
             components, case, payload, query_text
         )
         resolved = components["runtime_services"].resolve("volume_encoder")
-        radiology_specialist_signal, grounded_text_specialist_signal = (
-            self._specialist_signals(
-                components=components,
-                case=case,
-                query_text=query_text,
-                volume_features=volume_features,
-                retrieval=retrieval,
-                ranked_evidence=ranked_evidence,
-            )
-        )
-        area_signals = self._build_area_signals(
-            components=components,
-            payload=payload,
-            case=case,
-            bundle=bundle,
-            volume_features=volume_features,
-            pathology_features=pathology_features,
-            radiology_specialist_signal=radiology_specialist_signal,
-            grounded_text_specialist_signal=grounded_text_specialist_signal,
-        )
-        visual_imprints = VisualImprintBuilder().from_visual_area(
-            signal=area_signals["visual_diagnostic"],
-            volume_features=volume_features,
-        )
+        # 15 December 2026: the four "areas" (visual, language, context, epidemiology), the specialists'
+        # signals and the visual imprints built from the visual area were removed -- they counted dictionary
+        # keys, not content, and no decision read them
         # what the case's reading sends to a person (28 November 2026): it replaces the coherence between areas
         discordances = case_discordances(case.provenance)
         signals = case_signals(
@@ -831,7 +746,6 @@ class ClinicalInferencePipeline:
             bundle=bundle,
             discordances=discordances,
             signals=signals,
-            visual_imprints=visual_imprints,
         )
         # The connection found missing while reading both modules in full:
         # NexusScheduler.enqueue()'s `nexus` parameter accepts exactly this
@@ -861,7 +775,7 @@ class ClinicalInferencePipeline:
             governance_scores=signals,
         )
         intuition_engine = components["intuition_engine"]
-        graph_candidates = self._graph_candidates_for(payload.get("findings") or [])
+        graph_candidates = self._graph_candidates_for(_findings_for_candidates(payload, case))
         intuition = intuition_engine.infer(
             case_id=case.case_id,
             ranked_evidence=ranked_evidence,
@@ -889,7 +803,6 @@ class ClinicalInferencePipeline:
             {
                 "coordinated": coordinated,
                 "intuition": intuition,
-                "areas": area_signals,
                 "discordances": discordances,
                 "nexus": nexus,
             }
@@ -903,14 +816,8 @@ class ClinicalInferencePipeline:
             "fused": fused,
             "retrieval": retrieval,
             "ranked_evidence": ranked_evidence,
-            "area_signals": area_signals,
             "discordances": discordances,
             "signals": signals,
-            "visual_imprints": visual_imprints,
-            "specialist_signals": {
-                "radiology": radiology_specialist_signal,
-                "grounded_text": grounded_text_specialist_signal,
-            },
             "services": resolved,
             "intuition": intuition,
             "coordinated": coordinated,

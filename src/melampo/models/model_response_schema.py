@@ -81,28 +81,6 @@ class SpecialistModelResponse:
             "created_at": self.created_at,
         }
 
-    def as_area_signal(self, area: str) -> dict[str, Any]:
-        signal_count = len(self.signals)
-        if self.claims:
-            signal_count = max(signal_count, len(self.claims))
-        return {
-            "area": area,
-            "provider": self.provider,
-            "model_name": self.model_name,
-            "role": self.role,
-            "status": self.status,
-            "signals": self.signals,
-            "claims": self.claims,
-            "missing_evidence": self.missing_evidence,
-            "contradictions": self.contradictions,
-            "signal_count": signal_count,
-            "salience_score": round(_clamp(float(self.confidence)), 3),
-            "uncertainty_score": round(_clamp(float(self.uncertainty)), 3),
-            "provenance": self.provenance,
-            "limitations": self.limitations,
-            "audit_trace": self.audit_trace,
-        }
-
     @classmethod
     def from_payload(
         cls,

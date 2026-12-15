@@ -88,10 +88,14 @@ def test_the_path_attaches_profiles_adds_candidates_and_ranks(tmp_path):
     assert out["unexplained_findings"] == []
 
 
-def test_the_exams_to_propose_are_what_nothing_in_the_case_could_show(tmp_path):
+def test_the_exams_to_propose_are_what_nothing_in_the_case_could_show_by_what_they_would_tell(tmp_path):
+    """15 December 2026: by expected information gain over the ranked hypotheses (reasoning.next_exam)."""
     out = diagnose(case(), library(tmp_path))
-    assert {"disease": "sospetta appendicite acuta", "manifestation": "leukocytosis"}.items() <= next(
-        e for e in out["exams_to_propose"] if e["manifestation"] == "leukocytosis").items()
+    exams = out["exams_to_propose"]
+    assert [e["manifestation"] for e in exams] == ["leukocytosis", "positive Murphy sign"]
+    assert exams[0]["in_profiles_of"] == ["sospetta appendicite acuta"]
+    assert exams[0]["expected_gain_bits"] >= exams[1]["expected_gain_bits"] > 0
+    assert out["diagnostic_loop"]["stop"] == "" and 0 < out["diagnostic_loop"]["entropy_bits"] <= 1
 
 
 def test_a_disease_without_a_profile_says_so_and_is_not_ranked_on_nothing(tmp_path):

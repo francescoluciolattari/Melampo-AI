@@ -38,8 +38,10 @@ run (VALIDATION).
    (A e B identici): consolidamento di sviluppo. Il titolare conferma la procedura
    unica come lettura del progetto; resta la misura con una seconda persona
    indipendente.
-3. **I codici dopo il confronto**: solo 33 schede su 310 ne hanno uno nel primo
-   run; la causa si legge dalle domande del run (`questions.jsonl`).
+3. **I codici dopo il confronto**: 57 schede su 188 ne hanno uno nel
+   consolidamento del 15 dicembre (erano 33 su 310 nel primo run); le altre
+   incontrano le manifestazioni solo per parole: la causa si legge, domanda per
+   domanda, dalle domande del run (`questions.jsonl`).
 4. **Il lettore precedente** (`finding_owner`, le affermazioni): tolto il 15
    dicembre (decisione del titolare), con le probe `owner-probe` e `hpo-probe`,
    la memoria degli esempi e gli adattatori dei lettori; ciò che la procedura ne
@@ -54,8 +56,18 @@ run (VALIDATION).
 7. **In sospeso** (13 dicembre, decisione del titolare): l'accreditamento
    PhysioNet. CT-RATE e RaTE-NER ne fanno le veci; si riprende solo se serve
    un riferimento che loro non danno.
-8. **Aperti di sempre**: il recuperatore della memoria che inventa evidenze
-   con una memoria vuota (R11); la licenza del progetto e le date dell'AI Act
+8. **Fatto il 15 dicembre** (passi A e B del report «completare il progetto»):
+   tolte le prove inventate della memoria vuota (R11 controllato), le quattro
+   aree, i segnali degli specialisti, le impronte visive e le domande di
+   struttura (`review_question`); il ciclo diagnostico (`reasoning/next_exam.py`:
+   l'esame successivo per guadagno d'informazione atteso, e perché il ciclo si
+   ferma); i reperti letti arrivano alla parte rapida dell'intuition engine; il
+   workflow `published-cases` con il criterio fissato prima (VALIDATION §5).
+9. **La valutazione sui casi pubblicati**: prima `coverage` (nessun costo: quanti
+   casi hanno un profilo), poi `run` (≤ 5 USD); il suo esito decide la rimozione
+   del percorso di ottobre. Serve una libreria di profili più ampia: oggi la
+   revisione sistematica copre l'appendicite.
+10. **Aperti di sempre**: la licenza del progetto e le date dell'AI Act
    (COMPLIANCE_RISK, "Open items").
 
 **Non contiene** la rotazione del token GitHub, di proposito — gestita

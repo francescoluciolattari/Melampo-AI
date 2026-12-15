@@ -412,12 +412,9 @@ class CaseFolder:
         proposal.pop("archived")
         self._write("review.json", review)
 
-    # -- the questions of the reading --------------------------------------------------------------------------
-
-    def questions(self) -> list[dict[str, Any]]:
-        """The reading's questions with closed answers (``review_question``), the documents' apart."""
-        return [q for q in (self.reading() or {}).get("questions", []) if not str(q.get("kind", "")).startswith(
-            "document:")]
+    # -- what else the reading sends to a person ---------------------------------------------------------------
+    # (15 December 2026: the questions of a structure, written only by the reader before the one procedure, were
+    # removed with ``review_question``; the doubts of the cards have their closed questions, ``card_questions``)
 
     def doubts(self) -> list[dict[str, Any]]:
         """What else the reading sends to a person (a row of the library chosen differently, the image), the
@@ -428,23 +425,6 @@ class CaseFolder:
         return [d for d in (self.reading() or {}).get("to_a_person", [])
                 if not str(d.get("reason", "")).startswith(("document_", "kind_not_recognised"))
                 and not of_a_card(str(d.get("reason", "")))]
-
-    def answer(self, qid: str, code: str, by: str, text: str = "") -> dict[str, Any]:
-        """A person's answer to a question of the reading, kept as a review record (a proposal until a second
-        person confirms it, ``review_feedback``)."""
-        from ..memory.review_question import review_record
-
-        question = next((q for q in self.questions() if q.get("id") == qid), None)
-        if question is None:
-            raise ValueError("unknown question")
-        if not (by or "").strip():
-            raise ValueError("who answers must be said")
-        record = review_record(question, code, by.strip(), text)
-        review = self.review()
-        review["answers"][qid] = {"answer": code, "text": text.strip(), "by": by.strip(),
-                                  "at": time.strftime("%Y-%m-%dT%H:%M:%S"), "record": asdict(record)}
-        self._write("review.json", review)
-        return review["answers"][qid]
 
 
 # -- the doubts of the cards --------------------------------------------------------------------------------

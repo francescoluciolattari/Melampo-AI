@@ -1,4 +1,14 @@
-# The logo of Melampo AI
+# Assets of the documentation
+
+## The map of the state of the project
+
+`mappa_melampo.svg` (Italian, rendered with Graphviz from `mappa_melampo.dot`): every part of Melampo, what it
+does, whether it is connected (green), built but not connected or off until it passes its criteria (yellow), never
+started or waiting (grey), or a known limit (red); a thick blue border marks what changed in the last revision. It
+is **one file, overwritten at every revision** (never a new file per date): edit the `.dot`, then
+`dot -Tsvg docs/assets/mappa_melampo.dot -o docs/assets/mappa_melampo.svg`.
+
+## The logo of Melampo AI
 
 | File | Size | Where |
 |---|---|---|

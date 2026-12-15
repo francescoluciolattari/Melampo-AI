@@ -1,5 +1,4 @@
 from melampo.memory.visual_imprint import (
-    VisualImprintBuilder,
     VisualImprintMorpher,
     VisualRecognitionImprint,
 )
@@ -28,25 +27,6 @@ def _imprint(
             "provenance": {"source": "unit_test", "license": "synthetic"},
         }
     ).as_dict()
-
-
-def test_visual_imprint_builder_creates_governed_semantic_footprints():
-    imprints = VisualImprintBuilder().from_visual_area(
-        signal={
-            "claims": [{"normalized_entity": "ground glass opacity"}],
-            "salience_score": 0.7,
-            "uncertainty_score": 0.3,
-        },
-        volume_features={
-            "study_id": "study-1",
-            "input_kind": "ct",
-            "metadata": {"modality": "CT"},
-        },
-    )
-
-    assert imprints[0]["semantic_concept"] == "ground glass opacity"
-    assert imprints[0]["matrix_signature_hash"]
-    assert imprints[0]["provenance"]["hidden_network_call"] is False
 
 
 def test_visual_imprint_morpher_supports_partial_semantic_concept_overlap():

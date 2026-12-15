@@ -10,16 +10,15 @@ from ..utils.values import safe_float as _safe_float
 
 @dataclass
 class MemoryRetriever:
-    """Retriever facade over episodic, semantic, vector and graph grounding paths.
+    """Retriever over the semantic/vector memory.
 
-    Phase-1/P0 upgrade: when a semantic/vector memory object is provided, this
-    retriever uses real in-process memory hits before falling back to the old
-    dependency-free contract evidence. This keeps tests deterministic while
-    making the pipeline ready for Weaviate-backed adapters.
+    It returns only what the memory holds. With an empty memory it returns no evidence and says so
+    (``no_retrieval_evidence``): the three made-up items it used to return as a fallback
+    (``fallback_contract``: a summary, an "analogy" and a "kg link" built from the query's words, with
+    hand-set grounding scores) were removed on 15 December 2026 -- nothing in the result may be invented.
     """
 
     memory_store: Any | None = None
-    fallback_enabled: bool = True
 
     def _infer_focus(self, query: str) -> str:
         lowered = query.lower()
@@ -121,37 +120,6 @@ class MemoryRetriever:
         evidence["retrieval_backend"] = "semantic_vector_memory"
         return evidence
 
-    def _fallback_evidence(self, query: str, focus: str) -> list[dict[str, Any]]:
-        return [
-            {
-                "source": "semantic_memory",
-                "kind": "summary",
-                "value": query[:120],
-                "route": "semantic_grounding_fallback",
-                "focus": focus,
-                "grounding_score": 0.58,
-                "learning_status": "fallback_contract",
-            },
-            {
-                "source": "episodic_memory",
-                "kind": "analogy",
-                "value": f"analogy_for:{query[:40]}",
-                "route": "case_based_recall_fallback",
-                "focus": focus,
-                "grounding_score": 0.46,
-                "learning_status": "fallback_contract",
-            },
-            {
-                "source": "knowledge_graph",
-                "kind": "relation",
-                "value": f"kg_link_for:{query[:40]}",
-                "route": "graph_grounding_fallback",
-                "focus": focus,
-                "grounding_score": 0.5,
-                "learning_status": "fallback_contract",
-            },
-        ]
-
     def retrieve(
         self,
         query: str,
@@ -198,46 +166,20 @@ class MemoryRetriever:
                 "case_context_keys": sorted((case_context or {}).keys()),
             }
 
-        if not self.fallback_enabled:
-            return {
-                "query": query,
-                "focus": focus,
-                "target_areas": target_areas,
-                "status": "no_retrieval_evidence",
-                "retrieval_mode": "empty_memory_no_fallback",
-                "evidence": [],
-                "evidence_count": 0,
-                "retrieval_quality": {
-                    "memory_backed": False,
-                    "coverage": 0.0,
-                    "coverage_basis": "not_applicable",
-                    "mean_grounding_score": 0.0,
-                    "fallback_used": False,
-                    "filters": filters,
-                    "required_status": list(required_status or []),
-                },
-                "case_context_keys": sorted((case_context or {}).keys()),
-            }
-
-        evidence = self._fallback_evidence(query=query, focus=focus)
         return {
             "query": query,
             "focus": focus,
             "target_areas": target_areas,
-            "status": "grounded_retrieval_ready",
-            "retrieval_mode": "fallback_contract_only",
-            "evidence": evidence,
-            "evidence_count": len(evidence),
+            "status": "no_retrieval_evidence",
+            "retrieval_mode": "empty_memory_no_fallback",
+            "evidence": [],
+            "evidence_count": 0,
             "retrieval_quality": {
                 "memory_backed": False,
                 "coverage": 0.0,
                 "coverage_basis": "not_applicable",
-                "mean_grounding_score": round(
-                    sum(item["grounding_score"] for item in evidence)
-                    / max(len(evidence), 1),
-                    3,
-                ),
-                "fallback_used": True,
+                "mean_grounding_score": 0.0,
+                "fallback_used": False,
                 "filters": filters,
                 "required_status": list(required_status or []),
             },

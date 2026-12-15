@@ -30,12 +30,11 @@ def test_end_to_end_pipeline_golden_snapshot_remains_stable():
     assert result["discordances"]["kinds"]["unread"] == 1
     assert result["routing_reason"] == "1 discordances in the reading (unread 1)"
     assert "area_dynamics" not in result
-    assert result["intuition"]["intuition"] == "candidate_1"
-    assert result["intuition"]["candidate_scores"] == [
-        {"label": "candidate_1", "score": 2.28, "source": "semantic_memory"},
-        {"label": "candidate_2", "score": 2.05, "source": "knowledge_graph"},
-        {"label": "candidate_3", "score": 1.81, "source": "episodic_memory"},
-    ]
+    # 15 December 2026: the empty memory invents nothing, so the fast part has no candidate (it ranked the
+    # three made-up fallback items as candidate_1..3)
+    assert result["retrieval"]["evidence"] == []
+    assert result["intuition"]["intuition"] == "no_candidate"
+    assert result["intuition"]["candidate_scores"] == []
     assert result["nexus"]["accepted"] is False
     assert result["nexus"]["filter_assessment"]["replay_mode"] == "corrective_replay"
     assert [item["kind"] for item in result["nexus"]["alternative_hypotheses"]] == [
@@ -53,7 +52,7 @@ def test_end_to_end_pipeline_golden_snapshot_remains_stable():
     # no disease profiles configured on this machine: case_diagnosis cannot run, and the result says why
     assert policy["flags"] == ["no_evidence", "case_diagnosis:no_profiles_configured"]
     assert result["diagnostic_result"]["differential"] == []
-    assert result["diagnostic_result"]["october_path"]["top"] == "candidate_1"
+    assert result["diagnostic_result"]["october_path"]["top"] != "candidate_1"
 
 
 def test_any_declared_severity_is_read_without_error():

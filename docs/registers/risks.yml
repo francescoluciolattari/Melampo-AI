@@ -157,9 +157,13 @@ risks:
     harm: Overconfident or wrong diagnosis
     severity: 4
     probability: 4
-    controls: []
-    no_control_because: Known defect, to fix by an explicit abstention of the retriever (next steps)
-    status: open
+    controls:
+      - control: The retriever returns only what the memory holds; an empty memory gives no evidence and says so (no_retrieval_evidence) -- the three made-up fallback items were removed on 15 December 2026, and the fast part of the intuition engine no longer ranks them as candidates
+        tests:
+          - tests/test_retriever_and_ranker.py::test_an_empty_memory_gives_no_evidence_and_says_so
+          - tests/test_clinical_pipeline_smoke.py::test_clinical_pipeline_runs_minimal_payload
+          - tests/test_enterprise_regression_next_phase.py::test_end_to_end_pipeline_golden_snapshot_remains_stable
+    status: controlled
   - id: R12
     hazard: The exam names one side and the sentence the other
     situation: A finding attached to the wrong side, or a dictation error unnoticed

@@ -193,6 +193,10 @@ class ReportReaders:
     # the Kintsch reader's knowledge given to the interpreters (the manual; the atlas with MELAMPO_UBERON): the
     # same the benches read with, connected to the patient's reading on 15 December 2026
     knowledge: Any = None
+    # a case of a PUBLIC corpus, published de-identified (the evaluation on published cases, 15 December 2026):
+    # its text may go to OpenRouter (``read_text(public=True)``). Never set by ``from_env``: a patient's documents
+    # are read only by interpreters on this machine
+    public_corpus: bool = False
 
     @classmethod
     def from_env(cls) -> ReportReaders:
@@ -341,7 +345,7 @@ class ReportReaders:
                 continue
             try:
                 got = read_text([("", text)], "case", self.interpreters, hpo=self.hpo, thesaurus=self.thesaurus,
-                                knowledge=self.knowledge)
+                                knowledge=self.knowledge, public=self.public_corpus)
             except Exception as error:  # noqa: BLE001 -- one document must not stop the case
                 out["texts"].append({"report": source_id, "kinds": routing.get("kinds"), "read": False,
                                      "reason": f"reading_failed:{type(error).__name__}"})

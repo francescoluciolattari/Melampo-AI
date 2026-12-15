@@ -26,11 +26,7 @@ def test_specialist_adapters_are_safe_by_default():
     assert pillar_response.status == "not_called"
     assert gemma_response.status == "not_called"
     assert claude_response.status == "not_called"
-    assert (
-        pillar_response.as_area_signal("visual_diagnostic")["area"]
-        == "visual_diagnostic"
-    )
-    assert gemma_response.as_area_signal("language_listening")["limitations"]
+    assert gemma_response.limitations
 
 
 def test_weaviate_adapter_prepares_schema_without_network_calls():

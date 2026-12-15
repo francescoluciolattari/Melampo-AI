@@ -1,5 +1,3 @@
-from melampo.areas.language_listening_area import LanguageListeningArea
-from melampo.areas.visual_diagnostic_area import VisualDiagnosticArea
 from melampo.orchestration.specialist_runtime import SpecialistRuntime
 from melampo.reasoning.diagnostic_result import (
     DiagnosticResult,
@@ -8,71 +6,14 @@ from melampo.reasoning.diagnostic_result import (
 )
 
 
-def test_specialist_runtime_is_safe_by_default():
-    runtime = SpecialistRuntime()
-
-    radiology = runtime.radiology_signal(
-        study_id="study-1",
-        series_paths=["/tmp/nonexistent"],
-        metadata={"modality": "CT"},
-    )
-
-    assert radiology["external_model_is_final_arbiter"] is False
-    assert radiology["response"]["status"] == "not_called"
-    assert radiology["area_signal"]["uncertainty_score"] == 1.0
-    assert radiology["hidden_network_call"] is False
-
-    text = runtime.grounded_text_signal(
-        case_id="case-1",
-        text="Patient reports cough and fever.",
-        grounding={"retrieval": {"evidence_count": 0}},
-    )
-
-    assert text["external_model_is_final_arbiter"] is False
-    assert text["response"]["status"] == "not_called"
-    assert text["area_signal"]["uncertainty_score"] == 1.0
-    assert text["hidden_network_call"] is False
-
-
-def test_visual_area_accepts_specialist_signal_without_granting_authority():
-    area = VisualDiagnosticArea()
-    signal = area.integrate(
-        volume_features={"study_id": "study-1"},
-        pathology_features={},
-        specialist_signal={
-            "area_signal": {
-                "claims": [{"claim_id": "c1", "normalized_entity": "opacity"}],
-                "salience_score": 0.7,
-                "uncertainty_score": 0.3,
-            }
-        },
-    )
-
-    assert signal["area"] == "visual_diagnostic"
-    assert signal["claims"][0]["normalized_entity"] == "opacity"
-    assert signal["governance"]["specialist_models_are_signal_providers_only"] is True
-    assert signal["governance"]["final_authority"] == "MelampoDiagnosticOrchestrator"
-
-
-def test_language_area_accepts_grounded_specialist_signal():
-    area = LanguageListeningArea()
-    signal = area.integrate(
-        report_text="No pleural effusion.",
-        patient_complaints="Chest pain.",
-        specialist_signal={
-            "area_signal": {
-                "claims": [{"claim_id": "g1", "normalized_entity": "chest pain"}],
-                "missing_evidence": ["troponin"],
-                "salience_score": 0.6,
-                "uncertainty_score": 0.4,
-            }
-        },
-    )
-
-    assert signal["area"] == "language_listening"
-    assert signal["claims"][0]["normalized_entity"] == "chest pain"
-    assert "troponin" in signal["missing_evidence"]
-    assert signal["governance"]["language_model_must_be_grounded"] is True
+def test_the_external_critic_is_safe_by_default():
+    """15 December 2026: only the external critic is left in the runtime; the specialists' area signals went
+    with the four areas."""
+    critique = SpecialistRuntime().external_critique({"result_label": "abstain_or_escalate"})
+    assert critique["external_critic_is_final_arbiter"] is False
+    assert critique["response"]["status"] == "not_called"
+    assert critique["hidden_network_call"] is False
+    assert not hasattr(SpecialistRuntime(), "radiology_signal")
 
 
 def test_diagnostic_result_serializes_enterprise_contract():

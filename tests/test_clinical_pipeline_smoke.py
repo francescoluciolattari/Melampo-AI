@@ -8,22 +8,23 @@ def test_clinical_pipeline_runs_minimal_payload():
     )
     assert result["case_id"] == "case-001"
     assert "retrieval" in result
-    assert "area_signals" in result
-    assert sorted(result["area_signals"].keys()) == [
-        "case_context",
-        "epidemiology",
-        "language_listening",
-        "visual_diagnostic",
-    ]
+    # the four areas, the specialists' signals and the visual imprints were removed (15 December 2026)
+    assert "area_signals" not in result and "specialist_signals" not in result
+    assert "visual_imprints" not in result
+    # with an empty memory nothing is invented: no evidence, and it says so
+    assert result["retrieval"]["status"] == "no_retrieval_evidence"
+    assert result["retrieval"]["evidence"] == []
     # the coherence between areas and the three modes were removed (28 November 2026)
     assert "area_dynamics" not in result
     # no interpreter on this machine: the note is not read, and that goes to a person
     assert result["discordances"]["count"] == 1
     assert result["discordances"]["kinds"]["unread"] == 1
     assert result["discordances"]["reports"] == ["note"]
-    assert result["intuition"]["intuition"] == "candidate_1"
-    assert result["intuition"]["source"] == "placeholder"
-    assert len(result["intuition"]["candidate_scores"]) == 3
+    # without evidence and without findings the fast part has no candidate (it used to rank the three
+    # made-up fallback items as candidate_1..3)
+    assert result["intuition"]["intuition"] == "no_candidate"
+    assert result["intuition"]["candidate_scores"] == []
+    assert result["diagnostic_result"]["result_label"] in ("no_candidate_found", "abstain_or_escalate")
     assert "coordinated" in result
     assert result["coordinated"]["differential"]["hypotheses"]
     assert result["coordinated"]["differential"]["hypotheses"][0][

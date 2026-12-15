@@ -59,7 +59,6 @@ src/melampo/
 ├── cli.py                         # prototype and enterprise CLI commands
 ├── config.py                      # runtime service configuration
 ├── types.py                       # shared clinical/research datatypes
-├── areas/                         # simulated functional areas
 ├── clinical/                      # clinical helpers
 ├── data/                          # ingestion, normalization, document processing
 ├── datasets/                      # public metadata loaders

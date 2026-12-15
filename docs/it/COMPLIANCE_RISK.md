@@ -36,7 +36,7 @@ controllo nomina un test che non esiste. Gravità e probabilità sono prime stim
 | R08 | apprendimento da etichette non confermate | base clinica obbligatoria; una seconda persona conferma le revisioni | controllato |
 | R09 | record di un altro paziente uniti al caso | identificativi esatti; i record estranei non vengono mai presi | controllato |
 | R10 | ipotesi promossa senza conferma | numero minimo di conferme; la promozione chiede una persona | controllato |
-| R11 | il memory retriever riporta prove da una memoria vuota | — | **aperto**: da correggere con un'astensione esplicita |
+| R11 | il memory retriever riporta prove da una memoria vuota | una memoria vuota non dà prove e lo dice; tolte le prove di ripiego inventate (15 dicembre 2026) | controllato |
 | R12 | esame e frase nominano lati diversi | un lato solo come scritto per il reperto; lo stesso reperto detto presente e assente sullo stesso lato è una discordanza per una persona | parziale: il lato dell'esame rispetto alla frase non è più controllato (lettore precedente tolto, 15 dicembre 2026) |
 | R13 | misure fatte su dati usati per tarare | split congelati, campioni nuovi, criteri della revisione dell'output fissati prima del run | controllato |
 | R14 | il modello non risponde | una risposta persa non è una lettura: niente concordato, niente codificato, il testo dice che non è stato letto | controllato |

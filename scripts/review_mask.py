@@ -14,7 +14,7 @@ The documents (``data/case_review.py``, the owner's rules):
   recognised none).
 
 The doubts of the cards (a field the two interpreters read differently, a finding only one read, a part the heading
-contradicts) and the questions of the reading show their closed answers first; what each interpreter read is shown
+contradicts) show their closed answers first; what each interpreter read is shown
 only after the answer (a suggestion seen first steers the reading). An answer is a proposal until a second person
 confirms it, and a third adjudicates it when it is none of the interpreters' readings; only then does it enter the
 archive of the confirmations, de-identified (``review_feedback``, ``data/deidentify.py``).
@@ -109,24 +109,6 @@ def _document_row(case: CaseFolder, r) -> str:
     klass = "lock" if r.decision == DISCARDED else ("doubt" if r.question in ("whose", "what") else "")
     return (f'<tr><td>{e(r.name)}<br><small>{e(", ".join(r.kinds) or "—")}</small></td><td>{check}</td>'
             f'<td class="{klass}">{e(DECISION_LABEL[r.decision])}</td><td>{choice}</td></tr>')
-
-
-def _question(case: CaseFolder, q: dict, answered: dict | None) -> str:
-    sentence = e(q.get("sentence", ""))
-    if answered:
-        system = e(json.dumps(q.get("system", {}), ensure_ascii=False, indent=1))
-        return (f'<details open><summary><b>{e(q.get("question_it", ""))}</b></summary><p>«{sentence}»</p>'
-                f'<p>Risposta: <b>{e(answered["answer"])}</b> {e(answered.get("text", ""))} — {e(answered["by"])}, '
-                f'{e(answered["at"])}</p><p><small>Che cosa aveva letto il sistema (mostrato solo dopo la risposta):'
-                f'</small></p><pre>{system}</pre></details>')
-    options = "".join(f'<label class="check"><input type="radio" name="code" value="{e(o["code"])}" required>'
-                      f'{e(o.get("label_it", o["code"]))}</label>' for o in q.get("options", []))
-    return (f'<details open><summary><b>{e(q.get("question_it", ""))}</b></summary><p>«{sentence}»</p>'
-            f'<form method="post" action="/answer"><input type="hidden" name="id" value="{e(case.id)}">'
-            f'<input type="hidden" name="q" value="{e(q["id"])}">{options}'
-            f'<label>Struttura nominata (solo se la risposta la chiede)<input name="text"></label>'
-            f'<label>Chi risponde<input name="by" required></label><button type="submit">Rispondi</button>'
-            f'</form></details>')
 
 
 def _card_question(case: CaseFolder, q: dict, answered: dict | None) -> str:
@@ -233,8 +215,6 @@ def case_page(case: CaseFolder, message: str = "", bad: bool = False, base_note:
     if reading is None:
         read = "<p>Il caso non è ancora stato letto.</p>"
     else:
-        answers = case.review()["answers"]
-        questions = "".join(_question(case, q, answers.get(q["id"])) for q in case.questions())
         cards = case.card_questions()
         answered = case.review().get("cards", {})
         card_part = "".join(_card_question(case, q, answered.get(q["id"])) for q in cards)
@@ -243,7 +223,6 @@ def case_page(case: CaseFolder, message: str = "", bad: bool = False, base_note:
                          f'<td><small>{e(d.get("clause", ""))}</small></td></tr>'
                          for d in case.doubts())
         read = (f"<h2>Dubbi delle schede ({len(cards)})</h2>{card_part or '<p>Nessuno.</p>'}"
-                f"<h2>Domande della lettura ({len(case.questions())})</h2>{questions or '<p>Nessuna.</p>'}"
                 f"<h2>Altro da rivedere ({len(case.doubts())})</h2>"
                 + (f"<table><tr><th>Documento</th><th>Parole</th><th>Motivo</th><th>Frase</th></tr>{doubts}</table>"
                    if doubts else "<p>Nulla.</p>"))
@@ -268,7 +247,7 @@ def read_case(case: CaseFolder, report_text: str) -> str:
     reading = dict((context.provenance or {}).get("report_reading") or {})
     case.save_reading(reading)
     case.save_graph((context.provenance or {}).get("case_graph"))
-    return f"letto: {len(reading.get('texts', []))} testi, {len(case.questions())} domande, {len(case.doubts())} dubbi"
+    return f"letto: {len(reading.get('texts', []))} testi, {len(case.card_questions())} dubbi delle schede, {len(case.doubts())} altro"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -370,9 +349,6 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/decide":
                 row = case.decide(f.get("doc", ""), f.get("answer", ""), f.get("by", ""))
                 self._send(case_page(case, f"{row.name}: {DECISION_LABEL[row.decision]}"))
-            elif u.path == "/answer":
-                case.answer(f.get("q", ""), f.get("code", ""), f.get("by", ""), f.get("text", ""))
-                self._send(case_page(case, "risposta salvata"))
             elif u.path == "/card-answer":
                 case.answer_card(f.get("q", ""), f.get("code", ""), f.get("by", ""), f.get("text", ""))
                 self._send(case_page(case, "risposta salvata: serve la conferma di una seconda persona"))

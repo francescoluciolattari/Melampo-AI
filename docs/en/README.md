@@ -25,14 +25,14 @@ system**: it is not a medical device and gives no diagnosis to patients.
 
 ## Where things stand
 
-Verified on the code of `main`; the full map is in [ARCHITECTURE](ARCHITECTURE.md).
+Verified on the code of `main`; the full map is in [ARCHITECTURE](ARCHITECTURE.md), and the map of the state of every part, in Italian, in [mappa_melampo.svg](../assets/mappa_melampo.svg).
 
 | Part | State | Note |
 |---|---|---|
 | Ingestion of documents (PDF, DOCX, images, DICOM) and report router | working | the model says only the kind of document; deterministic cues decide with it |
 | One procedure of reading, for the case's documents and the publications | **working, first run as development** | the default for the reports since 25 November 2026; one card, the two interpreters compared field by field, codes only afterwards; a patient's text only on this machine. Since 12 December each interpreter is given the Kintsch reader's knowledge (the manual, the atlas; no examples since 14 December) and the reader checks the agreed cards. First run on 60 Radiopaedia reports, 310 cards: no finding invented, 3 errors agreed by both, duplicates in 20 reports, corrections declared. Since 14 December a case's card says whether it is a problem for the patient (yes, possible, no), judged in context, and only problems are findings to explain; the review of two people on reports never seen, counting only what changes something for the patient, is next |
 | Codes after agreement (HPO, the thesaurus) | working | only the agreed reading is coded; the thesaurus is written only from publications |
-| Graph of the case and diagnostic path | working | four states of each manifestation, likelihood ratios, candidates only from the path, exams to propose |
+| Graph of the case and diagnostic path | working | four states of each manifestation, likelihood ratios, candidates only from the path, the next exams by expected information (the diagnostic loop) |
 | Disease profiles: systematic review per disease | working, first runs | acute appendicitis: 79 manifestations, 6 with a measured accuracy; the run with the one procedure is next |
 | Versioned knowledge (GitHub Releases, FalkorDBLite) | working | a Release only when the content changes; reviewed again every quarter, or by hand |
 | Reference library of normal values | partial | 21 of 29 rows verified; the one procedure does not compare with it yet |
@@ -52,7 +52,7 @@ src/melampo/        the system
   clinical/         graph of the case, manifestation states, drug branch
   memory/           ontologies, disease profiles, knowledge graph; the reader before (linker, Kintsch reader, claims)
   imaging/          image interpreter, segmenters, findings
-  reasoning/        pipeline, functional areas, intuition, differential, orchestrator
+  reasoning/        pipeline, intuition, diagnostic path, next exam, orchestrator
   orchestration/    model router, specialist runtime
   training/         confirmation stores, preference pairs, nexus scheduler
   evaluation/       benches, gold set, LLM reading, review feedback, review of the output

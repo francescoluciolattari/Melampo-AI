@@ -37,7 +37,7 @@ with a physician.
 | R08 | learning from unconfirmed labels | clinical basis required; second person confirms reviews | controlled |
 | R09 | another patient's records merged | exact identifiers; unrelated records never swept in | controlled |
 | R10 | hypothesis promoted without confirmation | minimum confirmations; promotion asks a person | controlled |
-| R11 | memory retriever reports evidence from an empty memory | — | **open**: to fix with an explicit abstention |
+| R11 | memory retriever reports evidence from an empty memory | an empty memory gives no evidence and says so; the made-up fallback items removed (15 December 2026) | controlled |
 | R12 | exam and sentence name different sides | a side only as written for the finding; the same finding stated present and absent on one side is a discordance for a person | partial: the side of the exam against the sentence is no longer checked (reader before removed, 15 December 2026) |
 | R13 | figures measured on tuned data | frozen splits, fresh samples, criteria of the output review fixed before the run | controlled |
 | R14 | model does not answer | a lost answer is no reading: nothing agreed, nothing coded, the text says it was not read | controlled |

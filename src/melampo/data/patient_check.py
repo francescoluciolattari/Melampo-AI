@@ -179,7 +179,7 @@ def check_dicom(data: bytes, patient: Patient) -> dict[str, Any]:
     return {"check": _outcome(match, differ, name_is_certain=True), "compared": sorted(set(match + differ))}
 
 
-# the question a person is asked of a document (``review_question``'s rule: closed answers, the system's reading
+# the question a person is asked of a document (the rule of the questions for a person: closed answers, the system's reading
 # shown only after the answer)
 DOCUMENT_ANSWERS = (
     ("this_patient", "È un documento medico di questo paziente", "It is a medical document of this patient"),

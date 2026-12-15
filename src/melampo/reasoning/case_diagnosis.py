@@ -26,8 +26,9 @@ the order of "Il grafo del caso":
    not ranked: they are already established; what they do not explain is what the candidates are for.
 
 What comes back is read manifestation by manifestation: each disease with its contributions; the doubts (principle
-of doubt: kept, never resolved here); the exams to propose (the not-assessed manifestations of the first diseases,
-with what would show them); the findings nothing explains; the version of the knowledge used. Since 28 November
+of doubt: kept, never resolved here); the exams to propose, by the information each is expected to give over the
+ranked hypotheses (``reasoning.next_exam``, 15 December 2026: the diagnostic loop, with its entropy and why it
+stops); the findings nothing explains; the version of the knowledge used. Since 28 November
 2026 it is the diagnosis of the pipeline (``diagnostic_orchestrator.from_case_diagnosis``); the October path
 (``DifferentialEngine``) stays in the result for comparison only, until the evaluation of December 2026.
 """
@@ -44,8 +45,8 @@ from ..clinical import manifestation_state as ms
 from ..memory.profile_library import ProfileLibrary
 from . import lateral_intuition as li
 from . import likelihood_ranking as lr
+from . import next_exam as nx
 
-EXAMS_FOR = 3                # the first diseases whose not-assessed manifestations become the exams to propose
 
 
 def _manifestations(profile: cg.Disease) -> list[cg.Manifestation]:
@@ -131,20 +132,6 @@ def add_lateral(graph: cg.CaseGraph, library: ProfileLibrary, lateral: dict[str,
             in_graph = _ids_in_graph(graph) | {pid}
 
 
-def _exams(disease: cg.Disease, ranked: lr.Ranked) -> list[dict[str, Any]]:
-    by_id = {m.manifestation_id: m for m in disease.manifestations}
-    out = []
-    for mid in ranked.not_assessed:
-        m = by_id.get(mid)
-        if m is None:
-            continue
-        out.append({"disease": disease.words, "manifestation": m.words,
-                    "concept": m.concept.curie if m.concept else "", "typicality": m.typicality,
-                    "frequency": m.frequency, "verified_by": m.verified_by, "region": m.region})
-    weight = {"hallmark": 0, "excluding": 0, "common": 1, "": 2, "rare": 3}
-    return sorted(out, key=lambda e: (weight.get(e["typicality"], 2), -(e["frequency"] or 0)))
-
-
 def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterable[dict[str, Any]] = (),
              below: Callable[[str, str], bool] | None = None, case_base: Any = None) -> dict[str, Any]:
     """The diagnostic path on one case's graph; the graph is completed in place (profiles, candidates, states).
@@ -163,7 +150,8 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
     observed, masked = lateral.pop("observed"), lateral.pop("masked_keys")
     ranked = lr.rank(to_rank, profiles=library.profiles.values(), observed=observed, masked=masked)
     by_id = {d.disease_id: d for d in graph.diseases}
-    exams = [e for r in ranked[:EXAMS_FOR] for e in _exams(by_id[r.disease_id], r)]
+    # the diagnostic loop (15 December 2026): the next exams by the information they are expected to give
+    loop = nx.next_exams(ranked, by_id, lr.background(library.profiles.values()))
     still_unexplained = ms.unexplained_findings(graph, below=below)
     return {
         "knowledge": {"disease_profiles": library.version, "files": library.files,
@@ -174,7 +162,8 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
                        for d in graph.branch(cg.CANDIDATE_DISEASES)],
         "ranking": [{**r.as_dict(), "origin": by_id[r.disease_id].origin} for r in ranked],
         "doubts": [{"disease": r.words, "manifestations": r.doubts} for r in ranked if r.doubts],
-        "exams_to_propose": exams,
+        "exams_to_propose": loop["exams"],
+        "diagnostic_loop": {"entropy_bits": loop["entropy_bits"], "stop": loop["stop"]},
         "unexplained_findings": [{"finding": f.finding_id, "words": f.words, "document": f.document}
                                  for f in still_unexplained],
         "lateral": lateral,
@@ -205,5 +194,5 @@ def hpo_below(path: str) -> Callable[[str, str], bool] | None:
     return lambda child, parent: parent in above(child)
 
 
-__all__ = ["EXAMS_FOR", "add_lateral", "add_proposed",
+__all__ = ["add_lateral", "add_proposed",
            "attach_profiles", "diagnose", "hpo_below"]

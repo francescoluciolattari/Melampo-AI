@@ -58,6 +58,8 @@ def from_case_diagnosis(case_diagnosis: dict[str, Any] | None) -> tuple[list[dic
         "status": status,
         "doubts": case_diagnosis.get("doubts", []),
         "exams_to_propose": case_diagnosis.get("exams_to_propose", []),
+        # the diagnostic loop (15 December 2026): the entropy of the posterior and why it stops
+        "diagnostic_loop": case_diagnosis.get("diagnostic_loop", {}),
         "unexplained_findings": case_diagnosis.get("unexplained_findings", []),
         "named": case_diagnosis.get("named", []),
         "knowledge": case_diagnosis.get("knowledge", {}),
@@ -146,16 +148,6 @@ class MelampoDiagnosticOrchestrator:
             orchestration_policy["flags"] = [*orchestration_policy["flags"], f"case_diagnosis:{diagnosis['status']}"]
 
         support = {
-            "visual": pipeline_result.get("area_signals", {}).get(
-                "visual_diagnostic", {}
-            ),
-            "textual": pipeline_result.get("area_signals", {}).get(
-                "language_listening", {}
-            ),
-            "context": pipeline_result.get("area_signals", {}).get("case_context", {}),
-            "epidemiology": pipeline_result.get("area_signals", {}).get(
-                "epidemiology", {}
-            ),
             "semantic_memory": pipeline_result.get("retrieval", {}),
         }
         label = str(top_hypothesis.get("label", "no_candidate_found"))

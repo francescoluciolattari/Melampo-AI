@@ -54,7 +54,7 @@ def test_safe_model_client_blocks_http_without_remote_allowance():
     assert result["reason"] == "remote_execution_not_allowed_or_endpoint_missing"
 
 
-def test_specialist_response_schema_preserves_claims_and_area_signal():
+def test_specialist_response_schema_preserves_claims():
     claim = ClinicalClaim(
         claim_id="claim-1",
         type="finding",
@@ -75,10 +75,7 @@ def test_specialist_response_schema_preserves_claims_and_area_signal():
         uncertainty=0.2,
         claims=[claim.as_dict()],
     )
-    signal = response.as_area_signal("visual_diagnostic")
-    assert signal["claims"][0]["normalized_entity"] == "pulmonary opacity"
-    assert signal["signal_count"] == 1
-    assert signal["salience_score"] == 0.8
+    assert response.as_dict()["claims"][0]["normalized_entity"] == "pulmonary opacity"
 
 
 def test_pillar0_adapter_mock_returns_visual_claim_and_trace():
@@ -104,7 +101,7 @@ def test_pillar0_adapter_mock_returns_visual_claim_and_trace():
     assert response.status == "completed"
     assert response.confidence == 0.74
     assert response.claims[0]["source_area"] == "visual_diagnostic"
-    assert response.as_area_signal("visual_diagnostic")["model_name"] == "Pillar-0"
+    assert response.model_name == "Pillar-0"
 
 
 def test_gemma4_adapter_mock_requires_grounding_and_returns_claim():
