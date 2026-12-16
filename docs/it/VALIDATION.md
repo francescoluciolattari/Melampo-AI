@@ -112,6 +112,7 @@ Dal più recente. Il dettaglio di ogni run è nel documento indicato nell'ultima
 
 | Data | Domanda | Risultato | Decisione | Dettaglio |
 |---|---|---|---|---|
+| 2026-12-16 | Il run della correzione (ogni osservazione una volta), letto caso per caso | Primi 1/3/5 4/7/8 su 84, la classe della malattia 14/21/23; le prime malattie lasciavano in media 0,5 osservazioni non spiegate, quella documentata 5: i profili con un termine generale («Phenotypic abnormality», scritto alla lettera da pochi) spiegavano ogni osservazione e il termine sembrava raro; «nessuna crisi focale» era letto come assenza di ogni termine sopra di esso | La regola del percorso vero dell'ontologia nello sfondo e nelle assenze (come LIRICAL e i termini esclusi di HPO); la regola 4 di LIRICAL (antenato comune) misurata e NON adottata (classe al primo posto da 4 a 1 sui primi 30 casi). Riprodotto su questa macchina identico al runner prima della modifica (39/39 casi): cima invariata, la malattia documentata più in alto in 37 casi e più in basso in 17 (classe 42/18) | `reasoning/likelihood_ranking.py`, `clinical/manifestation_state.py`, `reasoning/case_diagnosis.py` |
 | 2026-12-16 | Tutta la libreria ordinata: peggio in cima | Primi 5 da 17 a 9 su 84 (p 0,02): un reperto contato una volta per ogni manifestazione che rendeva presente (un termine e i suoi antenati) | Ogni osservazione conta una volta, il suo contributo più forte (come LIRICAL); le righe dicono su che cosa poggiano le probabilità | `reasoning/likelihood_ranking.py`, `scripts/phenopacket_cases.py` |
 | 2026-12-16 | Il percorso di ottobre contro il percorso diagnostico su Phenopacket Store | 84 casi pubblicati con un profilo: appaiato sui primi 5, 7 trovati solo da case_diagnosis, 0 solo dal percorso di ottobre (p 0,016); la diagnosi assente dalle candidate in 66 su 84 | Percorso di ottobre tolto con ogni file e riferimento; ordinato ogni profilo con una manifestazione del caso (`add_library`); gli esami successivi calcolati in un passaggio (da minuti a secondi su 10.600 profili) | `reasoning/case_diagnosis.py`, `reasoning/next_exam.py`, `scripts/phenopacket_cases.py` |
 | 2026-12-15 | Ciò che era inventato o contava solo chiavi, e il ciclo diagnostico | La memoria vuota restituiva tre prove inventate (grounding fisso 0,58/0,46/0,5) che la parte rapida ordinava come candidate_1..3; le quattro «aree» contavano chiavi di dizionario; gli esami da proporre erano le manifestazioni non valutate delle prime tre patologie (un numero scelto a mano) | Prove inventate tolte (R11 controllato): una memoria vuota lo dice; tolte aree, segnali degli specialisti e impronte visive; gli esami successivi per guadagno d'informazione atteso sulle ipotesi ordinate, il ciclo dice perché si ferma; i reperti letti arrivano alla parte rapida; la valutazione sui casi pubblicati ha il suo workflow e il suo criterio (§5) | `memory/retriever.py`, `reasoning/next_exam.py`, `scripts/published_cases.py` |
@@ -345,6 +346,18 @@ presentazione la dice è scartato (`evaluation/case_corpus.py`).
   Bardet-Biedl 1..26). Ogni riga dà `rank_class`, la posizione della prima malattia della stessa serie fenotipica
   OMIM (il raggruppamento MONDO sopra di essa con il riferimento `OMIMPS:`; una malattia in nessuna serie è la sua
   classe), e il riepilogo `class_top1/3/5` accanto a `top1/3/5`. Il criterio resta la posizione stretta.
+- **Il terzo run (16 dicembre 2026)**, ogni osservazione una volta: primi 1/3/5 4/7/8 su 84 (appaiato, nessun
+  cambiamento), la classe della malattia 14/21/23 (17%, 25%, 27%). 60 delle 84 malattie sono in una serie OMIM.
+  Letto caso per caso, le prime malattie lasciavano in media 0,5 delle ~10 osservazioni non spiegate, quella
+  documentata 5 (ognuna al rapporto di nessuna corrispondenza 0,01): i profili senza circolarità mancano di molto di
+  ciò che il caso mostra, e i profili con un termine generale spiegavano tutto. Corretti due errori di logica, entrambi
+  la regola del percorso vero dell'ontologia: lo sfondo conta un termine dovunque ci sia un termine sotto di esso (un
+  termine generale non è raro), e un'assenza vale verso il basso, mai verso l'alto. Misurato su questa macchina con
+  le stesse fonti del runner (il run prima della modifica riprodotto identico, 39 casi su 39): cima invariata, la
+  malattia documentata più in alto in 37 casi e più in basso in 17 (la classe 42 e 18); la classe è nelle prime 10
+  in 41 casi su 84, nelle prime 20 in 49. La regola 4 di LIRICAL (un'osservazione pesata attraverso un antenato
+  comune) è stata misurata e non adottata: sui primi 30 casi la classe al primo posto è scesa da 4 a 1, nei primi 5
+  da 6 a 2.
 - **Il primo run valido (16 dicembre 2026)**, un solo file di annotazioni filtrato (31.570 righe che citano le
   1.975 pubblicazioni dello store tolte): 200 estratti, 84 con un profilo. case_diagnosis primo 4/84 (4,8%), primi
   3 11/84 (13%), primi 5 17/84 (20%, intervallo 13-30%), trovata in qualunque posizione 18/84; il percorso di

@@ -197,10 +197,11 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
     ranked_branches = (cg.HYPOTHESIZED_DISEASES, cg.CANDIDATE_DISEASES)
     to_rank = [d for d in graph.diseases if d.branch in ranked_branches and d.manifestations]
     observed, masked = lateral.pop("observed"), lateral.pop("masked_keys")
-    ranked = lr.rank(to_rank, profiles=library.profiles.values(), observed=observed, masked=masked)
+    bg = _background(library, below)
+    ranked = lr.rank(to_rank, background_frequencies=bg, observed=observed, masked=masked)
     by_id = {d.disease_id: d for d in graph.diseases}
     # the diagnostic loop (15 December 2026): the next exams by the information they are expected to give
-    loop = nx.next_exams(ranked, by_id, lr.background(library.profiles.values()))
+    loop = nx.next_exams(ranked, by_id, bg)
     still_unexplained = ms.unexplained_findings(graph, below=below)
     return {
         "knowledge": {"disease_profiles": library.version, "files": library.files,
@@ -223,6 +224,20 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
     }
 
 
+_BACKGROUND: dict[tuple[int, str, int], dict[str, float]] = {}
+
+
+def _background(library: ProfileLibrary, below: Callable[[str, str], bool] | None) -> dict[str, float]:
+    """The library's background, once per library and ontology: with the true-path rule when ``below`` knows the
+    terms above a term (``hpo_below``), else each term as the profiles write it."""
+    ancestors = getattr(below, "ancestors", None)
+    key = (id(library), str(library.version), id(ancestors))
+    if key not in _BACKGROUND:
+        _BACKGROUND.clear()
+        _BACKGROUND[key] = lr.background(library.profiles.values(), ancestors=ancestors)
+    return _BACKGROUND[key]
+
+
 def _counts(d: cg.Disease) -> dict[str, int]:
     out: dict[str, int] = {}
     for s in d.states:
@@ -241,7 +256,12 @@ def hpo_below(path: str) -> Callable[[str, str], bool] | None:
 
     terms = dp.Terms.from_obo(Path(path).read_text("utf-8", errors="replace").splitlines())
     above = lru_cache(maxsize=None)(lambda term: frozenset(terms.ancestors(term)))
-    return lambda child, parent: parent in above(child)
+
+    def below(child: str, parent: str) -> bool:
+        return parent in above(child)
+
+    below.ancestors = above  # the terms above one term: the true-path rule of the background (16 December 2026)
+    return below
 
 
 __all__ = ["add_lateral", "add_library", "add_proposed",

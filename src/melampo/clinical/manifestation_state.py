@@ -4,7 +4,8 @@ Four states, and how each is known:
 
 - **present**: a finding of the case with the manifestation's concept (or a concept below it), affirmed and
   certain; or a laboratory value beyond its range in the manifestation's direction;
-- **absent**, with its basis: ``stated`` (a finding with the concept, negated), ``measured`` (the value within its
+- **absent**, with its basis: ``stated`` (a finding with the concept or a concept above it, negated: an absence
+  holds downward, never upward), ``measured`` (the value within its
   range, or beyond it the other way), ``silent_in_covering_exam`` (an exam that studies the manifestation's region
   with a modality that shows it, and says nothing of it);
 - **doubtful**: the case says it with uncertainty, or two facts disagree (principle of doubt: both are kept as
@@ -124,7 +125,13 @@ def assess(manifestation: cg.Manifestation, graph: cg.CaseGraph, *,
     """The state of one manifestation in the case, with the facts it rests on."""
     present, absent, doubtful = [], [], []
     for f in graph.findings:
-        if not _same_concept(f.concept, manifestation.concept, below, f.words, manifestation.words):
+        if f.polarity == cg.NEGATED:
+            # an absence holds downward, never upward (16 December 2026): "no seizures" says there is no focal
+            # seizure, "no focal seizure" says nothing of seizures in general -- the true-path rule, as HPO's
+            # excluded terms; before, the second was read as the absence of every term above it
+            if not _same_concept(manifestation.concept, f.concept, below, manifestation.words, f.words):
+                continue
+        elif not _same_concept(f.concept, manifestation.concept, below, f.words, manifestation.words):
             continue
         if str(f.temporality).lower() in HYPOTHETICAL:
             continue

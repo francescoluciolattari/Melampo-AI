@@ -36,7 +36,7 @@ be read manifestation by manifestation.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -71,8 +71,15 @@ def _key(m: cg.Manifestation) -> str:
     return m.concept.curie if m.concept is not None else " ".join(m.words.lower().split())
 
 
-def background(profiles: Iterable[cg.Disease]) -> dict[str, float]:
-    """Each manifestation's mean frequency across the diseases of the profiles (absent from a profile = 0)."""
+def background(profiles: Iterable[cg.Disease],
+               ancestors: Callable[[str], Iterable[str]] | None = None) -> dict[str, float]:
+    """Each manifestation's mean frequency across the diseases of the profiles (absent from a profile = 0).
+
+    ``ancestors`` (a coded manifestation's terms above it) applies the true-path rule of the ontology, as LIRICAL's
+    background does (16 December 2026): a disease with "focal seizure" in 40% of patients has "seizure" and
+    "phenotypic abnormality" in at least 40%. Without it, a general term counted only where a profile wrote it
+    literally -- "Phenotypic abnormality" in a handful of profiles -- so it looked rare and its presence weighed as
+    strong evidence, and a profile listing it explained every observation of every case."""
     profiles = list(profiles)
     if not profiles:
         return {}
@@ -82,7 +89,11 @@ def background(profiles: Iterable[cg.Disease]) -> dict[str, float]:
         for m in d.manifestations:
             f = frequency(m)
             if f is not None:
-                seen[_key(m)] = max(seen.get(_key(m), 0.0), f)
+                k = _key(m)
+                seen[k] = max(seen.get(k, 0.0), f)
+                if ancestors is not None and m.concept is not None:
+                    for a in ancestors(k):
+                        seen[a] = max(seen.get(a, 0.0), f)
         for k, f in seen.items():
             sums[k] = sums.get(k, 0.0) + f
     return {k: s / len(profiles) for k, s in sums.items()}

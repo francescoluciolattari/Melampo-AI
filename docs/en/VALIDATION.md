@@ -111,6 +111,7 @@ Newest first. Detail of each run: the document named in the last column, in the 
 
 | Date | Question | Result | Decision | Detail |
 |---|---|---|---|---|
+| 2026-12-16 | The correction run (each observation once), read case by case | Top 1/3/5 4/7/8 of 84, the class of the disease 14/21/23; the first-ranked diseases left 0.5 observations unexplained on average, the documented 5: profiles with a general term ("Phenotypic abnormality", written literally by a few) explained every observation, and the term looked rare; "no focal seizure" was read as the absence of every term above it | The true-path rule of the ontology in the background and in the absences (as LIRICAL and HPO's excluded terms); LIRICAL's rule 4 (common ancestor) measured and NOT adopted (class top 1 from 4 to 1 on the first 30 cases). Reproduced on this machine identically to the runner before the change (39/39 cases): top unchanged, the documented disease higher in 37 cases and lower in 17 (class 42/18) | `reasoning/likelihood_ranking.py`, `clinical/manifestation_state.py`, `reasoning/case_diagnosis.py` |
 | 2026-12-16 | The whole library ranked: worse at the top | Top 5 from 17 to 9 of 84 (p 0.02): one finding counted once for each manifestation it made present (a term and its ancestors) | Each observation counts once, its strongest contribution (as LIRICAL); the rows say what the odds rest on | `reasoning/likelihood_ranking.py`, `scripts/phenopacket_cases.py` |
 | 2026-12-16 | The October path against the diagnostic path on Phenopacket Store | 84 published cases with a profile: paired top 5, 7 found only by case_diagnosis, 0 only by the October path (p 0.016); the diagnosis missing from the candidates in 66 of 84 | The October path removed with every file and reference; every profile with a manifestation of the case ranked (`add_library`); the next exams computed in one pass (from minutes to seconds on 10,600 profiles) | `reasoning/case_diagnosis.py`, `reasoning/next_exam.py`, `scripts/phenopacket_cases.py` |
 | 2026-12-15 | What was invented or counted only keys, and the diagnostic loop | The empty memory returned three made-up items of evidence (fixed grounding 0.58/0.46/0.5) that the fast part ranked as candidate_1..3; the four "areas" counted dictionary keys; the exams to propose were the not-assessed manifestations of the first three diseases (a number chosen by hand) | Made-up evidence removed (R11 controlled): an empty memory says so; areas, specialists' signals and visual imprints removed; the next exams by expected information gain over the ranked hypotheses, the loop says why it stops; the read findings reach the rapid part; the evaluation on published cases has its workflow and its criterion (§5) | `memory/retriever.py`, `reasoning/next_exam.py`, `scripts/published_cases.py` |
@@ -332,6 +333,17 @@ rejected (`evaluation/case_corpus.py`).
   Each row gives `rank_class`, the rank of the first disease of the same OMIM phenotypic series (the MONDO grouping
   above it that cross-references `OMIMPS:`; a disease in no series is its own class), and the summary
   `class_top1/3/5` beside `top1/3/5`. The strict rank stays the criterion.
+- **The third run (16 December 2026)**, each observation once: top 1/3/5 4/7/8 of 84 (no change paired), the class
+  of the disease 14/21/23 (17%, 25%, 27%). 60 of the 84 diseases are in an OMIM series. Read case by case, the
+  first-ranked diseases left on average 0.5 of the ~10 observations unexplained, the documented one 5 (each costing
+  the no-match ratio 0.01): the leak-free profiles lack much of what the case shows, and profiles carrying a general
+  term explained everything. Two errors of logic were corrected, both the ontology's true-path rule: the background
+  counts a term wherever a term below it is (a general term is not rare), and an absence holds downward, never
+  upward. Measured on this machine with the same sources as the runner (the run before the change reproduced
+  identically, 39 of 39 cases): top unchanged, the documented disease higher in 37 cases and lower in 17 (its class
+  42 and 18); the class is within the first 10 in 41 of 84 cases, within the first 20 in 49. LIRICAL's rule 4 (an
+  observation weighed through a common ancestor) was measured and not adopted: on the first 30 cases the class top
+  1 went from 4 to 1, top 5 from 6 to 2.
 - **The first valid run (16 December 2026)**, one filtered annotation file (31,570 lines citing the store's 1,975
   publications left out): 200 drawn, 84 with a profile. case_diagnosis top 1 4/84 (4.8%), top 3 11/84 (13%), top 5
   17/84 (20%, interval 13-30%), found at all 18/84; the October path top 1 7/84, top 5 10/84. Paired top 5: 7 cases

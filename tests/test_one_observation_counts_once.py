@@ -36,3 +36,18 @@ def test_a_term_and_its_ancestors_weigh_as_one_observation(tmp_path):
     assert len(weighed) == 1
     assert sum(1 for c in by["broad"]["contributions"] if c["note"] == "the same observation, already counted") == 2
     assert by["broad"]["log10_odds"] == by["exact"]["log10_odds"]
+
+
+def test_a_general_term_is_as_common_as_the_terms_below_it():
+    """The true-path rule (16 December 2026): "phenotypic abnormality", written literally by one profile, looked
+    rare and weighed as strong evidence; every profile with a term below it has it too."""
+    from melampo.reasoning import likelihood_ranking as lr
+
+    root = _profile("MONDO:1", "root", [("HP:1", "phenotypic abnormality")])
+    specific = [_profile(f"MONDO:{i + 10}", f"d{i}", [("HP:3", "focal seizure")]) for i in range(9)]
+    profiles = [cg.Disease.from_dict(p) for p in (root, *specific)]
+    plain = lr.background(profiles)
+    true_path = lr.background(profiles, ancestors=lambda t: ANCESTORS.get(t, set()))
+    assert plain["HP:1"] == 0.05 and true_path["HP:1"] == 0.5 and true_path["HP:2"] == 0.45
+    assert true_path["HP:3"] == plain["HP:3"]
+
