@@ -51,3 +51,21 @@ def test_a_general_term_is_as_common_as_the_terms_below_it():
     assert plain["HP:1"] == 0.05 and true_path["HP:1"] == 0.5 and true_path["HP:2"] == 0.45
     assert true_path["HP:3"] == plain["HP:3"]
 
+
+
+def test_an_observation_more_general_than_a_manifestation_is_accounted_for_as_lirical_rule_2():
+    """16 December 2026: "seizure" in the patient, "focal seizure" in the profile: the disease has seizures at
+    least as often as focal ones (the true-path rule); before, the no-match ratio."""
+    from melampo.reasoning import likelihood_ranking as lr
+
+    up = lambda t: ANCESTORS.get(t, set())  # noqa: E731
+    focal = cg.Disease.from_dict(_profile("MONDO:1", "focal", [("HP:3", "focal seizure")]))
+    others = [cg.Disease.from_dict(_profile(f"MONDO:{i + 5}", "x", [("HP:9", "u")])) for i in range(9)]
+    bg = lr.background([focal, *others], ancestors=up)
+    seen = {"f0": "seizure"}
+    got = lr.score(focal, bg, observed=seen, codes={"f0": "HP:2"}, ancestors=up)
+    # frequency 0.5 below "seizure", background of "seizure" 0.05: LR 10
+    assert round(got.log10_odds, 6) == 1.0 and got.explains == ["f0"]
+    assert lr.score(focal, bg, observed=seen).log10_odds == -2.0
+    # the other way round stays the finding below the manifestation, weighed by the state, not here
+    assert lr.score(others[0], bg, observed=seen, codes={"f0": "HP:2"}, ancestors=up).log10_odds == -2.0

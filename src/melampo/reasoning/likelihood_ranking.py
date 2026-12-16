@@ -243,21 +243,29 @@ def _rank_of_state(state: cg.ManifestationState) -> int:
 
 
 def score(disease: cg.Disease, bg: dict[str, float], prior: float | None = None, *,
-          observed: dict[str, str] | None = None, masked: dict[str, str] | None = None) -> Ranked:
+          observed: dict[str, str] | None = None, masked: dict[str, str] | None = None,
+          codes: dict[str, str] | None = None, ancestors: Callable[[str], Iterable[str]] | None = None) -> Ranked:
     """The log10 odds of one disease from the states of its manifestations (``clinical.manifestation_state``);
     ``observed`` (fact id -> words) are the observations of the case to account for, ``masked`` (manifestation key
     -> why) the absences a drug of the patient can hide."""
-    return score_set([disease], bg, prior, observed=observed, masked=masked)
+    return score_set([disease], bg, prior, observed=observed, masked=masked, codes=codes, ancestors=ancestors)
 
 
 def score_set(diseases: list[cg.Disease], bg: dict[str, float], prior: float | None = None, *,
-              observed: dict[str, str] | None = None, masked: dict[str, str] | None = None) -> Ranked:
+              observed: dict[str, str] | None = None, masked: dict[str, str] | None = None,
+              codes: dict[str, str] | None = None, ancestors: Callable[[str], Iterable[str]] | None = None) -> Ranked:
     """The log10 odds of a hypothesis of one or more diseases together (28 November 2026).
 
     A manifestation two diseases share is expected with the probability that either produces it, the noisy-OR
     of their frequencies (Shwe et al., Methods Inf Med 1991, QMR-DT): ``1 - (1 - f1)(1 - f2)``. Each disease beyond the
     first weighs ``SECOND_DIAGNOSIS``; each observation none of them accounts for weighs ``NO_MATCH``. One disease
     alone is ranked exactly as before, with the observations it does not account for added.
+
+    With ``codes`` (fact id -> its ontology term) and ``ancestors`` (16 December 2026), an observation more general
+    than a manifestation of the hypothesis -- "seizure" in the patient, "focal seizure" in the profile -- is accounted
+    for as LIRICAL's rule 2 does (Robinson et al., AJHG 2020, eq. 6, the true-path rule): the hypothesis has the
+    general term at least as often as its most frequent term below it, ``LR = max f / b(observed term)``. Before,
+    it weighed the no-match ratio, as if the disease could not show it.
     """
     diseases = list(diseases)
     masked = masked or {}
@@ -314,6 +322,28 @@ def score_set(diseases: list[cg.Disease], bg: dict[str, float], prior: float | N
         used |= facts
         out.log10_odds += c.log10_lr
         out.contributions.append(c)
+    general: dict[str, list[tuple[float, str]]] = {}
+    if codes and ancestors is not None:
+        wanted = {codes[f] for f in (observed or {}) if f not in explains and f in codes}
+        for d in diseases:
+            for m in d.manifestations:
+                f = frequency(m)
+                if f is None or m.concept is None:
+                    continue
+                for a in set(ancestors(_key(m))) & wanted:
+                    general.setdefault(a, []).append((f, m.words))
+    for fact_id, words in (observed or {}).items():
+        if fact_id in explains or codes is None or codes.get(fact_id) not in general:
+            continue
+        code = codes[fact_id]
+        f, below_words = max(general[code])
+        b = _clip(bg.get(code, BACKGROUND_DEFAULT))
+        value = math.log10(_clip(f) / b)
+        explains.add(fact_id)
+        out.log10_odds += value
+        out.contributions.append(Contribution(f"observed:{fact_id}", words, cg.PRESENT, "observed", value,
+                                              f"more general than {below_words!r} of the profile (frequency "
+                                              f"{f:.2f}, background {b:.3f}): LIRICAL's rule 2"))
     out.explains = sorted(explains)
     for fact_id, words in (observed or {}).items():
         if fact_id in explains:
@@ -352,13 +382,15 @@ def _shared(key: str, members: list[tuple[cg.Manifestation, cg.ManifestationStat
 def rank(diseases: Iterable[cg.Disease], *, profiles: Iterable[cg.Disease] | None = None,
          background_frequencies: dict[str, float] | None = None,
          priors: dict[str, float] | None = None, observed: dict[str, str] | None = None,
-         masked: dict[str, str] | None = None) -> list[Ranked]:
+         masked: dict[str, str] | None = None, codes: dict[str, str] | None = None,
+         ancestors: Callable[[str], Iterable[str]] | None = None) -> list[Ranked]:
     """The diseases from the most to the least likely, each with its contributions. ``profiles`` (default: the
     diseases themselves) give the background unless ``background_frequencies`` is passed; ``priors`` by disease
     id (default: equal); ``observed`` and ``masked`` as in ``score_set``."""
     diseases = list(diseases)
     bg = background_frequencies if background_frequencies is not None else background(profiles or diseases)
-    ranked = [score(d, bg, (priors or {}).get(d.disease_id), observed=observed, masked=masked) for d in diseases]
+    ranked = [score(d, bg, (priors or {}).get(d.disease_id), observed=observed, masked=masked, codes=codes,
+                    ancestors=ancestors) for d in diseases]
     posteriors(ranked)
     return sorted(ranked, key=lambda r: (-r.log10_odds, r.disease_id))
 

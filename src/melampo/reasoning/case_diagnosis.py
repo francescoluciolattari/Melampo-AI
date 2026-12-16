@@ -208,7 +208,9 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
     to_rank = [d for d in graph.diseases if d.branch in ranked_branches and d.manifestations]
     observed, masked = lateral.pop("observed"), lateral.pop("masked_keys")
     bg = _background(library, below)
-    ranked = lr.rank(to_rank, background_frequencies=bg, observed=observed, masked=masked)
+    codes = {f.finding_id: f.concept.curie for f in graph.findings if f.concept is not None}
+    ranked = lr.rank(to_rank, background_frequencies=bg, observed=observed, masked=masked, codes=codes,
+                     ancestors=getattr(below, "ancestors", None))
     by_id = {d.disease_id: d for d in graph.diseases}
     # the diagnostic loop (15 December 2026): the next exams by the information they are expected to give
     loop = nx.next_exams(ranked, by_id, bg)
