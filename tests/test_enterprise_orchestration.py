@@ -108,9 +108,10 @@ def test_the_discordances_escalate_without_withholding_the_result():
     assert result["policy"]["reasons"] == []
 
 
-def test_the_result_comes_from_case_diagnosis_and_the_october_path_is_only_compared():
-    """28 November 2026: the diagnosis is case_diagnosis's ranking; the October path (DifferentialEngine) is kept in
-    the result for comparison only, until the evaluation of December 2026."""
+def test_the_result_comes_from_case_diagnosis_alone():
+    """28 November 2026: the diagnosis is case_diagnosis's ranking; 16 December 2026: the October path
+    (DifferentialEngine) removed after the evaluation on published cases -- a differential left in the payload is
+    ignored."""
     result = MelampoDiagnosticOrchestrator().orchestrate(
         {
             "case_id": "case-4",
@@ -136,9 +137,7 @@ def test_the_result_comes_from_case_diagnosis_and_the_october_path_is_only_compa
     assert result["differential"][0]["source"] == "case_diagnosis"
     assert result["diagnosis"]["exams_to_propose"] == [{"disease": "marfan syndrome", "manifestation": "HP:3"}]
     assert result["diagnosis"]["doubts"][0]["manifestations"] == ["HP:2"]
-    assert result["october_path"]["role"] == "comparison_only_until_december_2026_evaluation"
-    assert result["october_path"]["top"] == "candidate_1"
-    assert result["october_path"]["top_is_placeholder"] is True
+    assert "october_path" not in result and "candidate_1" not in str(result["differential"])
     assert result["policy"]["flags"] == []
 
 

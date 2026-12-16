@@ -12,11 +12,6 @@ from melampo.memory.concept_paths import (
     find_paths,
     local_density,
 )
-from melampo.reasoning.discriminating_tests import (
-    DiscriminatingTestSelector,
-    WeightedHypothesis,
-    guaranteed_information_gain,
-)
 from melampo.training.mechanism_enumeration import (
     MODE_HYPOTHESES,
     MODE_KNOWLEDGE_GAP,
@@ -245,77 +240,3 @@ def test_open_questions_skip_conditions_already_reached_by_a_path():
     if outcome.mode == MODE_KNOWLEDGE_GAP:
         asked = {item.condition for item in outcome.open_questions}
         assert "condition x" not in asked
-
-
-# --------------------------------------------------------------------------
-# Discriminating tests: guaranteed gain
-# --------------------------------------------------------------------------
-
-
-def test_overlapping_intervals_guarantee_nothing():
-    prior = {"a": 0.5, "b": 0.5}
-    assert guaranteed_information_gain(prior, {"a": (0.0, 1.0), "b": (0.3, 0.4)}) == 0.0
-
-
-def test_disjoint_intervals_guarantee_a_positive_gain():
-    prior = {"a": 0.5, "b": 0.5}
-    assert guaranteed_information_gain(prior, {"a": (0.8, 0.9), "b": (0.1, 0.2)}) > 0.0
-
-
-def test_a_test_whose_advantage_is_a_missing_edge_no_longer_wins():
-    """The inversion the point estimate produced, corrected.
-
-    The point estimate reads a missing edge as a low value, so a test documented
-    on one side and unmapped on the other scores higher than one documented on
-    both — ignorance masquerading as diagnostic power. The guarantee reads the
-    silence as the full interval, so it promises nothing.
-    """
-    graph = InMemoryConceptGraph.from_edges(
-        [
-            ConceptEdge("condition a", "indicates", "documented test", 0.9),
-            ConceptEdge("condition b", "indicates", "documented test", 0.3),
-            ConceptEdge("condition a", "indicates", "unmapped test", 0.9),
-        ]
-    )
-    selector = DiscriminatingTestSelector(graph=graph)
-    ranked = selector.rank(
-        [WeightedHypothesis("condition a", 0.5), WeightedHypothesis("condition b", 0.5)]
-    )
-    by_name = {item.name: item for item in ranked}
-
-    assert (
-        by_name["unmapped test"].information_gain
-        > by_name["documented test"].information_gain
-    )
-    assert by_name["unmapped test"].information_gain_lower == 0.0
-    assert by_name["documented test"].information_gain_lower > 0.0
-    assert ranked[0].name == "documented test"
-
-
-def test_an_explicit_unknown_edge_also_guarantees_nothing():
-    graph = InMemoryConceptGraph.from_edges(
-        [
-            ConceptEdge("condition a", "indicates", "gappy test", 0.9),
-            ConceptEdge.unknown("condition b", "indicates", "gappy test"),
-        ]
-    )
-    selector = DiscriminatingTestSelector(graph=graph)
-    ranked = selector.rank(
-        [WeightedHypothesis("condition a", 0.5), WeightedHypothesis("condition b", 0.5)]
-    )
-    assert ranked[0].information_gain_lower == 0.0
-
-
-def test_the_point_estimate_stays_visible_alongside_the_guarantee():
-    graph = InMemoryConceptGraph.from_edges(
-        [
-            ConceptEdge("condition a", "indicates", "t", 0.9),
-            ConceptEdge("condition b", "indicates", "t", 0.2),
-        ]
-    )
-    selector = DiscriminatingTestSelector(graph=graph)
-    payload = selector.rank(
-        [WeightedHypothesis("condition a", 0.5), WeightedHypothesis("condition b", 0.5)]
-    )[0].as_dict()
-    assert payload["information_gain_bits"] > 0
-    assert payload["information_gain_lower_bits"] > 0

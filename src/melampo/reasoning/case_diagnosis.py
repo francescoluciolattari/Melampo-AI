@@ -30,7 +30,14 @@ of doubt: kept, never resolved here); the exams to propose, by the information e
 ranked hypotheses (``reasoning.next_exam``, 15 December 2026: the diagnostic loop, with its entropy and why it
 stops); the findings nothing explains; the version of the knowledge used. Since 28 November
 2026 it is the diagnosis of the pipeline (``diagnostic_orchestrator.from_case_diagnosis``); the October path
-(``DifferentialEngine``) stays in the result for comparison only, until the evaluation of December 2026.
+(``DifferentialEngine``) was removed on 16 December 2026, after the evaluation on published cases.
+
+**The whole library** (16 December 2026). LIRICAL computes a likelihood ratio for every disease of its library; the
+candidates here came only from the rapid part (at most 8, a cap set for the speed of the nexus branch) and from what
+the lateral guard lets through, and on Phenopacket Store the documented diagnosis was not among them in 66 cases of
+84. Now every profile that has a manifestation the case shows -- the same concept, or one the finding is a kind of
+(``below``), or the same words for a finding without a code -- enters the ranking as a candidate
+(``add_library``), with what matched; the rapid and lateral parts keep their citations where they proposed it.
 """
 
 from __future__ import annotations
@@ -111,6 +118,47 @@ def add_proposed(graph: cg.CaseGraph, library: ProfileLibrary, proposals: Iterab
     return notes
 
 
+def add_library(graph: cg.CaseGraph, library: ProfileLibrary,
+                below: Callable[[str, str], bool] | None = None) -> int:
+    """Every profile with a manifestation the case shows, as a candidate (16 December 2026); returns how many were
+    added. A finding matches a manifestation by the same concept, by a concept the finding is a kind of (``below``),
+    or, without a code, by the same words. Only findings the diagnosis must account for (``to_explain``)."""
+    findings = [f for f in graph.findings if cg.to_explain(f)]
+    if not findings:
+        return 0
+    by_code: dict[str, set[str]] = {}
+    by_words: dict[str, set[str]] = {}
+    for pid, profile in library.profiles.items():
+        for m in profile.manifestations:
+            if m.concept is not None and m.concept.code:
+                by_code.setdefault(m.concept.code, set()).add(pid)
+            by_words.setdefault(" ".join(m.words.lower().split()), set()).add(pid)
+    matched: dict[str, list[str]] = {}
+    for f in findings:
+        code = f.concept.code if f.concept is not None else ""
+        hits: set[str] = set()
+        if code:
+            hits |= by_code.get(code, set())
+            if below is not None:
+                for term, pids in by_code.items():
+                    if term != code and below(code, term):
+                        hits |= pids
+        else:
+            hits |= by_words.get(" ".join(f.words.lower().split()), set())
+        for pid in hits:
+            matched.setdefault(pid, []).append(f.finding_id)
+    in_graph = _ids_in_graph(graph)
+    added = 0
+    for pid in sorted(matched):
+        profile = library.profiles[pid]
+        concept = _concept_of(profile)
+        if concept is not None and concept.curie in in_graph:
+            continue
+        graph.add_candidate(_candidate(profile, {"proposed_by": "library", "matched": matched[pid]}))
+        added += 1
+    return added
+
+
 def add_lateral(graph: cg.CaseGraph, library: ProfileLibrary, lateral: dict[str, Any]) -> None:
     """The profiles of the hypotheses the lateral part lets through, as candidates: each with what proposed it, what
     it would explain, and that it is a hypothesis to exclude."""
@@ -144,6 +192,7 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
     analogy = ca.similar(graph, case_base, below=below)
     lateral = li.lateral_cycle(graph, library, below=below, analogy=analogy)
     add_lateral(graph, library, lateral)
+    from_library = add_library(graph, library, below=below)
     counts = ms.assess_case(graph, below=below)
     ranked_branches = (cg.HYPOTHESIZED_DISEASES, cg.CANDIDATE_DISEASES)
     to_rank = [d for d in graph.diseases if d.branch in ranked_branches and d.manifestations]
@@ -156,6 +205,7 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
     return {
         "knowledge": {"disease_profiles": library.version, "files": library.files,
                       "profiles": len(library.profiles)},
+        "candidates_from_library": from_library,
         "named": [{"disease": d.disease_id, "words": d.words, "branch": d.branch, "profile": found.get(d.disease_id),
                    "states": _counts(d)} for d in graph.diseases if d.branch != cg.CANDIDATE_DISEASES],
         "candidates": [{"disease": d.disease_id, "words": d.words, "proposed_by": d.citations}
@@ -194,5 +244,5 @@ def hpo_below(path: str) -> Callable[[str, str], bool] | None:
     return lambda child, parent: parent in above(child)
 
 
-__all__ = ["add_lateral", "add_proposed",
+__all__ = ["add_lateral", "add_library", "add_proposed",
            "attach_profiles", "diagnose", "hpo_below"]

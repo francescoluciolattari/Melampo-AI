@@ -79,18 +79,37 @@ def next_exams(ranked: list[lr.Ranked], diseases: dict[str, cg.Disease],
                 todo.setdefault(lr._key(m), m)
     if not todo:
         return {"entropy_bits": round(entropy, 4), "exams": [], "stop": "nothing_left_to_assess"}
+    # each manifestation's frequency in each ranked disease, read once (16 December 2026: with the whole library
+    # ranked, a search per disease and per manifestation took minutes)
+    import numpy as np
+
+    prior = np.asarray(posterior, dtype=float)
+    own: dict[str, list[tuple[int, float | None]]] = {}
+    for i, r in enumerate(ranked):
+        for x in diseases[r.disease_id].manifestations:
+            k = lr._key(x)
+            if k in todo:
+                own.setdefault(k, []).append((i, lr.frequency(x)))
+
+    def bits(v: np.ndarray) -> float:
+        v = v[v > 0]
+        return float(-(v * np.log2(v)).sum())
+
+    h_prior = bits(prior)
     exams = []
     for key, m in todo.items():
-        p, shown_by = [], []
-        for r in ranked:
-            own = next((x for x in diseases[r.disease_id].manifestations if lr._key(x) == key), None)
-            f = lr.frequency(own) if own is not None else None
-            if f is None:
-                f = bg.get(key, lr.BACKGROUND_DEFAULT)
-            elif own is not None:
-                shown_by.append(r.words)
-            p.append(lr._clip(f))
-        gain, present = expected_gain(posterior, p)
+        q = np.full(len(ranked), lr._clip(bg.get(key, lr.BACKGROUND_DEFAULT)))
+        shown_by = []
+        for i, f in own.get(key, ()):
+            if f is not None:
+                q[i] = lr._clip(f)
+                shown_by.append(ranked[i].words)
+        joint = prior * q
+        present = float(joint.sum())
+        if present <= 0 or present >= 1:
+            continue
+        absent = prior - joint
+        gain = h_prior - (present * bits(joint / present) + (1 - present) * bits(absent / (1 - present)))
         if gain <= NUMERICAL_ZERO:
             continue
         exams.append({"manifestation": m.words, "concept": m.concept.curie if m.concept else "",

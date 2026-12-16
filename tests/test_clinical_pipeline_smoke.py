@@ -25,38 +25,11 @@ def test_clinical_pipeline_runs_minimal_payload():
     assert result["intuition"]["intuition"] == "no_candidate"
     assert result["intuition"]["candidate_scores"] == []
     assert result["diagnostic_result"]["result_label"] in ("no_candidate_found", "abstain_or_escalate")
-    assert "coordinated" in result
-    assert result["coordinated"]["differential"]["hypotheses"]
-    assert result["coordinated"]["differential"]["hypotheses"][0][
-        "hypothesis_type"
-    ] in [
-        "primary_hypothesis",
-    ]
-    assert result["coordinated"]["differential"]["hypotheses"][0][
-        "hypothesis_domain"
-    ] in [
-        "multimodal_led",
-        "imaging_led",
-        "language_led",
-        "epidemiology_led",
-        "discordance_resolution_led",
-    ]
-    assert result["coordinated"]["differential"]["recommended_actions"]
-    assert result["coordinated"]["differential"]["recommended_actions"][0][
-        "category"
-    ] in ["confirmation_test", "disambiguation_test", "multimodal_reconciliation"]
-    assert result["coordinated"]["differential"]["recommended_tests"]
-    assert result["coordinated"]["differential"]["hypotheses"][0]["support_signals"]
-    assert result["coordinated"]["differential"]["support_profiles"]
-    assert result["coordinated"]["differential"]["contradiction_profiles"]
+    assert "coordinated" in result and "differential" not in result["coordinated"]
     assert "critique" in result
     assert result["critique"]["status"] == "reviewed"
     assert result["critique"]["suggestions"]
-    assert result["critique"]["prioritized_actions"]
-    assert result["critique"]["prioritized_actions"][0]["priority"] in [
-        "high",
-        "medium",
-    ]
+    assert "prioritized_actions" not in result["critique"]
     assert "nexus" in result
     assert "filter_assessment" in result["nexus"]
     assert result["nexus"]["filter_assessment"]["replay_mode"] in [

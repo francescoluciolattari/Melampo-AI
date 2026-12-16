@@ -75,6 +75,11 @@ run (VALIDATION).
    Phenopacket Store (casi pubblicati già codificati, nessun costo,
    `phenopacket-cases`), che decide il percorso di ottobre; da capo a fondo su
    15 casi di MedCaseReasoning entro 5 USD.
+   **16 dicembre**: primo run valido su Phenopacket Store, 84 casi; il percorso
+   diagnostico trova la diagnosi nei primi 5 in 17, quello di ottobre in 10
+   (appaiato 7 a 0, p 0,016): **percorso di ottobre tolto**. La diagnosi non era
+   tra le candidate in 66 casi su 84: ora si ordina tutta la libreria
+   (`add_library`, come LIRICAL); il prossimo run si confronta con questo.
 10. **Aperti di sempre**: la licenza del progetto e le date dell'AI Act
    (COMPLIANCE_RISK, "Open items").
 

@@ -52,7 +52,7 @@ def test_end_to_end_pipeline_golden_snapshot_remains_stable():
     # no disease profiles configured on this machine: case_diagnosis cannot run, and the result says why
     assert policy["flags"] == ["no_evidence", "case_diagnosis:no_profiles_configured"]
     assert result["diagnostic_result"]["differential"] == []
-    assert result["diagnostic_result"]["october_path"]["top"] != "candidate_1"
+    assert "october_path" not in result["diagnostic_result"]
 
 
 def test_any_declared_severity_is_read_without_error():

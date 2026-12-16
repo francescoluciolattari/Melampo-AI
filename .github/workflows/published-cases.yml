@@ -1,7 +1,7 @@
 name: published-cases
 
-# Melampo's diagnostic path on published cases (15 December 2026; scripts/published_cases.py): the evaluation the
-# October path waits for. MedCaseReasoning's test split (Wu et al. 2025, 897 cases from open-access case reports,
+# Melampo's diagnostic path on published cases (15 December 2026; scripts/published_cases.py), end to end: the
+# reading and the path. MedCaseReasoning's test split (Wu et al. 2025, 897 cases from open-access case reports,
 # MIT licence, public on Hugging Face) by default. The criterion is fixed before the first run in
 # docs/en/VALIDATION.md (2026-12-15). Each presentation is read by the one procedure through OpenRouter as a public
 # corpus; patients' reports never take this road. The cases' texts stay in the run's artifact, never committed.

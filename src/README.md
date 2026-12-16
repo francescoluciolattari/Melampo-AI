@@ -42,11 +42,10 @@ The full enterprise profile may require platform-specific wheels or GPU/CPU choi
 
 ```text
 ClinicalInferencePipeline
-  -> area signals
   -> case_discordances (what the reading sends to a person)
   -> NexusTrainer (closed: promotes nothing)
   -> IntuitionEngine (rapid part: rank_differential's candidates, also to case_diagnosis)
-  -> PipelineCoordinator / DifferentialEngine / PolicyStack
+  -> PipelineCoordinator / PolicyStack
   -> CritiqueLoop
   -> MelampoDiagnosticOrchestrator
 ```
@@ -159,7 +158,7 @@ are removed when that step no longer does. Removed on the same day, as no longer
 | `evaluation/prospective_validation.py` | the prediction lock of a prospective study (clinical evaluation, MDR) |
 | `evaluation/depth_comparison.py` | depth 0 against depth 1 of the recursive engine, before recursion is used |
 | `reasoning/rlm_wiring.py` | the recursive engine bound to the memory and the audit store (`rlm_engine` phase two) |
-| `reasoning/discriminating_tests.py` | the investigations that tell the competing hypotheses apart |
+| `reasoning/next_exam.py` | the next exams, by the information they are expected to give over the ranked hypotheses |
 | `training/hypothesis_yield_wiring.py` | how often a kind of hypothesis is confirmed, from the confirmation registry |
 
 Removed on 28 November 2026, with their tests: `reasoning/area_coherence`, `reasoning/neuro_dynamics`,
@@ -170,8 +169,9 @@ discordances (`reasoning/case_discordances`) replace them; the nexus chain stays
 the hand-weighted risk and uncertainty (`_derive_governance_scores`) and their gates (`models/abstention`,
 `models/risk_gate`, `reasoning/escalation`, the orchestrator's 0.75): explicit rules in `reasoning/case_signals`.
 The result comes from `reasoning/case_diagnosis` since 28 November 2026; the October path (`DifferentialEngine`,
-support/contradiction, critique, nexus) stays as `october_path` for comparison, and after the December 2026
-evaluation its complete removal, with every reference and file, is to be evaluated. Inside `case_diagnosis` the
+support/contradiction, `discriminating_tests`) was removed on 16 December 2026, after the evaluation on Phenopacket
+Store; since the same day every profile of the library with a manifestation of the case is ranked
+(`case_diagnosis.add_library`). Inside `case_diagnosis` the
 lateral part of the intuition engine (`reasoning/lateral_intuition`) weighs every profile that accounts for an
 observation, pairs when the case is unclear, and the diagnoses of the most similar confirmed cases
 (`reasoning/case_analogy`, MAC/FAC on the explicit facts; the confirmed cases in FalkorDB, pseudonymised,

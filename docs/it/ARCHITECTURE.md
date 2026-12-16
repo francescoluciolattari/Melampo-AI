@@ -48,14 +48,11 @@ flowchart TD
   lab --> ingest
   rr --> ingest
   ingest --> rapid["intuition engine, parte rapida:<br/>i candidati di rank_differential"]
-  rapid --> diff
   rapid -->|proposte| cg
   cg <-->|"parte laterale: salienza, onde,<br/>energia, ipotesi da escludere"| lateral["intuition engine,<br/>parte laterale"]
   base[("casi confermati, pseudonimizzati<br/>(FalkorDB, melampo_cases)")] -->|"MAC/FAC: casi simili,<br/>cosa cercare"| lateral
   ingest --> nexus["ramo nexus: candidati dal grafo, meccanismi,<br/>controfattuali (chiuso: non promuove nulla)"]
-  nexus --> diff["DifferentialEngine (percorso di ottobre):<br/>solo confronto fino a dicembre 2026"]
   cg -->|"il risultato (28 novembre 2026)"| res["DiagnosticResult"]
-  diff -.->|october_path| res
   graphnode[("grafo dei concetti")] --> nexus
 ```
 
@@ -95,7 +92,7 @@ etichetta confermata).
 | Segnali del caso | `reasoning/case_signals.py`, `reasoning/policy_stack.py` | funziona (28 novembre 2026): regole esplicite, nessun peso. Escalation a una persona: discordanze nella lettura, un documento che nessun interprete ha letto, una gravità dichiarata `high`. Segnalazioni sul risultato: nessuna prova nella memoria, nessuna provenienza. Niente trattiene un risultato; una posizione segnaposto (`candidate_N`) non è mai il risultato (`no_candidate_found`). Sostituiscono rischio e incertezza pesati a mano e i cancelli a 0,35, 0,65 e 0,75 |
 | Intuition engine, parte rapida | `reasoning/intuition_engine.py` | funziona (28 novembre 2026): i candidati di `rank_differential` (contenuto informativo dei reperti condivisi), nel suo ordine, al differenziale e a `case_diagnosis` come proposte; la parte laterale è `reasoning/lateral_intuition.py` (sotto, "L'intuition engine") |
 | Casi confermati, analogia | `memory/case_base.py`, `memory/case_anonymisation.py`, `reasoning/case_analogy.py`, `scripts/case_base.py` | funziona (28 novembre 2026), **non ancora misurato**: il grafo di ogni caso la cui diagnosi è confermata da una fonte indipendente da Melampo (proposta nella maschera di revisione, confermata da una seconda persona), pseudonimizzato, in FalkorDB (grafo `melampo_cases`); ciò che esce dal titolare passa solo per la procedura di anonimizzazione; MAC/FAC sui fatti espliciti (concetti, sedi, direzioni del laboratorio, farmaci, ciò che l'interprete delle immagini ha misurato di una lesione); le diagnosi dei casi simili vanno alla guardia della parte laterale, il resto è riportato (cosa cercare, differenze) |
-| Ramo nexus, differenziale | `training/nexus_*`, `reasoning/differential_engine.py` | funziona; la catena nexus è chiusa: propone e non promuove nulla finché la parte laterale non ha criteri misurati su casi pubblicati |
+| Ramo nexus | `training/nexus_*` | funziona; la catena nexus è chiusa: propone e non promuove nulla finché la parte laterale non ha criteri misurati su casi pubblicati |
 | Tolta: coerenza tra aree | erano `reasoning/area_coherence.py`, `reasoning/neuro_dynamics.py`, `models/quantum_belief_layer.py`, `evaluation/quantum_gate.py`, `models/quantum_research.py` | tolte il 28 novembre 2026 con i loro test: una sovrapposizione lessicale tra i riassunti delle aree e venti metriche con pesi scritti a mano, mai misurate, senza fondamento bibliografico per le formule; decidevano il router, il cancello del risultato (pi_score < 0,35, mismatch > 0,7), i freni, i tre modi dell'intuition engine e la promozione nexus. Le sostituiscono i segnali concreti |
 | Grafo del caso | `clinical/case_graph.py`, `clinical/case_graph_builder.py`, `clinical/manifestation_state.py` | funziona: costruito nell'ingestione di ogni caso; quattro stati di una manifestazione |
 | Ramo dei farmaci | `clinical/drug_branch.py`, `scripts/drug_sources.py` | funziona quando la cache locale è configurata (`MELAMPO_DRUG_CACHE`) |
@@ -322,7 +319,7 @@ di `disease-profiles`; `MELAMPO_DISEASE_NAMES`), così "sospetta appendicite acu
 nome condiviso da due patologie non ne sceglie nessuna.
 
 **Il percorso diagnostico sul grafo** (`reasoning/case_diagnosis`, eseguito dalla pipeline e restituito come
-`case_diagnosis`; dal 28 novembre 2026 è la diagnosi della pipeline, il percorso di ottobre solo a confronto): le patologie presenti e ipotizzate
+`case_diagnosis`; dal 28 novembre 2026 è la diagnosi della pipeline; il percorso di ottobre è stato tolto il 16 dicembre 2026): le patologie presenti e ipotizzate
 ricevono il loro profilo; le candidate entrano solo dal percorso, dal differenziale che la pipeline calcola dai
 reperti e dai profili che spiegano reperti che nient'altro spiega (almeno due manifestazioni presenti); ogni
 manifestazione riceve il suo stato; ipotizzate e candidate sono ordinate insieme per rapporti di verosimiglianza,

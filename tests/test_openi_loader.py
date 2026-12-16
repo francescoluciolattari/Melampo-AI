@@ -17,4 +17,6 @@ def test_openi_loader_converts_report_metadata_to_prototype_payloads():
     result = run_prototype_case(payload, runtime_profile="local_research")
     assert result["status"] == "completed"
     assert result["case_id"] == "openi-synthetic-openi-001"
-    assert result["recommended_actions"]
+    # 16 December 2026: no profiles on this machine, so no differential -- and the October path's placeholder
+    # hypotheses and actions are gone with it
+    assert result["exams_to_propose"] == []

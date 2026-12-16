@@ -25,7 +25,6 @@ from ..types import CaseContext
 from .case_discordances import case_discordances
 from .case_signals import case_signals
 from .diagnostic_orchestrator import MelampoDiagnosticOrchestrator
-from .differential_engine import DifferentialEngine
 from .intuition_engine import IntuitionEngine
 from .pipeline_coordinator import PipelineCoordinator
 from .policy_stack import PolicyStack
@@ -307,7 +306,6 @@ class ClinicalInferencePipeline:
             "retriever": MemoryRetriever(memory_store=self.semantic_memory),
             "evidence_ranker": EvidenceRanker(),
             "coordinator": PipelineCoordinator(
-                differential_engine=DifferentialEngine(),
                 policy_stack=PolicyStack(),
             ),
             "nexus_trainer": NexusTrainer(
@@ -795,9 +793,6 @@ class ClinicalInferencePipeline:
             case_id=case.case_id,
             evidence=evidence,
             signals=signals,
-            intuition=intuition,
-            nexus=nexus,
-            discordances=discordances,
         )
         critique_result = self.critique.review(
             {

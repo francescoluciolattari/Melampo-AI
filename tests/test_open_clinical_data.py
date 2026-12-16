@@ -12,6 +12,7 @@ def test_synthetic_open_clinical_case_runs_through_prototype():
     result = run_prototype_case(payload, runtime_profile="local_research")
     assert result["status"] == "completed"
     assert result["case_id"] == "open-synthetic-cxr-001"
-    assert result["top_hypothesis"]
-    assert result["recommended_actions"]
+    # 16 December 2026: no profiles on this machine, so no differential -- and the October path's placeholder
+    # hypotheses and actions are gone with it
+    assert result["top_hypothesis"] == {} and result["exams_to_propose"] == []
     assert result["runtime"]["config"]["runtime_profile"] == "local_research"

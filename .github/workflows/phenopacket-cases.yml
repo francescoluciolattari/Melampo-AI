@@ -5,7 +5,8 @@ name: phenopacket-cases
 # Mendelian diseases. No text is read and no model is asked: it costs nothing. The profiles are the curated ones
 # (scripts/curated_profiles.py), built WITHOUT the HPO annotations that cite a publication of the store, so that no
 # case is judged by a profile made from its own report. The criterion is fixed in docs/en/VALIDATION.md
-# (2026-12-15): it decides the removal of the October path.
+# (2026-12-15); the run of 16 December 2026 removed the October path. reference_run: a previous run of this
+# workflow, compared case by case (paired, exact McNemar).
 
 on:
   workflow_dispatch:
@@ -13,13 +14,13 @@ on:
       limit:
         description: "phenopackets evaluated: one per disease, in the order of the seeded draw (0: one for every disease)"
         default: "200"
-      october:
-        description: "also the October path on the same findings (slow: about half a minute a case)"
-        type: boolean
-        default: true
+      reference_run:
+        description: "number of a previous run of this workflow to compare with, case by case (empty = none)"
+        default: ""
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   evaluate:
@@ -47,13 +48,21 @@ jobs:
           curl -sSL --fail -o symp.obo https://purl.obolibrary.org/obo/symp.obo
           curl -sSL --fail -o phenotype.hpoa \
             https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/phenotype.hpoa
+      - name: The reference run
+        if: github.event.inputs.reference_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: phenopacket-cases
+          path: reference
+          run-id: ${{ github.event.inputs.reference_run }}
+          github-token: ${{ github.token }}
       - name: The curated profiles, without the store's publications
         run: |
           set -e
           mkdir -p out
           uv run --no-sync python scripts/phenopacket_cases.py pmids --cases all_phenopackets.zip > pmids.txt
           # the annotations without the store's publications: the ONLY annotations this evaluation reads, for the
-          # profiles and for the concept graph of the rapid part and of the October path
+          # profiles and for the concept graph of the rapid part
           uv run --no-sync python scripts/phenopacket_cases.py filter-hpoa --cases all_phenopackets.zip \
             --hpoa phenotype.hpoa --exclude pmids.txt --to phenotype.filtered.hpoa | tee out/hpoa_filter.json
           REVIEW=()
@@ -70,7 +79,7 @@ jobs:
                 --limit "${{ github.event.inputs.limit }}" --out out)
           uv run --no-sync python scripts/phenopacket_cases.py coverage "${ARGS[@]}" | tee out/coverage.log
           EXTRA=()
-          [ "${{ github.event.inputs.october }}" = "true" ] || EXTRA=(--no-october)
+          [ -f reference/results.jsonl ] && EXTRA=(--reference reference/results.jsonl)
           uv run --no-sync python scripts/phenopacket_cases.py run "${ARGS[@]}" --hpo hp.obo "${EXTRA[@]}" 2>&1 | tee out/run.log
           for f in hpoa_filter.json library_counts.json coverage.json summary.json; do [ -f "out/$f" ] && cat "out/$f" >> "$GITHUB_STEP_SUMMARY"; done; true
       - uses: actions/upload-artifact@v4

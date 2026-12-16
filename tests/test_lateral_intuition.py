@@ -65,16 +65,21 @@ def test_a_dual_diagnosis_comes_as_a_pair_that_earns_its_prior(tmp_path):
     # the pair is better than each disease alone: the second diagnosis paid its prior and still won
     singles = {a["hypothesis"]: a["energy"] for a in lateral["accepted"] if a["kind"] == "single"}
     assert all(pair["energy"] < e for e in singles.values())
-    # both enter the case as candidates, each a hypothesis to exclude with what proposed it
+    # both enter the case as candidates, each a hypothesis to exclude with what proposed it; since 16 December
+    # 2026 every other profile with a manifestation of the case enters too, cited as from the library
     cands = {c["words"]: c["proposed_by"][0] for c in out["candidates"]}
-    assert set(cands) == {"heart failure", "hyperthyroidism"}
+    lateral_cands = {w for w, c in cands.items() if c.get("proposed_by") != "library"}
+    assert lateral_cands == {"heart failure", "hyperthyroidism"}
     assert cands["heart failure"]["together_with"] == ["MONDO:2"]
     assert cands["heart failure"]["status"] == "hypothesis_to_exclude"
     # the ranking weighs what each one leaves: LIRICAL's no-match ratio for each observation it does not explain
     first = out["ranking"][0]
     assert sorted(first["unexplained"]) in (["f3", "f4"], ["f1", "f2"])
-    # the decoy explains the tremor less well than hyperthyroidism and nothing else: it does not enter
-    assert "anxiety" not in cands
+    # the decoy explains the tremor less well than hyperthyroidism and nothing else: the lateral guard does not let
+    # it through; it is ranked from the library, below the pair
+    assert cands["anxiety"]["proposed_by"] == "library"
+    words = [r["words"] for r in out["ranking"]]
+    assert words.index("anxiety") > min(words.index("heart failure"), words.index("hyperthyroidism"))
 
 
 def test_one_disease_that_explains_everything_needs_no_pair(tmp_path):

@@ -127,9 +127,9 @@ recipe; a version that fails is not used, and the version in use stays.
 5. Legal review of Melampo's licence and of the attribution terms.
 6. Verify the AI Act dates on EUR-Lex; decide when a quality management system (ISO 13485) starts.
 7. By March 2027: check again the methods that move an adapter between models (PorTAL, CAST), section 5.
-8. After the December 2026 evaluation on published cases: evaluate the complete removal of the October diagnostic
-   path (`DifferentialEngine`, support/contradiction, critique, the nexus chain) with every reference and file; the
-   result comes from `case_diagnosis` since 28 November 2026, the October path kept only for comparison.
+8. Done 16 December 2026: after the evaluation on Phenopacket Store (VALIDATION), the October diagnostic path
+   (`DifferentialEngine`, support/contradiction, `discriminating_tests`, its differential in the critique) was
+   removed with every reference and file; the nexus chain stays, closed.
 9. December 2026: measure the lateral part of the intuition engine on the published multilocus benchmarks ("Finding
    One, Missing Another", NeurIPS 2026) and on single-diagnosis controls, criteria fixed before the run (R24).
 10. When the EDPB adopts its guidelines on anonymisation (draft 02/2026, consultation closed 30 October 2026):

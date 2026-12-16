@@ -8,20 +8,20 @@ Phenopacket Store (Danis et al., HGG Advances 2025; https://github.com/monarch-i
 4.0): several thousand GA4GH phenopackets of individuals with Mendelian diseases, each curated from a published case
 report -- the phenotypic features observed and excluded as HPO terms, the diagnosis, the publication. No text is
 read, so no model is asked: what is measured is the **diagnostic path** (``case_diagnosis``: profiles, states,
-ranking), with the rapid part of the intuition engine as in the pipeline, and the October path on the same
-findings. The reading is measured apart (the output review; ``published_cases.py`` on MedCaseReasoning end to end).
+ranking), with the rapid part of the intuition engine as in the pipeline and, since 16 December 2026, every profile
+of the library that shares a manifestation with the case (``case_diagnosis.add_library``). The reading is measured apart (the output review; ``published_cases.py`` on MedCaseReasoning end to end).
 
 **No circularity.** The HPO annotations cite their publications, and some cite the same case reports Phenopacket
 Store curates. ``filter-hpoa`` writes the annotations without every line whose reference is a publication of the
 store (the list ``pmids`` gives), and that file is the only one the evaluation reads: for the curated profiles AND for
-the concept graph the rapid part and the October path rank on (``MELAMPO_HPOA_PATH``). The first run (15 December
-2026) gave the concept graph the whole file: the October path's top 1 (30 of 84) was measured on annotations made
-from those very cases, and that run decides nothing.
+the concept graph the rapid part ranks on (``MELAMPO_HPOA_PATH``). The first run (15 December 2026) gave the concept
+graph the whole file, and decides nothing.
 
 **The sample, fixed before**: one phenopacket per disease, the first by its id in each disease's cohort, the diseases
 in the order of a draw with the seed below; ``--limit`` of them. The criterion is published_cases.py's (VALIDATION,
-2026-12-15): top 1/3/5 of case_diagnosis with their 95% intervals; the October path removed when it does not find
-the diagnosis in its first five more often (paired, exact McNemar).
+2026-12-15): top 1/3/5 of case_diagnosis with their 95% intervals. The run of 16 December 2026 removed the October
+path (paired top 5: 7 cases found only by the path, none only by the October path, p 0.016); a run is compared with
+a reference run on the same cases (``--reference``: its results.jsonl; paired, exact McNemar).
 """
 
 from __future__ import annotations
@@ -133,7 +133,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--names", default="")
     ap.add_argument("--hpo", type=Path)
     ap.add_argument("--limit", type=int, default=200)
-    ap.add_argument("--no-october", action="store_true", help="the diagnostic path only (the October path is slow)")
+    ap.add_argument("--reference", type=Path, help="a previous run's results.jsonl, compared case by case")
     ap.add_argument("--out", type=Path, default=Path("phenopacket_cases"))
     args = ap.parse_args(argv)
     if args.cmd == "filter-hpoa":
@@ -206,21 +206,18 @@ def main(argv: list[str]) -> int:
                    "case_diagnosis_status": "ok" if ranking else "no_ranking",
                    "rank_case_diagnosis": pc.ranking_position(ranking, disease_id, library),
                    "ranked": len(ranking), "proposals": len(proposals), "rank_proposed": proposed,
-                   "exams_to_propose": len(out.get("exams_to_propose", [])), "rank_october": None}
-            if not args.no_october:
-                result = pipeline.run({"case_id": f"ppkt-{p.get('id', '')}", "findings": labels})
-                october = [norm(str(h.get("label") or "")) for h in
-                           (result.get("diagnostic_result") or {}).get("october_path", {}).get("differential", [])]
-                row["rank_october"] = pc.position(october, names)
+                   "exams_to_propose": len(out.get("exams_to_propose", []))}
         except Exception as error:  # noqa: BLE001 -- one case must not stop the run; it says why
             row = {"case": str(p.get("id", "")), "disease": disease_id, "status": f"failed:{type(error).__name__}"}
         rows.append(row)
         with results.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
     got = {**pc.summary(rows), "knowledge": getattr(library, "version", ""), "sample": len(chosen),
-           "october_compared": not args.no_october}
-    if args.no_october:         # nothing compared: nothing to decide about the October path
-        got["october_comparison"] = {"not_compared": True, "remove_october_path": False}
+           "found_by_the_rapid_part": sum(1 for r in rows if r.get("rank_proposed")),
+           "ranked_median": sorted(r.get("ranked", 0) for r in rows)[len(rows) // 2] if rows else 0}
+    if args.reference and args.reference.exists():
+        reference = [json.loads(x) for x in args.reference.read_text("utf-8").splitlines() if x.strip()]
+        got["against_reference"] = {f"top{k}": pc.compare(rows, reference, k) for k in pc.TOP}
     (args.out / "summary.json").write_text(json.dumps(got, indent=1) + "\n", "utf-8")
     print(json.dumps(got))
     return 0

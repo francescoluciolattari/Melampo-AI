@@ -32,17 +32,16 @@ def test_coverage_counts_the_cases_the_library_can_judge_and_never_reads_a_leake
     assert got["with_profile"] == 1 and got["by_disease"] == {"MONDO:0004974": 1}
 
 
-def test_the_october_path_goes_only_if_it_is_not_better_on_the_same_cases():
-    def row(path, october):
-        return {"status": "evaluated", "case_diagnosis_status": "ok", "rank_case_diagnosis": path,
-                "rank_october": october}
+def test_a_run_is_measured_and_compared_with_a_reference_on_the_same_cases():
+    def row(case, rank):
+        return {"case": case, "status": "evaluated", "case_diagnosis_status": "ok", "rank_case_diagnosis": rank}
 
-    even = pc.summary([row(1, None), row(None, 2), row(2, 2)])
-    assert even["top1"]["hits"] == 1 and even["october_comparison"]["remove_october_path"] is True
-    october_wins = pc.summary([row(None, 1)] * 12 + [row(1, 1)])
-    assert october_wins["october_comparison"]["october_path_better"] is True
-    assert october_wins["october_comparison"]["remove_october_path"] is False
-    assert pc.summary([])["october_comparison"]["remove_october_path"] is False
+    got = pc.summary([row("a", 1), row("b", None), row("c", 4)])
+    assert got["top1"]["hits"] == 1 and got["top5"]["hits"] == 2 and "october_comparison" not in got
+    now = [row(c, 1) for c in "abcdefgh"] + [row("z", None)]
+    before = [row(c, None) for c in "abcdefgh"] + [row("z", 2), row("only-before", 1)]
+    cmp = pc.compare(now, before)
+    assert cmp == {"paired_cases": 9, "only_now_top5": 8, "only_reference_top5": 1, "mcnemar_p": 0.0391}
     assert pc.wilson(0, 0) == [0.0, 1.0] and pc.mcnemar_exact(0, 0) == 1.0
 
 

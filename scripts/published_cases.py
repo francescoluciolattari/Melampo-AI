@@ -1,11 +1,10 @@
-"""Melampo's diagnostic path on published cases (15 December 2026): the evaluation the October path waits for.
+"""Melampo's diagnostic path on published cases (15 December 2026), end to end: the reading and the path.
 
 The cases: MedCaseReasoning's test split (Wu et al. 2025, arXiv:2505.11733; 897 cases from open-access case
 reports, MIT licence; https://huggingface.co/datasets/zou-lab/MedCaseReasoning), or PMC-Patients. Each case's
 presentation is read as a document of a case -- the one procedure, its two interpreters, through OpenRouter as a
 public corpus (``ReportReaders.public_corpus``: published, de-identified; never a patient of this practice) -- and
-the whole pipeline runs on it: the graph of the case, the diagnostic path (``case_diagnosis``) and, for the
-comparison only, the October path. The documented diagnosis is never shown to anything: ``case_corpus`` keeps it
+the whole pipeline runs on it: the graph of the case and the diagnostic path (``case_diagnosis``). The documented diagnosis is never shown to anything: ``case_corpus`` keeps it
 apart and rejects a case whose presentation already states it.
 
 The criterion, fixed before the first run (docs/en/VALIDATION.md, 2026-12-15):
@@ -14,9 +13,10 @@ The criterion, fixed before the first run (docs/en/VALIDATION.md, 2026-12-15):
   others say ``no_profile``: they measure the library, not the path) -- ``coverage`` counts them, with no model;
 * the measure: where the documented diagnosis stands in case_diagnosis's ranking -- top 1, top 3, top 5 -- each
   with its 95% interval (Wilson); a case that ends without a ranking says why;
-* the October path is removed when, on the same cases, it does not find the documented diagnosis in its first five
-  more often than case_diagnosis does (paired: exact McNemar, two-sided, 0.05); no absolute level is set before a
-  first run, because no published figure measures a library of disease profiles in this setting.
+* no absolute level is set before a first run, because no published figure measures a library of disease profiles
+  in this setting; a later run is compared with an earlier one on the same cases (``compare``, paired, exact
+  McNemar). The October path was removed on 16 December 2026, after its comparison on Phenopacket Store
+  (``phenopacket_cases.py``).
 
 Commands: ``coverage`` (no model, no cost), ``estimate`` (the cost before reading), ``run`` (the reading and the
 path, the budget never passed, resumable). The texts stay in the run's artifact; nothing of them is committed.
@@ -146,6 +146,18 @@ def ranking_position(ranking: list[dict[str, Any]], disease_id: str, library) ->
     return None
 
 
+def compare(rows: list[dict[str, Any]], reference: list[dict[str, Any]], k: int = 5) -> dict[str, Any]:
+    """This run against a reference run on the same cases (16 December 2026, after the October path was removed):
+    paired on the cases both evaluated -- found in the first ``k`` only now, only before (exact McNemar)."""
+    before = {r["case"]: r for r in reference if r.get("status") == "evaluated"}
+    pairs = [(r, before[r["case"]]) for r in rows if r.get("status") == "evaluated" and r["case"] in before]
+    hit = lambda r: (r.get("rank_case_diagnosis") or 10 ** 9) <= k  # noqa: E731
+    gained = sum(1 for now, then in pairs if hit(now) and not hit(then))
+    lost = sum(1 for now, then in pairs if hit(then) and not hit(now))
+    return {"paired_cases": len(pairs), f"only_now_top{k}": gained, f"only_reference_top{k}": lost,
+            "mcnemar_p": round(mcnemar_exact(gained, lost), 4)}
+
+
 def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     done = [r for r in rows if r.get("status") == "evaluated"]
     n = len(done)
@@ -154,13 +166,6 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     for k in TOP:
         hits = sum(1 for r in done if r["rank_case_diagnosis"] is not None and r["rank_case_diagnosis"] <= k)
         out[f"top{k}"] = {"hits": hits, "rate": round(hits / n, 4) if n else 0.0, "interval_95": wilson(hits, n)}
-    path_only = sum(1 for r in done if (r["rank_case_diagnosis"] or 99) <= 5 and not (r["rank_october"] or 99) <= 5)
-    october_only = sum(1 for r in done if (r["rank_october"] or 99) <= 5 and not (r["rank_case_diagnosis"] or 99) <= 5)
-    p = mcnemar_exact(path_only, october_only)
-    october_better = october_only > path_only and p < 0.05
-    out["october_comparison"] = {"only_case_diagnosis_top5": path_only, "only_october_top5": october_only,
-                                 "mcnemar_p": round(p, 4), "october_path_better": october_better,
-                                 "remove_october_path": bool(n) and not october_better}
     return out
 
 
@@ -177,16 +182,10 @@ def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
                            "data_class": "public"})
     cd = result.get("case_diagnosis") or {}
     ranking = cd.get("ranking", []) or []
-    names = {k for k, ids in library.by_name.items() if disease_id in ids}
-    october = [str(h.get("label") or "") for h in
-               (result.get("diagnostic_result") or {}).get("october_path", {}).get("differential", [])]
-    from melampo.memory.profile_library import norm
-
     final = result.get("diagnostic_result") or {}
     return {"case": case.case_id, "disease": disease_id, "status": "evaluated",
             "case_diagnosis_status": cd.get("status", "missing"),
             "rank_case_diagnosis": ranking_position(ranking, disease_id, library),
-            "rank_october": position([norm(x) for x in october], names),
             "ranked": len(ranking), "exams_to_propose": len(cd.get("exams_to_propose", []) or []),
             "result_label": final.get("result_label", "")}
 

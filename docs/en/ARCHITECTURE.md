@@ -48,14 +48,11 @@ flowchart TD
   lab --> ingest
   rr --> ingest
   ingest --> rapid["intuition engine, rapid part:<br/>rank_differential's candidates"]
-  rapid --> diff
   rapid -->|proposals| cg
   cg <-->|"lateral part: salience, waves,<br/>energy, hypotheses to exclude"| lateral["intuition engine,<br/>lateral part"]
   base[("confirmed cases, pseudonymised<br/>(FalkorDB, melampo_cases)")] -->|"MAC/FAC: similar cases,<br/>what to look for"| lateral
   ingest --> nexus["nexus branch: graph candidates, mechanisms,<br/>counterfactuals (closed: promotes nothing)"]
-  nexus --> diff["DifferentialEngine (October path):<br/>comparison only until December 2026"]
   cg -->|"the result (28 November 2026)"| res["DiagnosticResult"]
-  diff -.->|october_path| res
   graphnode[("concept graph")] --> nexus
 ```
 
@@ -94,7 +91,7 @@ retrieval (the router computes it, nothing executes it) and training (DPO, LoRA:
 | Signals of the case | `reasoning/case_signals.py`, `reasoning/policy_stack.py` | working (28 November 2026): explicit rules, no weights. Escalate to a person: discordances in the reading, a document read by no interpreter, a severity declared `high`. Flags on the result: no evidence in the memory, no provenance. Nothing withholds a result; a placeholder position (`candidate_N`) is never the result (`no_candidate_found`). They replace the hand-weighted risk and uncertainty and the gates at 0.35, 0.65 and 0.75 |
 | Intuition engine, rapid part | `reasoning/intuition_engine.py` | working (28 November 2026): the candidates of `rank_differential` (information content of the shared findings), in its order, to the differential and to `case_diagnosis` as proposals; the lateral part is `reasoning/lateral_intuition.py` (below, "The intuition engine") |
 | Confirmed cases, analogy | `memory/case_base.py`, `memory/case_anonymisation.py`, `reasoning/case_analogy.py`, `scripts/case_base.py` | working (28 November 2026), **not yet measured**: the graph of each case whose diagnosis a source independent of Melampo confirmed (proposed in the review mask, confirmed by a second person), pseudonymised, in FalkorDB (graph `melampo_cases`); what leaves the controller goes only through the anonymisation procedure; MAC/FAC on the explicit facts (concepts, sites, laboratory directions, drugs, what the imaging interpreter measured of a lesion); the diagnoses of the similar cases go to the lateral part's guard, the rest is reported (what to look for, differences) |
-| Nexus branch, differential | `training/nexus_*`, `reasoning/differential_engine.py` | working; the nexus chain is closed: it proposes and promotes nothing until the lateral part has criteria measured on published cases |
+| Nexus branch | `training/nexus_*` | working; the nexus chain is closed: it proposes and promotes nothing until the lateral part has criteria measured on published cases |
 | Removed: coherence between areas | was `reasoning/area_coherence.py`, `reasoning/neuro_dynamics.py`, `models/quantum_belief_layer.py`, `evaluation/quantum_gate.py`, `models/quantum_research.py` | removed on 28 November 2026 with their tests: a lexical overlap between the areas' summaries and twenty metrics with hand-set weights, never measured, without a bibliographic basis for their formulas; they decided the router, the result gate (pi_score < 0.35, mismatch > 0.7), the rails, the three modes of the intuition engine and the nexus promotion. The concrete signals replace them |
 | Graph of the case | `clinical/case_graph.py`, `clinical/case_graph_builder.py`, `clinical/manifestation_state.py` | working: built in the ingestion of every case; four states of a manifestation |
 | Drug branch | `clinical/drug_branch.py`, `scripts/drug_sources.py` | working when the local cache is configured (`MELAMPO_DRUG_CACHE`) |
@@ -312,7 +309,7 @@ the names in Italian and English come from MONDO and Wikidata (`scripts/disease_
 shared by two diseases chooses neither.
 
 **The diagnostic path on the graph** (`reasoning/case_diagnosis`, run by the pipeline and returned as
-`case_diagnosis`; since 28 November 2026 it is the pipeline's diagnosis, the October path only compared): the present and hypothesized diseases take
+`case_diagnosis`; since 28 November 2026 it is the pipeline's diagnosis; the October path was removed on 16 December 2026): the present and hypothesized diseases take
 their profile; candidates enter only from the path, from the differential the pipeline computes from the findings
 and from the profiles that account for findings nothing else explains (at least two of their manifestations
 present); every manifestation takes its state; hypothesized and candidate diseases are ranked together by

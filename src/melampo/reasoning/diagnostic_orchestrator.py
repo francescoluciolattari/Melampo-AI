@@ -23,11 +23,6 @@ def _safe_get(
     return cursor
 
 
-def _is_placeholder(label: str) -> bool:
-    head, _, tail = label.partition("_")
-    return head == "candidate" and tail.isdigit()
-
-
 def from_case_diagnosis(case_diagnosis: dict[str, Any] | None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """The differential and the rest of the diagnosis from ``reasoning.case_diagnosis`` (28 November 2026).
 
@@ -125,14 +120,6 @@ class MelampoDiagnosticOrchestrator:
 
     def orchestrate(self, pipeline_result: dict[str, Any]) -> dict[str, Any]:
         coordinated = pipeline_result.get("coordinated", {})
-        october = (
-            coordinated.get("differential", {}) if isinstance(coordinated, dict) else {}
-        )
-        october_hypotheses = (
-            list(october.get("hypotheses", []))
-            if isinstance(october, dict)
-            else []
-        )
         hypotheses, diagnosis = from_case_diagnosis(pipeline_result.get("case_diagnosis"))
         top_hypothesis = (
             hypotheses[0]
@@ -162,19 +149,6 @@ class MelampoDiagnosticOrchestrator:
             top_hypothesis=top_hypothesis,
             differential=hypotheses,
             diagnosis=diagnosis,
-            # the October path (DifferentialEngine), kept for comparison only until the evaluation of December
-            # 2026; then its removal, with every reference and file, is to be evaluated
-            october_path={
-                "role": "comparison_only_until_december_2026_evaluation",
-                "top": str(october_hypotheses[0].get("label", "none")) if october_hypotheses else "none",
-                "top_is_placeholder": bool(october_hypotheses)
-                and _is_placeholder(str(october_hypotheses[0].get("label", ""))),
-                "differential": [
-                    {"label": h.get("label"), "score": h.get("score"), "hypothesis_type": h.get("hypothesis_type")}
-                    for h in october_hypotheses[:5]
-                    if isinstance(h, dict)
-                ],
-            },
             intuition=IntuitionSummary(
                 selected=intuition.get("intuition", "none")
                 if isinstance(intuition, dict)

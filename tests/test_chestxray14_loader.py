@@ -18,4 +18,6 @@ def test_chestxray14_loader_converts_csv_rows_to_prototype_payloads():
     result = run_prototype_case(payload, runtime_profile="local_research")
     assert result["status"] == "completed"
     assert result["case_id"] == "cxr14-synthetic_000001"
-    assert result["recommended_actions"]
+    # 16 December 2026: no profiles on this machine, so no differential -- and the October path's placeholder
+    # hypotheses and actions are gone with it
+    assert result["exams_to_propose"] == []

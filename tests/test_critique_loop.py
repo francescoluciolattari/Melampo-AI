@@ -14,30 +14,13 @@ def test_critique_loop_flags_the_discordances_of_the_reading():
             "nexus": {"rehearsal_profile": {"boundary_case_hint": True}},
             "coordinated": {
                 "policy": {"escalate": True},
-                "differential": {
-                    "contradiction_profiles": [
-                        {"class": "useful_contradiction"},
-                        {"class": "spurious_conflict"},
-                    ],
-                    "recommended_actions": [
-                        {
-                            "category": "multimodal_reconciliation",
-                            "label": "recheck multimodal alignment",
-                        },
-                        {
-                            "category": "disambiguation_test",
-                            "label": "review alternative hypotheses",
-                        },
-                    ],
-                },
             },
         }
     )
     assert result["status"] == "reviewed"
     assert "discordances_in_the_reading" in result["warnings"]
     assert "recheck multimodal consistency" in result["suggestions"]
-    assert "useful_contradiction_detected" in result["warnings"]
-    assert "possible_spurious_conflict" in result["warnings"]
-    assert result["suggestions"]
-    assert result["prioritized_actions"]
-    assert result["prioritized_actions"][0]["priority"] == "high"
+    assert "escalate to expert review" in result["suggestions"]
+    assert "boundary_case_review" in result["warnings"]
+    # 16 December 2026: the October path's contradiction profiles and prioritized actions went with it
+    assert "prioritized_actions" not in result

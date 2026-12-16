@@ -69,9 +69,8 @@ class ClinicalPrototypeRunner:
         runtime = build_default_runtime(config=self.config)
         result = runtime.pipeline.run(dict(payload))
         coordinated = result.get("coordinated", {})
-        differential = coordinated.get("differential", {})
-        hypotheses = differential.get("hypotheses", [])
-        critique = result.get("critique", {})
+        final = result.get("diagnostic_result", {}) or {}
+        hypotheses = final.get("differential", [])
         top_hypothesis = hypotheses[0] if hypotheses else {}
         return {
             "status": "completed",
@@ -79,8 +78,10 @@ class ClinicalPrototypeRunner:
             "runtime": runtime.describe(),
             "case_id": result.get("case_id"),
             "top_hypothesis": top_hypothesis,
-            "recommended_actions": differential.get("recommended_actions", []),
-            "prioritized_actions": critique.get("prioritized_actions", []),
+            # the next exams by expected information (case_diagnosis, 16 December 2026: the October path's
+            # recommended and prioritized actions went with it)
+            "exams_to_propose": (result.get("case_diagnosis") or {}).get("exams_to_propose", []),
+            "critique": result.get("critique", {}),
             "policy": coordinated.get("policy", {}),
             "state_summary": coordinated.get("state_summary", {}),
             "raw_result": result,

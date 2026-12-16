@@ -23,9 +23,10 @@ def test_prototype_runner_executes_valid_minimal_case():
     assert result["status"] == "completed"
     assert result["case_id"] == "case-proto-001"
     assert result["runtime"]["config"]["runtime_profile"] == "local_research"
-    assert result["top_hypothesis"]
-    assert result["recommended_actions"]
-    assert result["prioritized_actions"]
+    # 16 December 2026: no profiles on this machine, so no differential -- and the October path's placeholder
+    # hypotheses and actions are gone with it
+    assert result["top_hypothesis"] == {} and result["exams_to_propose"] == []
+    assert "recommended_actions" not in result and result["critique"]["status"] == "reviewed"
     assert result["state_summary"]["case_id"] == "case-proto-001"
 
 

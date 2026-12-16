@@ -92,7 +92,10 @@ def test_the_exams_to_propose_are_what_nothing_in_the_case_could_show_by_what_th
     """15 December 2026: by expected information gain over the ranked hypotheses (reasoning.next_exam)."""
     out = diagnose(case(), library(tmp_path))
     exams = out["exams_to_propose"]
-    assert [e["manifestation"] for e in exams] == ["leukocytosis", "positive Murphy sign"]
+    # since 16 December 2026 pancreatitis is ranked too (from the library: it shares a manifestation of the case),
+    # so what separates it from appendicitis is proposed as well
+    assert [e["manifestation"] for e in exams][:2] == ["leukocytosis", "positive Murphy sign"]
+    assert "epigastric pain" in [e["manifestation"] for e in exams]
     assert exams[0]["in_profiles_of"] == ["sospetta appendicite acuta"]
     assert exams[0]["expected_gain_bits"] >= exams[1]["expected_gain_bits"] > 0
     assert out["diagnostic_loop"]["stop"] == "" and 0 < out["diagnostic_loop"]["entropy_bits"] <= 1
@@ -131,12 +134,12 @@ def test_the_pipeline_result_comes_from_the_path(tmp_path, monkeypatch):
     path = result["case_diagnosis"]
     assert path["status"] == "ok", path
     assert path["named"][0]["profile"] == "name" and path["ranking"][0]["words"] == "sospetta appendicite acuta"
-    # since 28 November 2026 the result is the path's ranking; the October path is only compared
+    # since 28 November 2026 the result is the path's ranking; the October path was removed on 16 December 2026
     final = result["diagnostic_result"]
     assert final["result_label"] == path["ranking"][0]["words"]
     assert final["differential"][0]["disease"] == path["ranking"][0]["disease"]
     assert final["diagnosis"]["status"] == "ok"
-    assert final["october_path"]["role"] == "comparison_only_until_december_2026_evaluation"
+    assert "october_path" not in final
 
 
 def test_without_profiles_the_pipeline_says_so(monkeypatch):

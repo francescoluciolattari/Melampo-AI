@@ -363,7 +363,6 @@ risks:
           - tests/test_model_router.py::test_discordances_in_the_reading_are_dual_path_extended_budget
           - tests/test_enterprise_orchestration.py::test_the_discordances_escalate_without_withholding_the_result
           - tests/test_phase5a_validation_governance.py::test_clinical_safety_rails_block_unsafe_retrieval_and_output
-          - tests/test_support_contradiction.py::test_support_contradiction_analyzer_returns_typed_profiles
       - control: The intuition engine's rapid part is rank_differential's ranking, with nothing weighted by hand; the nexus chain promotes nothing until criteria are measured on published cases
         tests:
           - tests/test_intuition_engine_real_labels.py::test_at_most_max_candidates_and_no_hand_set_modes
@@ -374,7 +373,7 @@ risks:
           - tests/test_policy_stack.py::test_discordances_and_unread_documents_escalate_each_with_its_sentence
           - tests/test_policy_stack.py::test_severity_is_a_declared_word_not_a_number
           - tests/test_policy_stack.py::test_no_evidence_and_no_provenance_are_flags_not_escalations
-          - tests/test_enterprise_orchestration.py::test_the_result_comes_from_case_diagnosis_and_the_october_path_is_only_compared
+          - tests/test_enterprise_orchestration.py::test_the_result_comes_from_case_diagnosis_alone
           - tests/test_enterprise_orchestration.py::test_without_case_diagnosis_there_is_no_candidate_and_no_fallback
     measured_by: tests only; the closed nexus chain keeps its own unmeasured numbers
     status: partial

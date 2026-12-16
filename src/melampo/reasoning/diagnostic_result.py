@@ -66,7 +66,6 @@ class DiagnosticResult:
     model_capability_decision_record: dict[str, Any]
     audit_trace: dict[str, Any]
     diagnosis: dict[str, Any] = field(default_factory=dict)
-    october_path: dict[str, Any] = field(default_factory=dict)
     schema_version: str = "diagnostic_result.v3"
     created_at: float = field(default_factory=time.time)
 
@@ -79,7 +78,6 @@ class DiagnosticResult:
             "top_hypothesis": dict(self.top_hypothesis),
             "differential": list(self.differential),
             "diagnosis": dict(self.diagnosis),
-            "october_path": dict(self.october_path),
             "intuition": self.intuition.as_dict(),
             "discordances": dict(self.discordances),
             "support": dict(self.support),
