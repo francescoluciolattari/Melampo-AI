@@ -329,15 +329,15 @@ def test_the_diagnosis_of_a_similar_case_is_a_hypothesis_weighed_through_the_gua
     out = diagnose(graph_of("new", findings=facts), library, case_base=base)
     analogy = out["lateral"]["analogy"]
     weighed = {d["words"]: d["weighed"] for d in analogy["chosen"][0]["diagnoses"]}
-    assert weighed == {"ipertiroidismo": "as_a_hypothesis", "unrelated": "accounts_for_no_observation",
+    # since 17 December 2026 hyperthyroidism is already a hypothesis of the case (from the library) and the first
+    # of the ranking: the similar case supports it, and the lateral part has nothing to add beside it
+    assert weighed == {"ipertiroidismo": "already_in_the_case", "unrelated": "accounts_for_no_observation",
                        "malattia senza profilo": "no_profile"}
-    (accepted,) = out["lateral"]["accepted"]
-    assert accepted["diseases"] == ["MONDO:2"] and accepted["similar_cases"][0]["basis"] == "histopathology"
-    (cand,) = out["candidates"]
-    assert cand["proposed_by"][0]["similar_cases"] == accepted["similar_cases"]
+    support = out["lateral"]["supported_by_similar_cases"]["MONDO:2"]
+    assert support[0]["basis"] == "histopathology" and out["ranking"][0]["words"] == "hyperthyroidism"
     alone = diagnose(graph_of("new", findings=facts), library)
     assert alone["lateral"]["analogy"]["status"] == "no_case_base_configured"
-    assert alone["lateral"]["accepted"][0]["similar_cases"] == []
+    assert alone["lateral"]["supported_by_similar_cases"] == {}
 
 
 # -- the mask of the confirmed cases -----------------------------------------------------------------------------

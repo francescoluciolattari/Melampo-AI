@@ -61,24 +61,21 @@ def test_a_dual_diagnosis_comes_as_a_pair_that_earns_its_prior(tmp_path):
     pairs = [a for a in lateral["accepted"] if a["kind"] == "pair"]
     assert [p["diseases"] for p in pairs] == [["MONDO:1", "MONDO:2"]]
     pair = pairs[0]
-    assert pair["insight"] and pair["explains_salient"] == ["f1", "f2", "f3", "f4"]
+    # since 17 December 2026 the engine receives the ranking: salient is what its first hypothesis leaves
+    first_single = next(r for r in out["ranking"] if "+" not in r["disease"])
+    assert pair["insight"] and pair["explains_salient"] == sorted(first_single["unexplained"])
+    assert sorted(first_single["unexplained"]) in (["f3", "f4"], ["f1", "f2"])
     # the pair is better than each disease alone: the second diagnosis paid its prior and still won
     singles = {a["hypothesis"]: a["energy"] for a in lateral["accepted"] if a["kind"] == "single"}
     assert all(pair["energy"] < e for e in singles.values())
-    # both enter the case as candidates, each a hypothesis to exclude with what proposed it; since 16 December
-    # 2026 every other profile with a manifestation of the case enters too, cited as from the library
+    # both diseases are in the case from the library (every profile with a manifestation of the case); the pair
+    # enters the ranking as one hypothesis, first, a hypothesis to exclude
     cands = {c["words"]: c["proposed_by"][0] for c in out["candidates"]}
-    lateral_cands = {w for w, c in cands.items() if c.get("proposed_by") != "library"}
-    assert lateral_cands == {"heart failure", "hyperthyroidism"}
-    assert cands["heart failure"]["together_with"] == ["MONDO:2"]
-    assert cands["heart failure"]["status"] == "hypothesis_to_exclude"
-    # the ranking weighs what each one leaves: LIRICAL's no-match ratio for each observation it does not explain
-    first = out["ranking"][0]
-    assert sorted(first["unexplained"]) in (["f3", "f4"], ["f1", "f2"])
-    # the decoy explains the tremor less well than hyperthyroidism and nothing else: the lateral guard does not let
-    # it through; it is ranked from the library, below the pair
-    assert cands["anxiety"]["proposed_by"] == "library"
+    assert cands["heart failure"]["proposed_by"] == cands["hyperthyroidism"]["proposed_by"] == "library"
     words = [r["words"] for r in out["ranking"]]
+    assert words[0] in ("heart failure + hyperthyroidism", "hyperthyroidism + heart failure")
+    assert out["ranking"][0]["unexplained"] == []
+    # the decoy explains the tremor less well than hyperthyroidism and nothing else: it is ranked below
     assert words.index("anxiety") > min(words.index("heart failure"), words.index("hyperthyroidism"))
 
 
@@ -87,7 +84,9 @@ def test_one_disease_that_explains_everything_needs_no_pair(tmp_path):
     out = diagnose(case(("f1", "dispnea", "HP:A"), ("f2", "edemi", "HP:B"), ("f3", "ortopnea", "HP:C")), library)
     lateral = out["lateral"]
     assert lateral["unclear"] is False and lateral["waves"] == 0 and lateral["evaluated"]["pairs"] == 0
-    assert [a["diseases"] for a in lateral["accepted"]] == [["MONDO:1"]]
+    # since 17 December 2026 the engine receives the ranking: the disease that explains everything is its first
+    # hypothesis, so the lateral part has nothing to propose beside it
+    assert lateral["accepted"] == [] and out["ranking"][0]["words"] == "heart failure"
 
 
 def test_a_drug_that_explains_an_observation_takes_it_out_of_the_salient_ones(tmp_path):

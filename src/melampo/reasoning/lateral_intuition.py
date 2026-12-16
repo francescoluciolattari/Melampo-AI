@@ -209,7 +209,10 @@ class _Hyp:
         return tuple(d.disease_id for d in self.diseases)
 
     def explains(self, facts: set[str]) -> set[str]:
-        return set(self.ranked.explains) & facts
+        own = self.__dict__.get("_own")
+        if own is None:
+            own = self.__dict__["_own"] = frozenset(self.ranked.explains)
+        return own & facts
 
 
 def _concept_ids(graph: cg.CaseGraph) -> set[str]:
@@ -217,38 +220,67 @@ def _concept_ids(graph: cg.CaseGraph) -> set[str]:
         {d.disease_id for d in graph.diseases}
 
 
-def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
-                  below: Callable[[str, str], bool] | None = None, n_waves: int = WAVES,
-                  analogy: dict[str, Any] | None = None) -> dict[str, Any]:
-    """The lateral part of the intuition engine on one case's graph. Returns what it saw, what it proposes (as
-    hypotheses to exclude, with the profiles to add as candidates) and what the ranking must weigh (``observed``,
-    ``masked``). ``analogy``: the confirmed cases most similar to this one (``reasoning.case_analogy.similar``),
-    whose diagnoses are weighed like the other hypotheses. The graph is not changed here."""
+def to_account_for(graph: cg.CaseGraph, below: Callable[[str, str], bool] | None = None) -> dict[str, Any]:
+    """What every hypothesis is asked to account for (17 December 2026, apart so that the ranking can weigh it
+    before the lateral part runs): the observations, not in doubt, not explained by a drug of the patient or by a
+    disease already present; and the absences a drug can hide."""
     states = _States(graph, below)
-    bg = _index(library)["background"]
     obs = observations(graph)
-    by_id = {o.fact_id: o for o in obs}
     drugs = drug_explanations(graph)
-    masked = masked_by_drugs(graph)
-    present_diseases = [states.view(d) for d in graph.branch(cg.PRESENT_DISEASES) if d.manifestations]
     by_present: dict[str, str] = {}
-    for d in present_diseases:
-        for s in d.states:
+    for d in graph.branch(cg.PRESENT_DISEASES):
+        if not d.manifestations:
+            continue
+        for s in states.view(d).states:
             if s.state == cg.PRESENT:
                 for e in s.evidence:
                     by_present.setdefault(e, d.words)
-    # the observations to account for: not in doubt, not explained by a drug or by a disease already present
     observed = {o.fact_id: o.words for o in obs
                 if not o.doubtful and o.fact_id not in drugs and o.fact_id not in by_present}
+    return {"observations": obs, "drugs": drugs, "by_present": by_present, "observed": observed,
+            "masked": masked_by_drugs(graph)}
+
+
+def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
+                  below: Callable[[str, str], bool] | None = None, n_waves: int = WAVES,
+                  analogy: dict[str, Any] | None = None, ranked: list[lr.Ranked] | None = None,
+                  bg: dict[str, float] | None = None, codes: dict[str, str] | None = None) -> dict[str, Any]:
+    """The lateral part of the intuition engine on one case's graph. Returns what it saw, what it proposes (as
+    hypotheses to exclude, with the profiles to add as candidates) and what the ranking must weigh (``observed``,
+    ``masked``). ``analogy``: the confirmed cases most similar to this one (``reasoning.case_analogy.similar``),
+    whose diagnoses are weighed like the other hypotheses. The graph is not changed here.
+
+    ``ranked`` (17 December 2026, the design of 16 December: the engine receives the differential and what its
+    first hypothesis leaves): the diagnostic path's ranking of the case. The best explanation is then the first of
+    the ranking, the single hypotheses are the ranked ones (every profile sharing a manifestation with the case is
+    already there), and every hypothesis is weighed with the ranking's own background (``bg``) and terms
+    (``codes``, ``below.ancestors``): one energy for the ranking and for the insight. Without it, as before: the
+    hypotheses the case names or the rapid part proposes, and every profile reachable from the observations."""
+    states = _States(graph, below)
+    seen = to_account_for(graph, below)
+    obs, drugs, by_present = seen["observations"], seen["drugs"], seen["by_present"]
+    observed, masked = seen["observed"], seen["masked"]
+    by_id = {o.fact_id: o for o in obs}
+    if bg is None:
+        bg = _index(library)["background"]
+    ancestors = getattr(below, "ancestors", None) if codes is not None else None
 
     def score(diseases: Iterable[cg.Disease], origin: str) -> _Hyp:
         views = tuple(diseases)
-        return _Hyp(views, lr.score_set(list(views), bg, observed=observed, masked=masked), origin)
+        return _Hyp(views, lr.score_set(list(views), bg, observed=observed, masked=masked, codes=codes,
+                                        ancestors=ancestors), origin)
 
     null = score((), "none")
-    current = [score((states.view(d),), "case") for d in graph.diseases
-               if d.branch in (cg.HYPOTHESIZED_DISEASES, cg.CANDIDATE_DISEASES) and d.manifestations]
-    best0 = min([null, *current], key=lambda h: (h.energy, h.ids))
+    graph_by_id = {d.disease_id: d for d in graph.diseases}
+    if ranked is not None:
+        # the ranking's own hypotheses, as it weighed them: nothing weighed twice
+        current = [_Hyp((graph_by_id[r.disease_id],), r, "ranking") for r in ranked
+                   if r.disease_id in graph_by_id and "+" not in r.disease_id]
+        best0 = current[0] if current and current[0].energy < null.energy else null
+    else:
+        current = [score((states.view(d),), "case") for d in graph.diseases
+                   if d.branch in (cg.HYPOTHESIZED_DISEASES, cg.CANDIDATE_DISEASES) and d.manifestations]
+        best0 = min([null, *current], key=lambda h: (h.energy, h.ids))
 
     # 1. salience
     salient: dict[str, list[str]] = {}
@@ -270,7 +302,7 @@ def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
     # 2. generation: every reachable profile, then pairs when the best single leaves salient observations
     known = _concept_ids(graph)
     singles = []
-    for pid in sorted(_reachable(library, graph, obs, below)):
+    for pid in ([] if ranked is not None else sorted(_reachable(library, graph, obs, below))):
         p = library.profiles[pid]
         concept = p.concept.curie if p.concept is not None else pid
         if pid in known or concept in known:
@@ -294,7 +326,10 @@ def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
                 d["weighed"] = how
                 continue
             if p.disease_id in known or (p.concept is not None and p.concept.curie in known):
+                # already a hypothesis of the case (since 16 December 2026 every profile sharing an observation
+                # is): the similar case supports it, and says so
                 d["weighed"] = "already_in_the_case"
+                support.setdefault(p.disease_id, []).append(cite)
                 continue
             if p.disease_id not in by_single:
                 h = score((states.view(p),), "similar_confirmed_case")
@@ -306,7 +341,8 @@ def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
             d["weighed"] = "as_a_hypothesis"
             support.setdefault(p.disease_id, []).append(cite)
     pool = sorted([*current, *singles], key=lambda h: (h.energy, h.ids))
-    eligible = [h for h in singles if h.energy < null.energy and h.explains(target)]
+    lateral_singles = singles if ranked is None else [*current[1:], *singles]
+    eligible = [h for h in lateral_singles if h.energy < null.energy and h.explains(target)]
     best_single = min([best0, *eligible], key=lambda h: (h.energy, h.ids))
     # unclear: the best single explanation leaves an observation of the case, or contradicts one
     left = set(observed) - set(best_single.ranked.explains)
@@ -318,8 +354,17 @@ def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
         accountable = sorted(set(observed) | {o.fact_id for o in obs if o.doubtful})
 
         def best_for(part: set[str], other: _Hyp | None = None) -> _Hyp | None:
-            options = [h for h in pool if h is not other and h.explains(part)]
-            return min(options, key=lambda h: (-len(h.explains(part)), h.energy, h.ids)) if options else None
+            best, best_key = None, None
+            for h in pool:
+                if h is other:
+                    continue
+                n = len(h.explains(part))
+                if not n:
+                    continue
+                k = (-n, h.energy, h.ids)
+                if best_key is None or k < best_key:
+                    best, best_key = h, k
+            return best
 
         def pair(a: _Hyp, b: _Hyp, origin: str) -> None:
             ids = tuple(sorted(a.ids + b.ids))
@@ -394,7 +439,9 @@ def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
                          "after": round(lr.entropy_bits([*before, *[h.ranked for h in front]]), 4)},
         "accepted": [{
             "hypothesis": h.ranked.words,
-            "diseases": list(h.ids),
+            # the profile's id (a candidate of the graph is named in the graph by its digest)
+            "diseases": sorted(d.concept.curie if d.disease_id.startswith("cand:") and d.concept is not None
+                               else d.disease_id for d in h.diseases),
             "kind": "single" if len(h.diseases) == 1 else "pair",
             "from": h.origin,
             "energy": round(h.energy, 4),
@@ -405,7 +452,11 @@ def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
             "status": "hypothesis_to_exclude",
         } for h in front],
         "analogy": analogy,
+        "supported_by_similar_cases": {pid: cites for pid, cites in sorted(support.items())},
         "constants": {"no_match": lr.NO_MATCH, "second_diagnosis": lr.SECOND_DIAGNOSIS, "waves": n_waves},
+        # the pairs let through, as the ranking weighs them (17 December 2026: a pair enters the ranking as one
+        # hypothesis; before, only its diseases did, one by one)
+        "pair_rankings": [h.ranked for h in front if len(h.diseases) > 1],
         # for the ranking of the diagnostic path, which weighs the case the same way
         "observed": observed,
         "masked_keys": masked,
@@ -413,4 +464,4 @@ def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
 
 
 __all__ = ["LATERAL", "WAVES", "Observation", "drug_explanations", "lateral_cycle", "masked_by_drugs",
-           "observations", "waves"]
+           "observations", "to_account_for", "waves"]

@@ -200,18 +200,41 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
     found = attach_profiles(graph, library)
     notes = add_proposed(graph, library, proposals)
     analogy = ca.similar(graph, case_base, below=below)
-    lateral = li.lateral_cycle(graph, library, below=below, analogy=analogy)
-    add_lateral(graph, library, lateral)
     from_library = add_library(graph, library, below=below)
     counts = ms.assess_case(graph, below=below)
     ranked_branches = (cg.HYPOTHESIZED_DISEASES, cg.CANDIDATE_DISEASES)
-    to_rank = [d for d in graph.diseases if d.branch in ranked_branches and d.manifestations]
-    observed, masked = lateral.pop("observed"), lateral.pop("masked_keys")
+    seen = li.to_account_for(graph, below)
+    observed, masked = seen["observed"], seen["masked"]
     bg = _background(library, below)
     codes = {f.finding_id: f.concept.curie for f in graph.findings if f.concept is not None}
-    ranked = lr.rank(to_rank, background_frequencies=bg, observed=observed, masked=masked, codes=codes,
-                     ancestors=getattr(below, "ancestors", None))
+    ancestors = getattr(below, "ancestors", None)
+
+    def ranking() -> list[lr.Ranked]:
+        to_rank = [d for d in graph.diseases if d.branch in ranked_branches and d.manifestations]
+        return lr.rank(to_rank, background_frequencies=bg, observed=observed, masked=masked, codes=codes,
+                       ancestors=ancestors)
+
+    ranked = ranking()
+    # the intuition engine's lateral part (17 December 2026, the design of 16 December): it receives the ranking --
+    # the differential and what its first hypothesis leaves unexplained -- and weighs with the ranking's energy
+    lateral = li.lateral_cycle(graph, library, below=below, analogy=analogy, ranked=ranked, bg=bg, codes=codes)
+    lateral.pop("observed"), lateral.pop("masked_keys")
+    pairs = lateral.pop("pair_rankings", [])
+    before = len(graph.diseases)
+    add_lateral(graph, library, lateral)
+    if len(graph.diseases) > before:
+        # a hypothesis only the lateral part brought (a similar confirmed case's diagnosis): ranked with the others
+        for d in graph.diseases[before:]:
+            ms.assess_disease(d, graph, below=below)
+        ranked = ranking()
+    # a pair the guard let through is one hypothesis of the ranking, with its own energy
+    ranked = sorted([*ranked, *pairs], key=lambda r: (-r.log10_odds, r.disease_id))
+    lr.posteriors(ranked)
     by_id = {d.disease_id: d for d in graph.diseases}
+    for r in pairs:
+        members = [by_id[i] for i in r.disease_id.split("+") if i in by_id]
+        by_id[r.disease_id] = cg.Disease(r.disease_id, "hypothesis_set", r.words, li.LATERAL,
+                                         manifestations=[m for d in members for m in d.manifestations])
     # the diagnostic loop (15 December 2026): the next exams by the information they are expected to give
     loop = nx.next_exams(ranked, by_id, bg)
     still_unexplained = ms.unexplained_findings(graph, below=below)

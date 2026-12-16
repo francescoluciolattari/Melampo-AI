@@ -150,7 +150,10 @@ def ranking_position(ranking: list[dict[str, Any]], disease_id: str, library) ->
     own = {disease_id, "cand:" + hashlib.sha256(disease_id.encode()).hexdigest()[:12]}
     names = {k for k, ids in library.by_name.items() if disease_id in ids} if library is not None else set()
     for i, r in enumerate(ranking, start=1):
-        if r.get("disease") in own or norm(str(r.get("words") or "")) in names:
+        # a pair of the intuition engine (``a+b``, "x + y") holds the disease if either of its diseases is it
+        parts = str(r.get("disease")).split("+")
+        words = [norm(w) for w in str(r.get("words") or "").split(" + ")]
+        if own & set(parts) or names & set(words):
             return i
     return None
 

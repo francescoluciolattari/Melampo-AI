@@ -156,13 +156,14 @@ def gene_diseases(path: Path, mapping: dict[str, str]) -> dict[str, set[str]]:
 
 
 def positions(ranking, disease_id, profile_of, classes, first: set[str] | None = None) -> tuple[int | None, int | None]:
-    """The strict and the class rank; ``first``: the diseases the genetic result puts first (stable order)."""
-    ids = [profile_of.get(str(r.get("disease")), str(r.get("disease"))) for r in ranking]
+    """The strict and the class rank; ``first``: the diseases the genetic result puts first (stable order). A
+    hypothesis of two diseases (``a+b``, the intuition engine's pairs) holds the documented disease if either is."""
+    entries = [[profile_of.get(i, i) for i in str(r.get("disease")).split("+")] for r in ranking]
     if first:
-        ids = [i for i in ids if i in first] + [i for i in ids if i not in first]
-    strict = next((n for n, i in enumerate(ids, 1) if i == disease_id), None)
+        entries = [e for e in entries if set(e) & first] + [e for e in entries if not set(e) & first]
+    strict = next((n for n, e in enumerate(entries, 1) if disease_id in e), None)
     wanted = classes(disease_id)
-    by_class = next((n for n, i in enumerate(ids, 1) if classes(i) & wanted), None)
+    by_class = next((n for n, e in enumerate(entries, 1) if any(classes(i) & wanted for i in e)), None)
     return strict, by_class
 
 
@@ -300,8 +301,11 @@ def main(argv: list[str]) -> int:
 def merge(out: Path) -> dict[str, Any]:
     """The summary of a run made in parts (``--part``)."""
     pc = _script("published_cases")
-    rows = [json.loads(x) for f in sorted(out.glob("results.*.jsonl")) for x in f.read_text("utf-8").splitlines()
-            if x.strip()]
+    parts = sorted(out.glob("results.*.jsonl"))
+    if not parts:
+        # a run in one part already wrote its results and summary: nothing to merge, nothing overwritten
+        raise SystemExit(f"no parts to merge in {out}")
+    rows = [json.loads(x) for f in parts for x in f.read_text("utf-8").splitlines() if x.strip()]
     (out / "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
     got = summary(rows, pc.wilson)
     (out / "summary.json").write_text(json.dumps(got, indent=1) + "\n", "utf-8")

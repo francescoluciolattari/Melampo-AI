@@ -144,8 +144,8 @@ def class_position(ranking: list[dict[str, Any]], disease_id: str, profile_of: d
     ranking's ``cand:`` ids back to the profile ids)."""
     wanted = classes(disease_id)
     for i, r in enumerate(ranking, start=1):
-        own = profile_of.get(str(r.get("disease")), str(r.get("disease")))
-        if classes(own) & wanted:
+        # a pair of the intuition engine (``a+b``) holds the class if either of its diseases does
+        if any(classes(profile_of.get(x, x)) & wanted for x in str(r.get("disease")).split("+")):
             return i
     return None
 

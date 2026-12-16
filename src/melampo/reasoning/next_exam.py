@@ -72,6 +72,16 @@ def next_exams(ranked: list[lr.Ranked], diseases: dict[str, cg.Disease],
     # the manifestations to assess, by key: those some ranked disease has not assessed in this patient
     todo: dict[str, cg.Manifestation] = {}
     for r in ranked:
+        if "+" in r.disease_id:
+            # a pair (17 December 2026): its manifestations' ids are its diseases' own, not unique across them --
+            # what is left to assess is read from each of its diseases
+            for member in r.disease_id.split("+"):
+                d = diseases.get(member)
+                for m in (d.manifestations if d is not None else ()):
+                    s = d.state_of(m.manifestation_id)
+                    if s is None or s.state == cg.NOT_ASSESSED:
+                        todo.setdefault(lr._key(m), m)
+            continue
         by_id = {m.manifestation_id: m for m in diseases[r.disease_id].manifestations}
         for mid in r.not_assessed:
             m = by_id.get(mid)
@@ -100,10 +110,14 @@ def next_exams(ranked: list[lr.Ranked], diseases: dict[str, cg.Disease],
     for key, m in todo.items():
         q = np.full(len(ranked), lr._clip(bg.get(key, lr.BACKGROUND_DEFAULT)))
         shown_by = []
+        filled: set[int] = set()
         for i, f in own.get(key, ()):
             if f is not None:
-                q[i] = lr._clip(f)
-                shown_by.append(ranked[i].words)
+                # a hypothesis of two diseases that both have it: the noisy-OR, as the ranking (17 December 2026)
+                q[i] = lr._clip(1 - (1 - q[i]) * (1 - f)) if i in filled else lr._clip(f)
+                filled.add(i)
+                if ranked[i].words not in shown_by:
+                    shown_by.append(ranked[i].words)
         joint = prior * q
         present = float(joint.sum())
         if present <= 0 or present >= 1:

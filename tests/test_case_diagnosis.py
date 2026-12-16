@@ -69,18 +69,21 @@ def test_the_path_attaches_profiles_adds_candidates_and_ranks(tmp_path):
     assert out["named"][0]["profile"] == "name" and out["named"][0]["states"] == {
         "present": 2, "absent": 1, "not_assessed": 1}
     proposed = {c["words"]: c["proposed_by"][0]["proposed_by"] for c in out["candidates"]}
-    # pancreatitis from the differential; cholecystitis from the lateral part of the intuition engine, because it
-    # accounts for the pain nothing else explains (with appendicitis, as a pair: each explains what the other leaves)
-    assert proposed == {"acute pancreatitis": "differential_from_findings",
-                        "acute cholecystitis": "lateral_intuition"}
+    # pancreatitis from the differential; cholecystitis from the library, since it shares a manifestation of the
+    # case (16 December 2026). The lateral part (17 December 2026) receives the ranking: what its first hypothesis,
+    # cholecystitis, leaves (the pain of the right iliac fossa) is salient, and the pair cholecystitis +
+    # appendicitis -- each explains what the other leaves -- enters the ranking as one hypothesis, first
+    assert proposed == {"acute pancreatitis": "differential_from_findings", "acute cholecystitis": "library"}
     lateral = out["lateral"]
-    assert lateral["salient"] == [{"observation": "f4", "words": "dolore all'ipocondrio destro",
+    assert lateral["salient"] == [{"observation": "f1", "words": "dolore in fossa iliaca destra",
                                    "reasons": ["unexplained"]}]
     assert [a["kind"] for a in lateral["accepted"]] == ["pair"]
     assert lateral["accepted"][0]["status"] == "hypothesis_to_exclude" and lateral["accepted"][0]["insight"]
     assert all(d.origin == cg.DIAGNOSTIC_PATH for d in graph.branch(cg.CANDIDATE_DISEASES))
     ranking = [r["words"] for r in out["ranking"]]
-    assert set(ranking) == {"sospetta appendicite acuta", "acute cholecystitis", "acute pancreatitis"}
+    assert set(ranking) == {"sospetta appendicite acuta", "acute cholecystitis", "acute pancreatitis",
+                            "acute cholecystitis + sospetta appendicite acuta"}
+    assert ranking[0] == "acute cholecystitis + sospetta appendicite acuta"
     assert ranking[-1] == "acute pancreatitis"            # its hallmark is not there, nothing else of it is special
     first = out["ranking"][0]
     assert first["contributions"] and abs(sum(r["posterior"] for r in out["ranking"]) - 1) < 1e-3
@@ -93,10 +96,11 @@ def test_the_exams_to_propose_are_what_nothing_in_the_case_could_show_by_what_th
     out = diagnose(case(), library(tmp_path))
     exams = out["exams_to_propose"]
     # since 16 December 2026 pancreatitis is ranked too (from the library: it shares a manifestation of the case),
-    # so what separates it from appendicitis is proposed as well
-    assert [e["manifestation"] for e in exams][:2] == ["leukocytosis", "positive Murphy sign"]
-    assert "epigastric pain" in [e["manifestation"] for e in exams]
-    assert exams[0]["in_profiles_of"] == ["sospetta appendicite acuta"]
+    # so what separates it is proposed as well; since 17 December 2026 the pair cholecystitis + appendicitis is a
+    # hypothesis of the ranking, and the leukocytosis of appendicitis separates it from cholecystitis alone
+    assert [e["manifestation"] for e in exams] == ["leukocytosis", "positive Murphy sign", "epigastric pain"]
+    assert exams[0]["in_profiles_of"] == ["acute cholecystitis + sospetta appendicite acuta",
+                                          "sospetta appendicite acuta"]
     assert exams[0]["expected_gain_bits"] >= exams[1]["expected_gain_bits"] > 0
     assert out["diagnostic_loop"]["stop"] == "" and 0 < out["diagnostic_loop"]["entropy_bits"] <= 1
 
@@ -149,3 +153,4 @@ def test_without_profiles_the_pipeline_says_so(monkeypatch):
     result = build_default_runtime().pipeline.run({"case_id": "case-none", "report_text": "dolore addominale"})
     assert result["case_diagnosis"]["status"] in ("no_profiles_configured", "no_case_graph")
     assert result["diagnostic_result"]["result_label"] == "no_candidate_found"
+
