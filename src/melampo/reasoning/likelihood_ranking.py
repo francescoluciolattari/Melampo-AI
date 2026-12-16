@@ -266,6 +266,7 @@ def score_set(diseases: list[cg.Disease], bg: dict[str, float], prior: float | N
             state = d.state_of(m.manifestation_id) or cg.ManifestationState(m.manifestation_id, cg.NOT_ASSESSED)
             groups.setdefault(_key(m), []).append((m, state))
     explains: set[str] = set()
+    weighed: list[tuple[Contribution, frozenset[str]]] = []
     for key, members in groups.items():
         members.sort(key=lambda ms_: _rank_of_state(ms_[1]))
         m, state = members[0]
@@ -287,8 +288,21 @@ def score_set(diseases: list[cg.Disease], bg: dict[str, float], prior: float | N
         else:
             c = _shared(key, members, state, bg)
         if c is not None:
-            out.log10_odds += c.log10_lr
-            out.contributions.append(c)
+            weighed.append((c, frozenset(state.evidence)))
+    # each observation of the case counts once (16 December 2026): one finding can make several manifestations of a
+    # profile present -- "focal seizure" makes "seizure" and "abnormality of the nervous system" present too -- and
+    # each weighed as its own evidence, so a profile listing a term and its ancestors outranked one listing the term
+    # alone. As in LIRICAL (one likelihood ratio per query term, its best match), the strongest contribution resting
+    # on a fact counts; the others resting only on facts already counted are recorded at zero.
+    used: set[str] = set()
+    for c, facts in sorted(weighed, key=lambda cf: -abs(cf[0].log10_lr)):
+        if facts and facts <= used:
+            out.contributions.append(Contribution(c.manifestation_id, c.words, c.state, c.basis, 0.0,
+                                                  "the same observation, already counted"))
+            continue
+        used |= facts
+        out.log10_odds += c.log10_lr
+        out.contributions.append(c)
     out.explains = sorted(explains)
     for fact_id, words in (observed or {}).items():
         if fact_id in explains:

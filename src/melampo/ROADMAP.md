@@ -80,6 +80,9 @@ run (VALIDATION).
    (appaiato 7 a 0, p 0,016): **percorso di ottobre tolto**. La diagnosi non era
    tra le candidate in 66 casi su 84: ora si ordina tutta la libreria
    (`add_library`, come LIRICAL); il prossimo run si confronta con questo.
+   Secondo run: candidate trovate 66 su 84 ma primi 5 scesi a 9 -- un reperto
+   pesava una volta per ogni manifestazione che rendeva presente (un termine e
+   i suoi antenati); corretto: ogni osservazione conta una volta. Da rilanciare.
 10. **Aperti di sempre**: la licenza del progetto e le date dell'AI Act
    (COMPLIANCE_RISK, "Open items").
 

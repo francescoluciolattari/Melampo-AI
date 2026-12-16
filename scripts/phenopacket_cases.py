@@ -121,6 +121,26 @@ def sample(items: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
     return chosen[:limit] if limit else chosen
 
 
+def why(entry: dict[str, Any] | None, features_present: int, features_absent: int) -> dict[str, Any] | None:
+    """What a ranked disease's odds rest on (16 December 2026, to understand the ranking before changing it): how
+    many of its manifestations weighed present or absent, how many observations it left unexplained, the sum of
+    each kind, and the five strongest contributions. More present contributions than present features means one
+    observation counted through several manifestations."""
+    if not entry:
+        return None
+    kinds: dict[str, list[float]] = {"present": [], "absent": [], "no_match": [], "other": []}
+    for c in entry.get("contributions", []):
+        kind = "no_match" if str(c["manifestation"]).startswith("observed:") else \
+            "present" if c["state"] == "present" else "absent" if c["state"] == "absent" else "other"
+        kinds[kind].append(c["log10_lr"])
+    strongest = sorted(entry.get("contributions", []), key=lambda c: -abs(c["log10_lr"]))[:5]
+    return {"words": entry.get("words"), "log10_odds": entry.get("log10_odds"),
+            "features_present": features_present, "features_absent": features_absent,
+            **{f"n_{k}": len(v) for k, v in kinds.items()},
+            **{f"sum_{k}": round(sum(v), 3) for k, v in kinds.items()},
+            "strongest": [(c["words"], c["state"], c["log10_lr"]) for c in strongest]}
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("cmd", choices=("pmids", "filter-hpoa", "coverage", "run"))
@@ -207,6 +227,11 @@ def main(argv: list[str]) -> int:
                    "rank_case_diagnosis": pc.ranking_position(ranking, disease_id, library),
                    "ranked": len(ranking), "proposals": len(proposals), "rank_proposed": proposed,
                    "exams_to_propose": len(out.get("exams_to_propose", []))}
+            at = row["rank_case_diagnosis"]
+            n_present = sum(1 for _, _, ex in features(p) if not ex)
+            n_absent = sum(1 for _, _, ex in features(p) if ex)
+            row["why_first"] = why(ranking[0] if ranking else None, n_present, n_absent)
+            row["why_documented"] = why(ranking[at - 1] if at else None, n_present, n_absent)
         except Exception as error:  # noqa: BLE001 -- one case must not stop the run; it says why
             row = {"case": str(p.get("id", "")), "disease": disease_id, "status": f"failed:{type(error).__name__}"}
         rows.append(row)

@@ -64,15 +64,24 @@ def load(path: Path, corpus: str) -> cc.LoadReport:
     return cc.load_medcasereasoning(lines) if corpus == "medcasereasoning" else cc.load_pmc_patients(lines)
 
 
-def library_from(path: str, names: str = ""):
+def library_from(path: str, names: str = "", keep: bool = False):
     """The profiles of a knowledge Release: its ``profiles.json`` with ``names.json`` (the same content and the same
     version as its ``knowledge.db``, without starting FalkorDBLite), or any path ``MELAMPO_DISEASE_PROFILES`` takes."""
     from melampo.memory.profile_library import ENV, ENV_NAMES, ProfileLibrary
 
+    before = {k: os.environ.get(k) for k in (ENV, ENV_NAMES)}
     os.environ[ENV] = path
     if names:
         os.environ[ENV_NAMES] = names
-    return ProfileLibrary.from_env()
+    try:
+        return ProfileLibrary.from_env()
+    finally:
+        if not keep:            # the pipeline of a run reads them from the environment; a count does not
+            for k, v in before.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
 
 def with_profile(report: cc.LoadReport, library) -> list[tuple[Any, str]]:
@@ -207,7 +216,7 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     report = load(args.cases, args.corpus)
-    library = library_from(args.profiles, args.names) if args.profiles else None
+    library = library_from(args.profiles, args.names, keep=args.cmd == "run") if args.profiles else None
     if args.cmd == "coverage":
         got = coverage(report, library)
         (args.out / "coverage.json").write_text(json.dumps(got, indent=1) + "\n", "utf-8")
