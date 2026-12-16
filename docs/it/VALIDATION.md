@@ -346,6 +346,22 @@ presentazione la dice è scartato (`evaluation/case_corpus.py`).
   Bardet-Biedl 1..26). Ogni riga dà `rank_class`, la posizione della prima malattia della stessa serie fenotipica
   OMIM (il raggruppamento MONDO sopra di essa con il riferimento `OMIMPS:`; una malattia in nessuna serie è la sua
   classe), e il riepilogo `class_top1/3/5` accanto a `top1/3/5`. Il criterio resta la posizione stretta.
+- **Il percorso intero, rivelato a passi (criterio fissato il 16 dicembre 2026, prima del primo run;
+  `scripts/sequential_cases.py`, workflow `sequential-cases`)**. Melampo vede la presentazione (i reperti
+  dell'esordio più precoce; senza esordi il primo terzo), chiede gli esami uno alla volta per informazione attesa, un
+  custode risponde solo con ciò che il caso contiene (come SDBench, Nori et al. 2025), il budget sono i reperti
+  nascosti del caso stesso, e alla fine il test genetico dà il gene causale (ACMG: esoma o genoma per una sospetta
+  malattia mendeliana), le cui malattie vengono prima. Criterio: la malattia documentata nelle prime 10 in almeno il
+  90% dei casi e nelle prime 20 in tutti, alla fine del percorso intero; accanto, la presentazione e il percorso prima
+  del test genetico, stretti e per classe, e dove si è perso ogni caso.
+  **Primo run (16 dicembre 2026, su questa macchina con le fonti del runner; 84 casi)**: alla fine del percorso
+  intero la malattia documentata è nelle prime 10 in 82 (97,6%, intervallo 91,7-99,3%), nelle prime 20 in 83 -- il
+  primo criterio è raggiunto, il secondo no: l'unico caso fuori portata ha un gene (MAPK8IP3) che le associazioni
+  pubbliche non legano a nessuna malattia della libreria. Al primo posto 45 (stretto), 64 per classe. Prima del test
+  genetico il percorso è debole: nelle prime 10 alla presentazione 5 (classe 26), dopo gli esami 9 (classe 29). Gli
+  esami chiesti sono stati 16,4 per caso e il caso conteneva la risposta per 166 su 1.379 (80 presenti, 86 assenti):
+  un caso pubblicato registra ciò che i suoi medici hanno esaminato, quindi questo banco giudica gli esami solo dove
+  coincidono.
 - **Il terzo run (16 dicembre 2026)**, ogni osservazione una volta: primi 1/3/5 4/7/8 su 84 (appaiato, nessun
   cambiamento), la classe della malattia 14/21/23 (17%, 25%, 27%). 60 delle 84 malattie sono in una serie OMIM.
   Letto caso per caso, le prime malattie lasciavano in media 0,5 delle ~10 osservazioni non spiegate, quella

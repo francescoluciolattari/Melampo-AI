@@ -1,0 +1,80 @@
+name: sequential-cases
+
+# The whole diagnostic path on published cases, revealed step by step (16 December 2026; scripts/sequential_cases.py):
+# Phenopacket Store (CC BY 4.0). Melampo sees the presentation, asks the exams one at a time (expected information
+# gain), a gatekeeper answers only with what the case holds, and at the end the genetic test gives the causative
+# gene. No text is read and no model is asked: it costs nothing. The same leak-free profiles as phenopacket-cases.
+# The criterion is fixed in docs/en/VALIDATION.md (2026-12-16): within the first 10 in at least 90% of the cases
+# and within the first 20 in all of them, at the end of the whole path.
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "phenopackets drawn: one per disease, in the order of the seeded draw (0: one for every disease)"
+        default: "200"
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+      - run: uv sync --locked
+      - name: The phenopackets, the knowledge Release and the open sources
+        run: |
+          set -e
+          curl -sSL --fail -o all_phenopackets.zip \
+            https://github.com/monarch-initiative/phenopacket-store/releases/latest/download/all_phenopackets.zip
+          latest=$(gh release list --limit 200 --json tagName,createdAt \
+            -q '[.[] | select(.tagName | startswith("knowledge-"))] | sort_by(.createdAt) | last | .tagName // ""')
+          mkdir -p knowledge
+          [ -n "$latest" ] && gh release download "$latest" -D knowledge -p profiles.json -p names.json
+          curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
+          curl -sSL --fail -o mondo.obo https://purl.obolibrary.org/obo/mondo.obo
+          curl -sSL --fail -o doid.owl https://purl.obolibrary.org/obo/doid.owl
+          curl -sSL --fail -o symp.obo https://purl.obolibrary.org/obo/symp.obo
+          curl -sSL --fail -o phenotype.hpoa \
+            https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/phenotype.hpoa
+          curl -sSL --fail -o genes_to_disease.txt \
+            https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/genes_to_disease.txt
+      - name: The curated profiles, without the store's publications
+        run: |
+          set -e
+          mkdir -p out
+          uv run --no-sync python scripts/phenopacket_cases.py pmids --cases all_phenopackets.zip > pmids.txt
+          # the annotations without the store's publications: the ONLY annotations this evaluation reads, for the
+          # profiles and for the concept graph of the rapid part
+          uv run --no-sync python scripts/phenopacket_cases.py filter-hpoa --cases all_phenopackets.zip \
+            --hpoa phenotype.hpoa --exclude pmids.txt --to phenotype.filtered.hpoa | tee out/hpoa_filter.json
+          REVIEW=()
+          [ -f knowledge/profiles.json ] && REVIEW=(--release-profiles knowledge/profiles.json --release-names knowledge/names.json)
+          uv run --no-sync python scripts/curated_profiles.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.filtered.hpoa \
+            --doid-owl doid.owl --symp symp.obo "${REVIEW[@]}" --exclude-references pmids.txt --out library
+          cp library/counts.json out/library_counts.json
+      - name: Evaluate, in two parts at once
+        env:
+          MELAMPO_HPOA_PATH: phenotype.filtered.hpoa
+        run: |
+          set -e
+          ARGS=(--cases all_phenopackets.zip --mondo mondo.obo --profiles library/profiles --names library/names.json \
+                --hpo hp.obo --genes genes_to_disease.txt --limit "${{ github.event.inputs.limit }}" --out out)
+          uv run --no-sync python scripts/sequential_cases.py "${ARGS[@]}" --part 1/2 > out/run.1.log 2>&1 &
+          uv run --no-sync python scripts/sequential_cases.py "${ARGS[@]}" --part 2/2 > out/run.2.log 2>&1 &
+          wait
+          uv run --no-sync python scripts/sequential_cases.py merge out | tee out/merge.log
+          cat out/summary.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sequential-cases
+          path: out
+          if-no-files-found: error
+          retention-days: 30

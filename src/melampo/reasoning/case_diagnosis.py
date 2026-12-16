@@ -56,8 +56,18 @@ from . import next_exam as nx
 
 
 
+_COPIES: dict[int, tuple[cg.Disease, tuple[cg.Manifestation, ...]]] = {}
+
+
 def _manifestations(profile: cg.Disease) -> list[cg.Manifestation]:
-    return [copy.deepcopy(m) for m in profile.manifestations]
+    """A copy of the profile's manifestations, so that nothing of a case reaches the library. The copy is made once
+    per profile (16 December 2026: copying the library's manifestations for every candidate of every case took
+    most of a case's time); nothing in the diagnostic path changes a manifestation once read."""
+    held = _COPIES.get(id(profile))
+    if held is None or held[0] is not profile:
+        held = (profile, tuple(copy.deepcopy(m) for m in profile.manifestations))
+        _COPIES[id(profile)] = held
+    return list(held[1])
 
 
 def _concept_of(profile: cg.Disease) -> cg.Concept | None:

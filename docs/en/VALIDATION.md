@@ -333,6 +333,21 @@ rejected (`evaluation/case_corpus.py`).
   Each row gives `rank_class`, the rank of the first disease of the same OMIM phenotypic series (the MONDO grouping
   above it that cross-references `OMIMPS:`; a disease in no series is its own class), and the summary
   `class_top1/3/5` beside `top1/3/5`. The strict rank stays the criterion.
+- **The whole path, revealed step by step (criterion fixed 16 December 2026, before the first run;
+  `scripts/sequential_cases.py`, workflow `sequential-cases`)**. Melampo sees the presentation (the features of the
+  earliest onset; without onsets the first third), asks the exams one at a time by expected information gain, a
+  gatekeeper answers only with what the case holds (as SDBench, Nori et al. 2025), the budget is the case's own
+  hidden features, and at the end the genetic test gives the causative gene (ACMG: exome or genome sequencing for
+  suspected Mendelian disease), whose diseases come first. Criterion: the documented disease within the first 10 in
+  at least 90% of the cases and within the first 20 in all of them, at the end of the whole path; reported beside it
+  the presentation and the path before the genetic test, strict and by class, and where each case was lost.
+  **First run (16 December 2026, on this machine with the runner's sources; 84 cases)**: at the end of the whole
+  path the documented disease is within the first 10 in 82 (97.6%, interval 91.7-99.3%), within the first 20 in
+  83 -- the first criterion met, the second not: the one case out of reach has a gene (MAPK8IP3) the public
+  associations link to no disease of the library. First place 45 (strict), 64 by class. Before the genetic test the
+  path is weak: within the first 10 at the presentation 5 (class 26), after the exams 9 (class 29). The exams asked
+  were 16.4 per case and the case held the answer to 166 of 1,379 (80 present, 86 absent): a published case records
+  what its physicians examined, so this bench can judge the exams only where they coincide.
 - **The third run (16 December 2026)**, each observation once: top 1/3/5 4/7/8 of 84 (no change paired), the class
   of the disease 14/21/23 (17%, 25%, 27%). 60 of the 84 diseases are in an OMIM series. Read case by case, the
   first-ranked diseases left on average 0.5 of the ~10 observations unexplained, the documented one 5 (each costing
