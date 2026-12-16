@@ -340,6 +340,11 @@ presentazione la dice è scartato (`evaluation/case_corpus.py`).
   contributo più forte che poggia su un fatto, gli altri restano registrati a zero («la stessa osservazione, già
   contata»). Ogni riga del prossimo run dice anche su che cosa poggiano le probabilità della prima malattia e di
   quella documentata (`why_first`, `why_documented`).
+- **La classe della malattia, accanto alla posizione stretta (16 dicembre 2026)**, fissata prima del prossimo run:
+  molte malattie dello store sono sottotipi genetici che nessun clinico distingue dal solo fenotipo (sindrome di
+  Bardet-Biedl 1..26). Ogni riga dà `rank_class`, la posizione della prima malattia della stessa serie fenotipica
+  OMIM (il raggruppamento MONDO sopra di essa con il riferimento `OMIMPS:`; una malattia in nessuna serie è la sua
+  classe), e il riepilogo `class_top1/3/5` accanto a `top1/3/5`. Il criterio resta la posizione stretta.
 - **Il primo run valido (16 dicembre 2026)**, un solo file di annotazioni filtrato (31.570 righe che citano le
   1.975 pubblicazioni dello store tolte): 200 estratti, 84 con un profilo. case_diagnosis primo 4/84 (4,8%), primi
   3 11/84 (13%), primi 5 17/84 (20%, intervallo 13-30%), trovata in qualunque posizione 18/84; il percorso di

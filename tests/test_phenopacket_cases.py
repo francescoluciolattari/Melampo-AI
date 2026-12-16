@@ -51,3 +51,31 @@ def test_the_annotations_read_leave_out_the_stores_publications(tmp_path, capsys
                     "--exclude", str(tmp_path / "p.txt"), "--to", str(tmp_path / "f.hpoa")]) == 0
     kept = (tmp_path / "f.hpoa").read_text()
     assert "HP:2" in kept and "HP:1" not in kept and "HP:3" not in kept
+
+
+def test_the_class_of_a_disease_is_its_omim_phenotypic_series():
+    from melampo.memory import disease_profiles as dp
+
+    mondo = dp.Terms.from_obo("""[Term]
+id: MONDO:10
+name: bardet-biedl syndrome
+xref: OMIMPS:209900
+[Term]
+id: MONDO:11
+name: bardet-biedl syndrome 1
+is_a: MONDO:10
+[Term]
+id: MONDO:12
+name: bardet-biedl syndrome 4
+is_a: MONDO:10
+[Term]
+id: MONDO:20
+name: alstrom syndrome
+""".splitlines())
+    classes = pp.series(mondo)
+    assert classes("MONDO:11") == {"MONDO:10"} and classes("MONDO:20") == {"MONDO:20"}
+    profile_of = {"cand:a": "MONDO:20", "cand:b": "MONDO:12", "cand:c": "MONDO:11"}
+    ranking = [{"disease": "cand:a"}, {"disease": "cand:b"}, {"disease": "cand:c"}]
+    # strict: the documented subtype is third; by its series: the sibling subtype is second
+    assert pp.class_position(ranking, "MONDO:11", profile_of, classes) == 2
+    assert pp.class_position(ranking, "MONDO:20", profile_of, classes) == 1

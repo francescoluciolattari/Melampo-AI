@@ -155,26 +155,29 @@ def ranking_position(ranking: list[dict[str, Any]], disease_id: str, library) ->
     return None
 
 
-def compare(rows: list[dict[str, Any]], reference: list[dict[str, Any]], k: int = 5) -> dict[str, Any]:
+def compare(rows: list[dict[str, Any]], reference: list[dict[str, Any]], k: int = 5,
+            key: str = "rank_case_diagnosis") -> dict[str, Any]:
     """This run against a reference run on the same cases (16 December 2026, after the October path was removed):
     paired on the cases both evaluated -- found in the first ``k`` only now, only before (exact McNemar)."""
     before = {r["case"]: r for r in reference if r.get("status") == "evaluated"}
     pairs = [(r, before[r["case"]]) for r in rows if r.get("status") == "evaluated" and r["case"] in before]
-    hit = lambda r: (r.get("rank_case_diagnosis") or 10 ** 9) <= k  # noqa: E731
+    hit = lambda r: (r.get(key) or 10 ** 9) <= k  # noqa: E731
     gained = sum(1 for now, then in pairs if hit(now) and not hit(then))
     lost = sum(1 for now, then in pairs if hit(then) and not hit(now))
     return {"paired_cases": len(pairs), f"only_now_top{k}": gained, f"only_reference_top{k}": lost,
             "mcnemar_p": round(mcnemar_exact(gained, lost), 4)}
 
 
-def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def summary(rows: list[dict[str, Any]], key: str = "rank_case_diagnosis", label: str = "top") -> dict[str, Any]:
+    """Top 1/3/5 with their 95% intervals; ``key`` is the row's rank (``rank_class``: the class of the disease,
+    phenopacket_cases.series)."""
     done = [r for r in rows if r.get("status") == "evaluated"]
     n = len(done)
     out: dict[str, Any] = {"evaluated": n, "not_evaluated": len(rows) - n,
                            "without_ranking": sum(1 for r in done if r["case_diagnosis_status"] != "ok")}
     for k in TOP:
-        hits = sum(1 for r in done if r["rank_case_diagnosis"] is not None and r["rank_case_diagnosis"] <= k)
-        out[f"top{k}"] = {"hits": hits, "rate": round(hits / n, 4) if n else 0.0, "interval_95": wilson(hits, n)}
+        hits = sum(1 for r in done if r.get(key) is not None and r[key] <= k)
+        out[f"{label}{k}"] = {"hits": hits, "rate": round(hits / n, 4) if n else 0.0, "interval_95": wilson(hits, n)}
     return out
 
 

@@ -22,18 +22,21 @@ in the order of a draw with the seed below; ``--limit`` of them. The criterion i
 2026-12-15): top 1/3/5 of case_diagnosis with their 95% intervals. The run of 16 December 2026 removed the October
 path (paired top 5: 7 cases found only by the path, none only by the October path, p 0.016); a run is compared with
 a reference run on the same cases (``--reference``: its results.jsonl; paired, exact McNemar).
+Since 16 December 2026 each row also gives ``rank_class``, the rank of the first disease of the same OMIM
+phenotypic series (``series``), and the summary ``class_top1/3/5`` beside the strict ``top1/3/5``.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import random
 import sys
 import zipfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
@@ -109,6 +112,44 @@ def to_mondo(mondo_xrefs: dict[str, set[str]]) -> dict[str, str]:
     return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1}
 
 
+def series(mondo) -> Callable[[str], set[str]]:
+    """The class of a disease for the evaluation (16 December 2026): the MONDO groupings above it (is_a, itself
+    included) that cross-reference an OMIM phenotypic series (``OMIMPS:``). OMIM groups in a phenotypic series
+    the diseases with a similar phenotype caused by different genes, the subtypes no clinician tells apart from the
+    phenotype alone (Bardet-Biedl syndrome 1..26). A disease in no series is its own class. The strict rank stays
+    the first result; the class rank is reported beside it, never in its place."""
+    grouping = {t for t, xs in mondo.xrefs.items() if any(x.startswith("OMIMPS:") for x in xs)}
+    memo: dict[str, set[str]] = {}
+
+    def classes(term: str) -> set[str]:
+        if term not in memo:
+            seen, todo, out = set(), [term], set()
+            while todo:
+                t = todo.pop()
+                if t in seen:
+                    continue
+                seen.add(t)
+                if t in grouping:
+                    out.add(t)
+                todo.extend(mondo.parents.get(t, ()))
+            memo[term] = out or {term}
+        return memo[term]
+
+    return classes
+
+
+def class_position(ranking: list[dict[str, Any]], disease_id: str, profile_of: dict[str, str],
+                   classes: Callable[[str], set[str]]) -> int | None:
+    """Where the first disease of the documented disease's class stands in the ranking (``profile_of``: the
+    ranking's ``cand:`` ids back to the profile ids)."""
+    wanted = classes(disease_id)
+    for i, r in enumerate(ranking, start=1):
+        own = profile_of.get(str(r.get("disease")), str(r.get("disease")))
+        if classes(own) & wanted:
+            return i
+    return None
+
+
 def sample(items: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
     by_disease: dict[str, dict[str, Any]] = {}
     for p in sorted(items, key=lambda p: str(p.get("id", ""))):
@@ -180,6 +221,7 @@ def main(argv: list[str]) -> int:
     mondo = dp.Terms.from_obo(args.mondo.read_text("utf-8", errors="replace").splitlines())
     mapping = to_mondo(mondo.xrefs)
     library = pc.library_from(args.profiles, args.names)
+    classes = series(mondo)
     args.out.mkdir(parents=True, exist_ok=True)
     chosen = sample(items, args.limit)
 
@@ -208,6 +250,7 @@ def main(argv: list[str]) -> int:
     from melampo.app import build_default_runtime
 
     pipeline = build_default_runtime().pipeline
+    profile_of = {"cand:" + hashlib.sha256(k.encode()).hexdigest()[:12]: k for k in library.profiles}
     rows = []
     results = args.out / "results.jsonl"
     results.write_text("", "utf-8")
@@ -227,6 +270,8 @@ def main(argv: list[str]) -> int:
                    "rank_case_diagnosis": pc.ranking_position(ranking, disease_id, library),
                    "ranked": len(ranking), "proposals": len(proposals), "rank_proposed": proposed,
                    "exams_to_propose": len(out.get("exams_to_propose", []))}
+            row["rank_class"] = class_position(ranking, disease_id, profile_of, classes)
+            row["class"] = sorted(classes(disease_id))
             at = row["rank_case_diagnosis"]
             n_present = sum(1 for _, _, ex in features(p) if not ex)
             n_absent = sum(1 for _, _, ex in features(p) if ex)
@@ -237,12 +282,18 @@ def main(argv: list[str]) -> int:
         rows.append(row)
         with results.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
-    got = {**pc.summary(rows), "knowledge": getattr(library, "version", ""), "sample": len(chosen),
+    by_class = pc.summary(rows, key="rank_class", label="class_top")
+    got = {**pc.summary(rows), **{k: v for k, v in by_class.items() if k.startswith("class_top")},
+           "in_a_series": sum(1 for r in rows if r.get("class") and r["class"] != [r["disease"]]),
+           "knowledge": getattr(library, "version", ""), "sample": len(chosen),
            "found_by_the_rapid_part": sum(1 for r in rows if r.get("rank_proposed")),
            "ranked_median": sorted(r.get("ranked", 0) for r in rows)[len(rows) // 2] if rows else 0}
     if args.reference and args.reference.exists():
         reference = [json.loads(x) for x in args.reference.read_text("utf-8").splitlines() if x.strip()]
         got["against_reference"] = {f"top{k}": pc.compare(rows, reference, k) for k in pc.TOP}
+        if any("rank_class" in r for r in reference):
+            got["against_reference_class"] = {f"top{k}": pc.compare(rows, reference, k, key="rank_class")
+                                              for k in pc.TOP}
     (args.out / "summary.json").write_text(json.dumps(got, indent=1) + "\n", "utf-8")
     print(json.dumps(got))
     return 0

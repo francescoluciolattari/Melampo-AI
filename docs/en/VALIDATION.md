@@ -327,6 +327,11 @@ rejected (`evaluation/case_corpus.py`).
   resting on a fact counts, the others are recorded at zero ("the same observation, already counted"). Each row of
   the next run also says what the first-ranked and the documented diseases' odds rest on (`why_first`,
   `why_documented`).
+- **The class of a disease, beside the strict rank (16 December 2026)**, fixed before the next run: many diseases
+  of the store are genetic subtypes no clinician tells apart from the phenotype alone (Bardet-Biedl syndrome 1..26).
+  Each row gives `rank_class`, the rank of the first disease of the same OMIM phenotypic series (the MONDO grouping
+  above it that cross-references `OMIMPS:`; a disease in no series is its own class), and the summary
+  `class_top1/3/5` beside `top1/3/5`. The strict rank stays the criterion.
 - **The first valid run (16 December 2026)**, one filtered annotation file (31,570 lines citing the store's 1,975
   publications left out): 200 drawn, 84 with a profile. case_diagnosis top 1 4/84 (4.8%), top 3 11/84 (13%), top 5
   17/84 (20%, interval 13-30%), found at all 18/84; the October path top 1 7/84, top 5 10/84. Paired top 5: 7 cases
