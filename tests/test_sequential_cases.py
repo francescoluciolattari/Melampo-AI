@@ -67,3 +67,14 @@ def test_the_causative_gene_is_read_from_the_interpretation(tmp_path):
     (tmp_path / "g.txt").write_text("ncbi_gene_id\tgene_symbol\tassociation_type\tdisease_id\tsource\n"
                                     "NCBIGene:1\tSNUPN\tMENDELIAN\tOMIM:620793\tx\n")
     assert sq.gene_diseases(tmp_path / "g.txt", {"OMIM:620793": "MONDO:9"}) == {"SNUPN": {"MONDO:9"}}
+
+
+def test_the_coverage_is_the_share_of_the_observed_features_the_profile_describes():
+    from melampo.clinical import case_graph as cg
+
+    profile = cg.Disease("MONDO:1", "candidate_diseases", "d", "x", manifestations=[
+        cg.Manifestation("m1", "seizure", concept=cg.Concept("HPO", "HP:2", "seizure"))])
+    p = {"phenotypicFeatures": [feature("HP:3", "focal seizure"), feature("HP:1", "abnormality"),
+                                feature("HP:9", "other"), feature("HP:8", "absent", excluded=True)]}
+    # focal seizure is below the profile's seizure, the abnormality above it, the other is not described
+    assert sq.coverage(p, profile, up) == 2 / 3

@@ -167,6 +167,22 @@ def positions(ranking, disease_id, profile_of, classes, first: set[str] | None =
     return strict, by_class
 
 
+def coverage(packet: dict[str, Any], profile, ancestors) -> float:
+    """How much of what the case shows its disease's (leak-free) profile describes (17 December 2026): the share of
+    the observed features that are a term of the profile, below one, or above one. Over one half: the knowledge is
+    present (``knowledge_present``). It reads the case and the profile, never the ranking, and is reported beside
+    every result: without the case's own publication, many diseases of the store are known by little else."""
+    terms = {m.concept.curie for m in profile.manifestations if m.concept is not None}
+    feats = [((f.get("type") or {}).get("id", "")) for f in packet.get("phenotypicFeatures", [])
+             if not f.get("excluded")]
+    feats = [q for q in feats if q.startswith("HP:")]
+    if not feats:
+        return 0.0
+    up = {t: set(ancestors(t)) for t in terms}
+    hit = sum(1 for q in feats if q in terms or (set(ancestors(q)) & terms) or any(q in up[t] for t in terms))
+    return hit / len(feats)
+
+
 def run_case(packet, disease_id, *, library, below, pipeline, profile_of, classes, by_gene) -> dict[str, Any]:
     from melampo.reasoning.case_diagnosis import diagnose
 
@@ -176,7 +192,9 @@ def run_case(packet, disease_id, *, library, below, pipeline, profile_of, classe
     budget = len(hidden)
     answers = {"present": 0, "absent": 0, "not_recorded": 0}
     row: dict[str, Any] = {"case": str(packet.get("id", "")), "disease": disease_id, "status": "evaluated",
-                           "shown": len(shown), "hidden": len(hidden), "budget": budget}
+                           "shown": len(shown), "hidden": len(hidden), "budget": budget,
+                           "coverage": round(coverage(packet, library.profiles[disease_id], ancestors), 4)}
+    row["knowledge_present"] = row["coverage"] > 0.5
 
     def diagnose_known(extra_names=()):
         labels = [label for _, label, excluded in known if not excluded]
@@ -218,7 +236,7 @@ def run_case(packet, disease_id, *, library, below, pipeline, profile_of, classe
     return row
 
 
-def summary(rows: list[dict[str, Any]], wilson) -> dict[str, Any]:
+def summary(rows: list[dict[str, Any]], wilson, strata: bool = True) -> dict[str, Any]:
     done = [r for r in rows if r.get("status") == "evaluated"]
     n = len(done)
     out: dict[str, Any] = {"evaluated": n, "failed": len(rows) - n}
@@ -234,6 +252,12 @@ def summary(rows: list[dict[str, Any]], wilson) -> dict[str, Any]:
     out["criterion"] = {"top10_at_least_90": final.get("top10", {}).get("rate", 0) >= 0.9,
                         "top20_all": final.get("top20", {}).get("hits", -1) == n}
     out["lost"] = {k: sum(1 for r in done if r.get("lost") == k) for k in ("below", "not_in_reach")}
+    if strata and any("knowledge_present" in r for r in done):
+        # the same, apart for the cases whose disease's knowledge describes most of what they show
+        for name, keep in (("knowledge_present", True), ("knowledge_missing", False)):
+            part = [r for r in done if r.get("knowledge_present") is keep]
+            sub = summary(part, wilson, strata=False) if part else {}
+            out[name] = {k: v for k, v in sub.items() if k.endswith(("_strict", "_class")) or k == "evaluated"}
     out["exams_asked_mean"] = round(sum(r["exams_asked"] for r in done) / n, 2) if n else 0.0
     out["answers"] = {k: sum(r["answers"][k] for r in done) for k in ("present", "absent", "not_recorded")}
     return out
