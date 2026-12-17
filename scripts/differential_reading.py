@@ -46,6 +46,9 @@ sys.path.insert(0, str(HERE.parent / "src"))
 WIDTH = 20          # the differential read: the first 20, the width the bench's criterion already names
 RRF_K = 60          # reciprocal rank fusion's constant (Cormack et al. 2009)
 ROOM = 16000        # the most an interpreter may write, its reasoning included
+# the free interpreter writes at no cost: room for its reasoning twice as wide (17 December 2026, the first run:
+# Nemotron gave no usable order in 21 of 40 cases, Muse in none)
+ROOM_FREE = 2 * ROOM
 TOP = (1, 3, 5, 10, 20)
 
 
@@ -199,7 +202,17 @@ def summarize(rows: list[dict[str, Any]], pc) -> dict[str, Any]:
     n = len(done)
     K = lambda r, k: (r.get(k) or 10 ** 9)  # noqa: E731
     got: dict[str, Any] = {"read": n, "doubts_on_the_first": sum(1 for r in done if r.get("doubt_first")),
-                           "interpreter_failures": sum(len(r.get("failed", [])) for r in done)}
+                           "interpreter_failures": sum(len(r.get("failed", [])) for r in done),
+                           "read_by_both": sum(1 for r in done if not r.get("failed"))}
+    ends: dict[str, int] = {}
+    for r in done:
+        for c in r.get("calls", []):
+            ends[f"{c['who']} {c['finish'] or 'none'}"] = ends.get(f"{c['who']} {c['finish'] or 'none'}", 0) + 1
+    got["calls_ended"] = dict(sorted(ends.items()))
+    both = [r for r in done if not r.get("failed")]
+    K = lambda r, k: (r.get(k) or 10 ** 9)  # noqa: E731
+    got["read_by_both_top10"] = {"path": sum(1 for r in both if K(r, "rank_path") <= 10),
+                                 "fused": sum(1 for r in both if K(r, "rank_fused") <= 10)}
     for k in TOP:
         a = sum(1 for r in done if K(r, "rank_path") <= k)
         b = sum(1 for r in done if K(r, "rank_fused") <= k)
@@ -255,16 +268,27 @@ def main(argv: list[str]) -> int:
     rows = []
     if args.resume and (args.resume / "results.jsonl").exists():
         rows = [json.loads(x) for x in (args.resume / "results.jsonl").read_text("utf-8").splitlines() if x.strip()]
-    done = {r["case"] for r in rows if r.get("status") == "read"}
+    # a case read with an interpreter that gave no order is read again (its answers are not kept)
+    done = {r["case"] for r in rows if r.get("status") == "read" and not r.get("failed")}
     rows = [r for r in rows if r["case"] in done]
     results.write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
     router = rs.Router(os.environ.get("OPENROUTER_API_KEY", ""), budget)
     kept: dict[str, str] = {}
 
+    calls: list[dict[str, Any]] = []
+
     def chat(who: str, prompt: str) -> str:
         key = hashlib.sha1((readers[who] + "\n" + prompt).encode()).hexdigest()
         if key not in kept:
-            answer, finish = router.chat(readers[who], prompt, reasoning=True, max_tokens=ROOM)
+            room = ROOM_FREE if readers[who].endswith(":free") else ROOM
+            try:
+                answer, finish = router.chat(readers[who], prompt, reasoning=True, max_tokens=room)
+            except OverBudget:
+                raise
+            except Exception as error:  # noqa: BLE001 -- the call failed: said, and read as no answer
+                answer, finish = "", f"error:{type(error).__name__}"
+            # why each call ended, so a missing order says why (17 December 2026)
+            calls.append({"who": who, "finish": finish, "characters": len(answer)})
             kept[key] = answer if finish == "stop" else ""
         return kept[key]
 
@@ -284,6 +308,7 @@ def main(argv: list[str]) -> int:
             total_usd += got["usd"]
             print(json.dumps({"case": row["case"], "usd_at_most": round(got["usd"], 4)}), flush=True)
             continue
+        calls.clear()
         try:
             got = read_case(p, row, keep, chat)
         except OverBudget:
@@ -297,7 +322,8 @@ def main(argv: list[str]) -> int:
                "rank_fused": position(got["fused"] + [r["disease"] for r in keep["out"]["ranking"][WIDTH:]],
                                       disease_id, profile_of),
                **{k: got[k] for k in ("doubt_first", "failed", "advocate")},
-               "orders_first": {w: (o[0] if o else None) for w, o in got["orders"].items()}}
+               "orders_first": {w: (o[0] if o else None) for w, o in got["orders"].items()},
+               "calls": list(calls)}
         rows.append(out)
         with results.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(out) + "\n")

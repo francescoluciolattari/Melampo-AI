@@ -19,6 +19,9 @@ on:
       total_cap:
         description: "USD every run of this step may spend together"
         default: "33"
+      limit:
+        description: "phenopackets drawn, one per disease (0: every disease of the store)"
+        default: "200"
       previous_run:
         description: "the run id of the previous run of this workflow (to resume and to add up the spending)"
         default: ""
@@ -93,7 +96,7 @@ jobs:
           fi
           uv run --no-sync python scripts/differential_reading.py "${{ github.event.inputs.mode }}" \
             --cases all_phenopackets.zip --mondo mondo.obo --profiles library/profiles --names library/names.json \
-            --hpo hp.obo --genes genes_to_disease.txt --budget "$BUDGET" \
+            --hpo hp.obo --genes genes_to_disease.txt --budget "$BUDGET" --limit "${{ github.event.inputs.limit }}" \
             --total-cap "${{ github.event.inputs.total_cap }}" --spent-before "$SPENT" "${RESUME[@]}" --out out \
             | tee out/run.log
           cat out/summary.json >> "$GITHUB_STEP_SUMMARY"
