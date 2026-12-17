@@ -167,14 +167,7 @@ def positions(ranking, disease_id, profile_of, classes, first: set[str] | None =
     return strict, by_class
 
 
-def branch_rank(out: dict[str, Any], disease_id: str) -> int | None:
-    """Where the documented disease stands among the lateral branch's proposals (by orthologue, 17 December)."""
-    got = (out.get("ortholog_analogy") or {}).get("diseases", [])
-    return next((n for n, d in enumerate(got, 1) if d["disease"] == disease_id), None)
-
-
-def run_case(packet, disease_id, *, library, below, pipeline, profile_of, classes, by_gene,
-             model_organisms=None) -> dict[str, Any]:
+def run_case(packet, disease_id, *, library, below, pipeline, profile_of, classes, by_gene) -> dict[str, Any]:
     from melampo.reasoning.case_diagnosis import diagnose
 
     ancestors = below.ancestors
@@ -189,13 +182,10 @@ def run_case(packet, disease_id, *, library, below, pipeline, profile_of, classe
         labels = [label for _, label, excluded in known if not excluded]
         proposals = pipeline._graph_candidates_for(labels) if labels else []
         proposals = list(proposals) + [{"condition": n} for n in extra_names]
-        return diagnose(graph_of(row["case"], known), library, proposals=proposals, below=below,
-                        model_organisms=model_organisms)
+        return diagnose(graph_of(row["case"], known), library, proposals=proposals, below=below)
 
     out = diagnose_known()
     row["rank_presentation"], row["class_presentation"] = positions(out["ranking"], disease_id, profile_of, classes)
-    row["branch_presentation"] = branch_rank(out, disease_id)
-    row["with_model_data"] = bool(model_organisms) and disease_id in model_organisms
     stop = "budget_used"
     for _ in range(budget):
         exams = [e for e in out.get("exams_to_propose", []) if e.get("concept") and e["concept"] not in asked]
@@ -215,7 +205,6 @@ def run_case(packet, disease_id, *, library, below, pipeline, profile_of, classe
     row.update({"exams_asked": len(asked), "answers": answers, "stop": stop, "still_hidden": len(hidden),
                 "ranked": len(out["ranking"])})
     row["rank_after_exams"], row["class_after_exams"] = positions(out["ranking"], disease_id, profile_of, classes)
-    row["branch_after_exams"] = branch_rank(out, disease_id)
     # the genetic test: the case's causative genes, the diseases linked to them first
     found = set().union(*(by_gene.get(g, set()) for g in genes(packet))) if genes(packet) else set()
     found &= set(library.profiles)
@@ -241,17 +230,6 @@ def summary(rows: list[dict[str, Any]], wilson) -> dict[str, Any]:
                 got[f"top{k}"] = {"hits": hits, "rate": round(hits / n, 4) if n else 0.0,
                                   "interval_95": wilson(hits, n)}
             out[f"{stage}_{kind}"] = got
-        # the lateral branch by analogy of mechanism (apart, 17 December 2026): the documented disease among the
-        # first k diseases it proposes; and reached by the k first hypotheses or the k first proposals
-        if stage != "final" and any(f"branch_{stage}" in r for r in done):
-            got = {}
-            for k in TOP:
-                hits = sum(1 for r in done if (r.get(f"branch_{stage}") or 10 ** 9) <= k)
-                both = sum(1 for r in done if min(r.get(f"rank_{stage}") or 10 ** 9,
-                                                  r.get(f"branch_{stage}") or 10 ** 9) <= k)
-                got[f"top{k}"] = {"branch": hits, "ranking_or_branch": both, "interval_95": wilson(both, n)}
-            out[f"{stage}_branch"] = got
-    out["with_model_data"] = sum(1 for r in done if r.get("with_model_data"))
     final = out.get("final_strict", {})
     out["criterion"] = {"top10_at_least_90": final.get("top10", {}).get("rate", 0) >= 0.9,
                         "top20_all": final.get("top20", {}).get("hits", -1) == n}
@@ -270,10 +248,6 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--hpo", type=Path, required=True)
     ap.add_argument("--genes", type=Path, required=True, help="HPO's genes_to_disease.txt")
     ap.add_argument("--limit", type=int, default=200)
-    ap.add_argument("--mouse", type=Path, default=None,
-                    help="a folder with MGI_GenePheno.rpt, HMD_HumanPhenotype.rpt, mp.obo and the MP-HP mapping sets "
-                         "(mp_hp_mgi_all, mp_hp_mgi_lex, upheno-cross-species .sssom.tsv): the lateral branch by "
-                         "orthologue, apart")
     ap.add_argument("--part", default="1/1", help="k/n: this process evaluates every n-th case from the k-th")
     ap.add_argument("--out", type=Path, default=Path("sequential_cases"))
     args = ap.parse_args(argv)
@@ -288,20 +262,6 @@ def main(argv: list[str]) -> int:
     library = pc.library_from(args.profiles, args.names)
     below = hpo_below(str(args.hpo))
     by_gene = gene_diseases(args.genes, mapping)
-    model_organisms = None
-    if args.mouse:
-        from melampo.reasoning import ortholog_analogy as oa
-        sets = [args.mouse / n for n in ("mp_hp_mgi_all.sssom.tsv", "mp_hp_mgi_lex.sssom.tsv",
-                                         "upheno-cross-species.sssom.tsv") if (args.mouse / n).exists()]
-        built = oa.index(sssom=sets,
-                         mp_terms=dp.Terms.from_obo((args.mouse / "mp.obo").read_text("utf-8", errors="replace")
-                                                    .splitlines()),
-                         gene_pheno=args.mouse / "MGI_GenePheno.rpt", hmd=args.mouse / "HMD_HumanPhenotype.rpt",
-                         gene_diseases=by_gene)
-        print(json.dumps({"model_organisms": built["counts"]}), flush=True)
-        if not built["counts"]["diseases"]:
-            raise SystemExit("the mouse data gave no disease: read the files' format")
-        model_organisms = built["diseases"]
     profile_of = {"cand:" + hashlib.sha256(k.encode()).hexdigest()[:12]: k for k in library.profiles}
     pipeline = build_default_runtime().pipeline
     k, n = (int(x) for x in args.part.split("/"))
@@ -323,15 +283,14 @@ def main(argv: list[str]) -> int:
             continue
         try:
             row = run_case(p, disease_id, library=library, below=below, pipeline=pipeline, profile_of=profile_of,
-                           classes=classes, by_gene=by_gene, model_organisms=model_organisms)
+                           classes=classes, by_gene=by_gene)
         except Exception as error:  # noqa: BLE001 -- one case must not stop the run; it says why
             row = {"case": str(p.get("id", "")), "disease": disease_id, "status": f"failed:{type(error).__name__}"}
         rows.append(row)
         with results.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
         print(json.dumps({k_: row.get(k_) for k_ in ("case", "rank_presentation", "rank_after_exams",
-                                                     "rank_final", "exams_asked", "branch_presentation",
-                                                     "branch_after_exams")}), flush=True)
+                                                     "rank_final", "exams_asked")}), flush=True)
     if n == 1:
         got = summary(rows, pc.wilson)
         (args.out / "summary.json").write_text(json.dumps(got, indent=1) + "\n", "utf-8")
