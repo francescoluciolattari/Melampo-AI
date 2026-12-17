@@ -60,6 +60,9 @@ jobs:
             https://github.com/mgijax/mammalian-phenotype-ontology/releases/latest/download/mp.obo
           curl -sSL --fail -o mouse/mp_hp_mgi_all.sssom.tsv \
             https://raw.githubusercontent.com/mapping-commons/mh_mapping_initiative/master/mappings/mp_hp_mgi_all.sssom.tsv
+          curl -sSL --fail -o mouse/mp_hp_mgi_lex.sssom.tsv https://www.informatics.jax.org/downloads/reports/mp_hp_mgi_lex.rpt
+          curl -sSL --fail -o mouse/upheno-cross-species.sssom.tsv \
+            https://raw.githubusercontent.com/obophenotype/upheno-dev/master/src/mappings/upheno-cross-species.sssom.tsv
           head -3 mouse/MGI_GenePheno.rpt mouse/HMD_HumanPhenotype.rpt
           wc -l mouse/*
       - name: The curated profiles, without the store's publications

@@ -11,10 +11,9 @@ Sources, all public and curated:
 
 - the mouse genotypes of one gene and their Mammalian Phenotype terms (MGI, ``MGI_GenePheno.rpt``);
 - the human-mouse orthologues (MGI, ``HMD_HumanPhenotype.rpt``);
-- the MP -> HPO mappings curated by hand by MGI (mapping commons, ``mp_hp_mgi_all.sssom.tsv``, CC BY 4.0):
-  ``exactMatch``, ``closeMatch`` and ``broadMatch`` (the HPO term covers the MP term); never ``narrowMatch`` or
-  ``relatedMatch``. An MP term without a mapping takes its nearest mapped terms above it (the true-path rule:
-  a mouse with "absent incisors" has "abnormal incisor morphology");
+- the MP -> HPO mappings (``mp_to_hp``): MGI's hand-curated and lexical sets, and uPheno's logical cross-species
+  set. An MP term without a mapping takes its nearest mapped terms above it (the true-path rule: a mouse with
+  "absent incisors" has "abnormal incisor morphology");
 - the gene -> disease associations (HPO's ``genes_to_disease``, OMIM and Orphanet).
 
 What it does, on one case: the observations the first hypothesis of the ranking leaves unexplained (salience);
@@ -42,24 +41,52 @@ _MP = re.compile(r"\bMP:\d{7}\b")
 _MGI = re.compile(r"\bMGI:\d+\b")
 
 
-def mp_to_hp(sssom: Path) -> dict[str, set[str]]:
-    """MP id -> the HPO terms MGI mapped it to by hand (exact, close, broad)."""
-    out: dict[str, set[str]] = {}
+def _rows(path: Path):
     header: list[str] = []
-    for line in sssom.read_text("utf-8", errors="replace").splitlines():
+    for line in path.read_text("utf-8", errors="replace").splitlines():
         if not line or line.startswith("#"):
             continue
         parts = line.split("\t")
         if not header:
-            header = parts
-            continue
-        row = dict(zip(header, parts))
-        if row.get("predicate_id") not in MAPPED:
-            continue
-        a, b = row.get("subject_id", ""), row.get("object_id", "")
-        mp, hp = (a, b) if a.startswith("MP:") else (b, a)
-        if mp.startswith("MP:") and hp.startswith("HP:"):
-            out.setdefault(mp, set()).add(hp)
+            if "predicate_id" in parts:
+                header = parts
+                continue
+            # a set without its header line (MGI's reports): the columns of MGI's mapping sets
+            header = ["object_id", "object_label", "predicate_id", "confidence", "subject_id", "subject_label"]
+        yield dict(zip(header, parts))
+
+
+def mp_to_hp(*sssom: Path) -> dict[str, set[str]]:
+    """MP id -> HPO terms, from SSSOM mapping sets (17 December 2026, second try: the hand-curated set alone
+    covered 1,004 MP terms, so most mouse phenotypes reached HPO only through general terms):
+
+    - MGI's hand-curated and lexical sets: ``exactMatch``, ``closeMatch``, ``broadMatch`` (the HPO term covers the
+      MP term); never ``narrowMatch`` or ``relatedMatch``;
+    - uPheno's cross-species set (Matentzoglu et al., Genetics 2025): ``crossSpeciesExactMatch`` between MP and HP
+      by logical reasoning, directly or through the same species-neutral uPheno term."""
+    out: dict[str, set[str]] = {}
+    up_mp: dict[str, set[str]] = {}
+    up_hp: dict[str, set[str]] = {}
+    for path in sssom:
+        for row in _rows(path):
+            a, b, pred = row.get("subject_id", ""), row.get("object_id", ""), row.get("predicate_id", "")
+            if pred == "semapv:crossSpeciesExactMatch":
+                if a.startswith("MP:") and b.startswith("HP:"):
+                    out.setdefault(a, set()).add(b)
+                elif a.startswith("UPHENO:") and b.startswith("MP:"):
+                    up_mp.setdefault(a, set()).add(b)
+                elif a.startswith("UPHENO:") and b.startswith("HP:"):
+                    up_hp.setdefault(a, set()).add(b)
+                continue
+            if pred not in MAPPED:
+                continue
+            mp, hp = (a, b) if a.startswith("MP:") else (b, a)
+            if mp.startswith("MP:") and hp.startswith("HP:"):
+                out.setdefault(mp, set()).add(hp)
+    for u, mps in up_mp.items():
+        for mp in mps:
+            if up_hp.get(u):
+                out.setdefault(mp, set()).update(up_hp[u])
     return out
 
 
@@ -111,10 +138,12 @@ def orthologues(hmd: Path) -> dict[str, set[str]]:
     return out
 
 
-def index(*, sssom: Path, mp_terms: Any, gene_pheno: Path, hmd: Path,
+def index(*, sssom: Path | list[Path], mp_terms: Any, gene_pheno: Path, hmd: Path,
           gene_diseases: dict[str, set[str]]) -> dict[str, Any]:
     """Disease id -> the HPO terms its gene's mouse shows, with the gene; and the counts, to see what was read."""
-    hp_of = mapped_up(mp_terms, mp_to_hp(sssom))
+    sets = [sssom] if isinstance(sssom, Path) else list(sssom)
+    mapping = mp_to_hp(*sets)
+    hp_of = mapped_up(mp_terms, mapping)
     mouse = mouse_phenotypes(gene_pheno)
     orth = orthologues(hmd)
     by_disease: dict[str, dict[str, Any]] = {}
@@ -129,8 +158,11 @@ def index(*, sssom: Path, mp_terms: Any, gene_pheno: Path, hmd: Path,
             entry = by_disease.setdefault(d, {"genes": set(), "phenotypes": set()})
             entry["genes"].add(gene)
             entry["phenotypes"] |= hp
-    counts = {"mp_mapped": len(mp_to_hp(sssom)), "mouse_genes": len(mouse), "orthologues": len(orth),
-              "diseases": len(by_disease)}
+    annotations = [mp for mps in mouse.values() for mp in mps]
+    counts = {"mp_mapped": len(mapping), "mouse_genes": len(mouse), "orthologues": len(orth),
+              "diseases": len(by_disease),
+              # how many of the mouse's phenotype annotations reach HPO by their own term, not through one above
+              "annotations": len(annotations), "annotations_mapped_directly": sum(a in mapping for a in annotations)}
     return {"diseases": by_disease, "counts": counts}
 
 

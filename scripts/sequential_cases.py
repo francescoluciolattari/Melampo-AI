@@ -271,8 +271,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--genes", type=Path, required=True, help="HPO's genes_to_disease.txt")
     ap.add_argument("--limit", type=int, default=200)
     ap.add_argument("--mouse", type=Path, default=None,
-                    help="a folder with MGI_GenePheno.rpt, HMD_HumanPhenotype.rpt, mp.obo, mp_hp_mgi_all.sssom.tsv: "
-                         "the lateral branch by orthologue, apart")
+                    help="a folder with MGI_GenePheno.rpt, HMD_HumanPhenotype.rpt, mp.obo and the MP-HP mapping sets "
+                         "(mp_hp_mgi_all, mp_hp_mgi_lex, upheno-cross-species .sssom.tsv): the lateral branch by "
+                         "orthologue, apart")
     ap.add_argument("--part", default="1/1", help="k/n: this process evaluates every n-th case from the k-th")
     ap.add_argument("--out", type=Path, default=Path("sequential_cases"))
     args = ap.parse_args(argv)
@@ -290,7 +291,9 @@ def main(argv: list[str]) -> int:
     model_organisms = None
     if args.mouse:
         from melampo.reasoning import ortholog_analogy as oa
-        built = oa.index(sssom=args.mouse / "mp_hp_mgi_all.sssom.tsv",
+        sets = [args.mouse / n for n in ("mp_hp_mgi_all.sssom.tsv", "mp_hp_mgi_lex.sssom.tsv",
+                                         "upheno-cross-species.sssom.tsv") if (args.mouse / n).exists()]
+        built = oa.index(sssom=sets,
                          mp_terms=dp.Terms.from_obo((args.mouse / "mp.obo").read_text("utf-8", errors="replace")
                                                     .splitlines()),
                          gene_pheno=args.mouse / "MGI_GenePheno.rpt", hmd=args.mouse / "HMD_HumanPhenotype.rpt",

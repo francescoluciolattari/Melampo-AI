@@ -44,7 +44,8 @@ def test_the_mouse_phenotypes_reach_hpo_through_the_nearest_mapped_term(tmp_path
     # "small kidney" has no mapping: it takes "abnormal kidney morphology"'s; the genotype of two genes and the
     # narrow match are left out
     assert got["diseases"] == {"MONDO:12": {"genes": {"GENE1"}, "phenotypes": {"HP:K"}}}
-    assert got["counts"] == {"mp_mapped": 1, "mouse_genes": 1, "orthologues": 1, "diseases": 1}
+    assert got["counts"] == {"mp_mapped": 1, "mouse_genes": 1, "orthologues": 1, "diseases": 1,
+                             "annotations": 1, "annotations_mapped_directly": 0}
 
 
 def test_the_branch_proposes_the_disease_whose_mouse_shows_what_the_first_hypothesis_leaves(tmp_path):
@@ -63,3 +64,20 @@ def test_the_branch_proposes_the_disease_whose_mouse_shows_what_the_first_hypoth
     assert [d["disease"] for d in branch["diseases"]] == ["MONDO:12"]
     d = branch["diseases"][0]
     assert d["explains_salient"] == ["f2"] and d["genes"] == ["GENE1"] and d["status"] == "hypothesis_to_exclude"
+
+
+def test_upheno_maps_mp_to_hp_directly_and_through_the_species_neutral_term(tmp_path):
+    (tmp_path / "u.tsv").write_text(
+        "subject_id\tsubject_label\tpredicate_id\tobject_id\n"
+        "MP:0000005\ta\tsemapv:crossSpeciesExactMatch\tHP:5\n"
+        "UPHENO:1\tb\tsemapv:crossSpeciesExactMatch\tMP:0000006\n"
+        "UPHENO:1\tb\tsemapv:crossSpeciesExactMatch\tHP:6\n"
+        "UPHENO:2\tc\tsemapv:crossSpeciesExactMatch\tMP:0000007\n")
+    (tmp_path / "m.tsv").write_text(SSSOM)
+    got = oa.mp_to_hp(tmp_path / "m.tsv", tmp_path / "u.tsv")
+    assert got == {"MP:0000002": {"HP:K"}, "MP:0000005": {"HP:5"}, "MP:0000006": {"HP:6"}}
+
+
+def test_a_mapping_set_without_its_header_line_is_read_with_mgis_columns(tmp_path):
+    (tmp_path / "lex.rpt").write_text("#mapping_set_id: x\nHP:7\tA\tskos:exactMatch\t1\tMP:0000008\ta\n")
+    assert oa.mp_to_hp(tmp_path / "lex.rpt") == {"MP:0000008": {"HP:7"}}
