@@ -183,7 +183,10 @@ def coverage(packet: dict[str, Any], profile, ancestors) -> float:
     return hit / len(feats)
 
 
-def run_case(packet, disease_id, *, library, below, pipeline, profile_of, classes, by_gene) -> dict[str, Any]:
+def run_case(packet, disease_id, *, library, below, pipeline, profile_of, classes, by_gene,
+             keep: dict[str, Any] | None = None) -> dict[str, Any]:
+    """One case through the whole path; ``keep`` receives what the path knows after the exams (the result and the
+    features known), for the reading of the differential (``differential_reading``)."""
     from melampo.reasoning.case_diagnosis import diagnose
 
     ancestors = below.ancestors
@@ -223,6 +226,8 @@ def run_case(packet, disease_id, *, library, below, pipeline, profile_of, classe
     row.update({"exams_asked": len(asked), "answers": answers, "stop": stop, "still_hidden": len(hidden),
                 "ranked": len(out["ranking"])})
     row["rank_after_exams"], row["class_after_exams"] = positions(out["ranking"], disease_id, profile_of, classes)
+    if keep is not None:
+        keep.update({"out": out, "known": list(known)})
     # the genetic test: the case's causative genes, the diseases linked to them first
     found = set().union(*(by_gene.get(g, set()) for g in genes(packet))) if genes(packet) else set()
     found &= set(library.profiles)

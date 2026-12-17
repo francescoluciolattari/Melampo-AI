@@ -182,7 +182,8 @@ class Ranked:
         return {"disease": self.disease_id, "words": self.words, "branch": self.branch,
                 "log10_odds": round(self.log10_odds, 4), "posterior": round(self.posterior, 4),
                 "contributions": [c.as_dict() for c in self.contributions], "doubts": self.doubts,
-                "not_assessed": self.not_assessed, "unexplained": self.unexplained, "masked": self.masked}
+                "not_assessed": self.not_assessed, "unexplained": self.unexplained, "masked": self.masked,
+                "explains": self.explains, "support": {f: round(v, 4) for f, v in sorted(self.support.items())}}
 
 
 _NOT_WEIGHED = "not_weighed"
