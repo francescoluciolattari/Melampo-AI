@@ -573,7 +573,12 @@ casi, 44 in una famiglia) la famiglia della malattia documentata è stata propos
 9): ciò che la prima ipotesi lascia è ciò che la pubblicazione del caso ha descritto per prima, e manca anche ai
 fratelli. La famiglia si raggiunge già attraverso l'ordine (la classe della malattia, nelle prime 10 in 19 di quei
 57 casi). La forma successiva è per ortologo nei modelli animali (fonti nuove: MGI, ZFIN, uPheno), misurata allo
-stesso modo.
+stesso modo. È costruita (`reasoning/ortholog_analogy.py`, 17 dicembre): per ciò che la prima ipotesi lascia, le
+malattie il cui gene nel topo lo mostra (genotipi MGI di un solo gene; corrispondenze MP-HPO curate a mano da MGI,
+esatte, vicine e più ampie; un termine MP senza corrispondenza prende quelle dei termini sopra di lui più vicini),
+in ordine di contenuto informativo di ciò che spiegano, ognuna un'ipotesi da escludere decisa dal test genetico del
+suo gene; `case_diagnosis.diagnose(model_organisms=...)` le restituisce come `ortholog_analogy`, a parte
+dall'ordine.
 
 ### Le maschere
 

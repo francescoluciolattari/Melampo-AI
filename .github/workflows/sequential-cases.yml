@@ -13,6 +13,9 @@ on:
       limit:
         description: "phenopackets drawn: one per disease, in the order of the seeded draw (0: one for every disease)"
         default: "200"
+      branch:
+        description: "the lateral branch by analogy, apart: none, or mouse (MGI phenotypes of the orthologue)"
+        default: "mouse"
 
 permissions:
   contents: read
@@ -45,6 +48,20 @@ jobs:
             https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/phenotype.hpoa
           curl -sSL --fail -o genes_to_disease.txt \
             https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/genes_to_disease.txt
+      - name: The mouse data for the lateral branch by orthologue (MGI; MP ontology; MGI's MP-HPO mappings)
+        if: github.event.inputs.branch == 'mouse'
+        run: |
+          set -e
+          mkdir -p mouse
+          curl -sSL --fail -o mouse/MGI_GenePheno.rpt https://www.informatics.jax.org/downloads/reports/MGI_GenePheno.rpt
+          curl -sSL --fail -o mouse/HMD_HumanPhenotype.rpt \
+            https://www.informatics.jax.org/downloads/reports/HMD_HumanPhenotype.rpt
+          curl -sSL --fail -o mouse/mp.obo \
+            https://github.com/mgijax/mammalian-phenotype-ontology/releases/latest/download/mp.obo
+          curl -sSL --fail -o mouse/mp_hp_mgi_all.sssom.tsv \
+            https://raw.githubusercontent.com/mapping-commons/mh_mapping_initiative/master/mappings/mp_hp_mgi_all.sssom.tsv
+          head -3 mouse/MGI_GenePheno.rpt mouse/HMD_HumanPhenotype.rpt
+          wc -l mouse/*
       - name: The curated profiles, without the store's publications
         run: |
           set -e
@@ -66,6 +83,7 @@ jobs:
           set -e
           ARGS=(--cases all_phenopackets.zip --mondo mondo.obo --profiles library/profiles --names library/names.json \
                 --hpo hp.obo --genes genes_to_disease.txt --limit "${{ github.event.inputs.limit }}" --out out)
+          if [ "${{ github.event.inputs.branch }}" = "mouse" ]; then ARGS+=(--mouse mouse); fi
           uv run --no-sync python scripts/sequential_cases.py "${ARGS[@]}" --part 1/2 > out/run.1.log 2>&1 &
           uv run --no-sync python scripts/sequential_cases.py "${ARGS[@]}" --part 2/2 > out/run.2.log 2>&1 &
           wait

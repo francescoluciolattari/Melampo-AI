@@ -191,9 +191,13 @@ def add_lateral(graph: cg.CaseGraph, library: ProfileLibrary, lateral: dict[str,
 
 
 def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterable[dict[str, Any]] = (),
-             below: Callable[[str, str], bool] | None = None, case_base: Any = None) -> dict[str, Any]:
+             below: Callable[[str, str], bool] | None = None, case_base: Any = None,
+             model_organisms: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     """The diagnostic path on one case's graph; the graph is completed in place (profiles, candidates, states).
-    ``case_base``: the confirmed cases (``memory.case_base.CaseBase``) the case is compared with, or None."""
+    ``case_base``: the confirmed cases (``memory.case_base.CaseBase``) the case is compared with, or None.
+    ``model_organisms``: disease id -> its gene's mouse phenotypes in HPO (``ortholog_analogy.index``), for the
+    lateral branch by analogy of mechanism, apart: it changes nothing of the ranking."""
+    from . import ortholog_analogy as oa
     from . import case_analogy as ca
 
     graph.snapshot.sources["disease_profiles"] = library.version
@@ -238,6 +242,9 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
     # the diagnostic loop (15 December 2026): the next exams by the information they are expected to give
     loop = nx.next_exams(ranked, by_id, bg)
     still_unexplained = ms.unexplained_findings(graph, below=below)
+    by_orthologue = oa.propose(ranked, observed=observed, codes=codes, ancestors=ancestors, bg=bg,
+                               by_disease=model_organisms or {},
+                               names={k: v.words for k, v in library.profiles.items()})
     return {
         "knowledge": {"disease_profiles": library.version, "files": library.files,
                       "profiles": len(library.profiles)},
@@ -253,6 +260,8 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
         "unexplained_findings": [{"finding": f.finding_id, "words": f.words, "document": f.document}
                                  for f in still_unexplained],
         "lateral": lateral,
+        # the lateral branch by analogy of mechanism, by orthologue (17 December 2026): apart, hypotheses to exclude
+        "ortholog_analogy": by_orthologue,
         "states": counts,
         "notes": notes + [f"{d}: {how}" for d, how in found.items() if how not in ("concept", "name")],
         "graph_problems": graph.validate(),

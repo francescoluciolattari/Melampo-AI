@@ -22,8 +22,8 @@
 </g>
 <g id="clust2" class="cluster">
 <title>cluster_learn</title>
-<path fill="none" stroke="#1565c0" d="M1969,-373.5C1969,-373.5 3366,-373.5 3366,-373.5 3372,-373.5 3378,-379.5 3378,-385.5 3378,-385.5 3378,-1030.5 3378,-1030.5 3378,-1036.5 3372,-1042.5 3366,-1042.5 3366,-1042.5 1969,-1042.5 1969,-1042.5 1963,-1042.5 1957,-1036.5 1957,-1030.5 1957,-1030.5 1957,-385.5 1957,-385.5 1957,-379.5 1963,-373.5 1969,-373.5"/>
-<text text-anchor="middle" x="2667.5" y="-1029.7" font-family="DejaVu Sans" font-size="11.00">Apprendimento dai medici e misura</text>
+<path fill="none" stroke="#1565c0" d="M1975.5,-373.5C1975.5,-373.5 3366,-373.5 3366,-373.5 3372,-373.5 3378,-379.5 3378,-385.5 3378,-385.5 3378,-1030.5 3378,-1030.5 3378,-1036.5 3372,-1042.5 3366,-1042.5 3366,-1042.5 1975.5,-1042.5 1975.5,-1042.5 1969.5,-1042.5 1963.5,-1036.5 1963.5,-1030.5 1963.5,-1030.5 1963.5,-385.5 1963.5,-385.5 1963.5,-379.5 1969.5,-373.5 1975.5,-373.5"/>
+<text text-anchor="middle" x="2670.75" y="-1029.7" font-family="DejaVu Sans" font-size="11.00">Apprendimento dai medici e misura</text>
 </g>
 <g id="clust4" class="cluster">
 <title>cluster_graph</title>
@@ -70,7 +70,7 @@
 <!-- docp&#45;&gt;conf -->
 <g id="edge2" class="edge">
 <title>docp&#45;&gt;conf</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M1043.09,-1479.41C1316.69,-1474.84 1930.67,-1463.78 1939,-1456.5 1976.97,-1423.34 1918.76,-1377.36 1957,-1344.5 2164.33,-1166.37 2298.66,-1340.61 2572,-1339.5 2655.11,-1339.16 2675.92,-1337.14 2759,-1339.5 3056.25,-1347.95 3133.5,-1329.67 3427,-1377.5 3437,-1379.13 3438.97,-1382.02 3449,-1383.5 3807.47,-1436.44 3901.65,-1405.5 4264,-1405.5 4264,-1405.5 4264,-1405.5 5995.5,-1405.5 6261.02,-1405.5 6562.46,-1311.09 6718.07,-1255.02"/>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M1043.07,-1479.39C1316.63,-1474.77 1930.54,-1463.63 1939,-1456.5 1977.78,-1423.8 1921.96,-1376.89 1961,-1344.5 2170.01,-1171.11 2300.44,-1340.61 2572,-1339.5 2655.11,-1339.16 2675.92,-1337.14 2759,-1339.5 3056.25,-1347.95 3133.5,-1329.67 3427,-1377.5 3437,-1379.13 3438.97,-1382.02 3449,-1383.5 3807.47,-1436.44 3901.65,-1405.5 4264,-1405.5 4264,-1405.5 4264,-1405.5 5995.5,-1405.5 6261.02,-1405.5 6562.46,-1311.09 6718.07,-1255.02"/>
 <polygon fill="black" stroke="black" points="6719.44,-1258.25 6727.65,-1251.55 6717.05,-1251.67 6719.44,-1258.25"/>
 <text text-anchor="middle" x="3685" y="-1416.3" font-family="DejaVu Sans" font-size="9.00">via 1 (marcatori nel documento): non collegata</text>
 </g>
@@ -238,8 +238,8 @@
 <!-- pcheck&#45;&gt;mask -->
 <g id="edge31" class="edge">
 <title>pcheck&#45;&gt;mask</title>
-<path fill="none" stroke="black" d="M1621.63,-1574.58C1704.25,-1610.74 1836.93,-1664.4 1957,-1693.5 1967.35,-1696.01 1977.95,-1698.34 1988.69,-1700.51"/>
-<polygon fill="black" stroke="black" points="1988.11,-1703.96 1998.59,-1702.45 1989.45,-1697.09 1988.11,-1703.96"/>
+<path fill="none" stroke="black" d="M1622.46,-1574.52C1705.91,-1610.63 1839.9,-1664.25 1961,-1693.5 1971.41,-1696.01 1982.07,-1698.35 1992.87,-1700.52"/>
+<polygon fill="black" stroke="black" points="1992.34,-1703.98 2002.83,-1702.47 1993.69,-1697.11 1992.34,-1703.98"/>
 <text text-anchor="middle" x="1872.5" y="-1690.3" font-family="DejaVu Sans" font-size="9.00">esito di ogni documento</text>
 </g>
 <!-- cg -->
@@ -687,9 +687,9 @@
 <!-- pend -->
 <g id="node24" class="node">
 <title>pend</title>
-<path fill="#e0e0e0" stroke="#1565c0" stroke-width="3" d="M2534,-781C2534,-781 1977,-781 1977,-781 1971,-781 1965,-775 1965,-769 1965,-769 1965,-708 1965,-708 1965,-702 1971,-696 1977,-696 1977,-696 2534,-696 2534,-696 2540,-696 2546,-702 2546,-708 2546,-708 2546,-769 2546,-769 2546,-775 2540,-781 2534,-781"/>
+<path fill="#e0e0e0" stroke="#1565c0" stroke-width="3" d="M2527.5,-781C2527.5,-781 1983.5,-781 1983.5,-781 1977.5,-781 1971.5,-775 1971.5,-769 1971.5,-769 1971.5,-708 1971.5,-708 1971.5,-702 1977.5,-696 1983.5,-696 1983.5,-696 2527.5,-696 2527.5,-696 2533.5,-696 2539.5,-702 2539.5,-708 2539.5,-708 2539.5,-769 2539.5,-769 2539.5,-775 2533.5,-781 2527.5,-781"/>
 <text text-anchor="middle" x="2255.5" y="-769" font-family="DejaVu Sans" font-size="10.00">PROSSIMI PASSI (17 dicembre 2026)</text>
-<text text-anchor="middle" x="2255.5" y="-758" font-family="DejaVu Sans" font-size="10.00">1. RAMO LATERALE PER ANALOGIA: forma per ORTOLOGO (topo MGI, zebrafish ZFIN, uPheno), generatore separato,</text>
+<text text-anchor="middle" x="2255.5" y="-758" font-family="DejaVu Sans" font-size="10.00">1. RAMO LATERALE PER ORTOLOGO: lanciare sequential&#45;cases con branch=mouse (gratis), criterio fissato prima,</text>
 <text text-anchor="middle" x="2255.5" y="-747" font-family="DejaVu Sans" font-size="10.00"> &#160;&#160;misurato sul banco a passi (riga «dopo gli esami»); poi vicinato nella rete delle proteine</text>
 <text text-anchor="middle" x="2255.5" y="-736" font-family="DejaVu Sans" font-size="10.00">2. contesto del paziente: età, esordio, sesso dalle annotazioni HPO · reperti legati tra loro</text>
 <text text-anchor="middle" x="2255.5" y="-725" font-family="DejaVu Sans" font-size="10.00">3. passo 5 a pagamento (35 $, tetto nel codice): rilettura del ventaglio dai due interpreti + avvocato del diavolo</text>
@@ -699,8 +699,8 @@
 <!-- pend&#45;&gt;samp -->
 <g id="edge105" class="edge">
 <title>pend&#45;&gt;samp</title>
-<path fill="none" stroke="black" d="M2546.04,-769.97C2637.18,-779.87 2737.54,-790.78 2827.67,-800.58"/>
-<polygon fill="black" stroke="black" points="2827.44,-804.07 2837.76,-801.67 2828.2,-797.11 2827.44,-804.07"/>
+<path fill="none" stroke="black" d="M2539.55,-769.26C2632.41,-779.36 2735.43,-790.55 2827.71,-800.58"/>
+<polygon fill="black" stroke="black" points="2827.43,-804.07 2837.75,-801.67 2828.19,-797.11 2827.43,-804.07"/>
 <text text-anchor="middle" x="2665.5" y="-795.3" font-family="DejaVu Sans" font-size="9.00">prossimo run</text>
 </g>
 <!-- eval -->
@@ -994,7 +994,7 @@
 <text text-anchor="middle" x="6824.5" y="-2255.5" font-family="DejaVu Sans" font-size="10.00">→ la coppia accettata entra nella classifica come UN&#39;IPOTESI (a+b)</text>
 <text text-anchor="middle" x="6824.5" y="-2244.5" font-family="DejaVu Sans" font-size="10.00">5. CASI CONFERMATI SIMILI (MAC/FAC): sostengono le ipotesi già in classifica</text>
 <text text-anchor="middle" x="6824.5" y="-2233.5" font-family="DejaVu Sans" font-size="10.00">RAMO PER ANALOGIA (generatore separato): per FAMIGLIA misurato e NON ADOTTATO (2 casi su 44);</text>
-<text text-anchor="middle" x="6824.5" y="-2222.5" font-family="DejaVu Sans" font-size="10.00">prossimo: per ORTOLOGO nei modelli animali. NESSUNO SPAZIO LATENTE</text>
+<text text-anchor="middle" x="6824.5" y="-2222.5" font-family="DejaVu Sans" font-size="10.00">per ORTOLOGO (topo MGI) COSTRUITO, da misurare sul runner (branch=mouse). NESSUNO SPAZIO LATENTE</text>
 </g>
 <!-- lat&#45;&gt;cdx -->
 <g id="edge51" class="edge">
@@ -1088,8 +1088,8 @@
 <!-- mask&#45;&gt;router -->
 <g id="edge92" class="edge">
 <title>mask&#45;&gt;router</title>
-<path fill="none" stroke="black" d="M1996.95,-1721.07C1982.42,-1713.88 1968.92,-1704.82 1957,-1693.5 1876.01,-1616.6 1844.13,-1530.56 1916.5,-1445.5 1926.96,-1433.21 1939,-1422.9 1952.16,-1414.29"/>
-<polygon fill="black" stroke="black" points="1954.28,-1417.1 1960.97,-1408.88 1950.62,-1411.13 1954.28,-1417.1"/>
+<path fill="none" stroke="black" d="M1996.91,-1718.58C1983.94,-1711.86 1971.83,-1703.59 1961,-1693.5 1879.01,-1617.11 1842.86,-1530.83 1915.5,-1445.5 1926.25,-1432.87 1938.67,-1422.33 1952.26,-1413.58"/>
+<polygon fill="black" stroke="black" points="1954.13,-1416.53 1960.87,-1408.35 1950.5,-1410.55 1954.13,-1416.53"/>
 <text text-anchor="middle" x="1872.5" y="-1448.3" font-family="DejaVu Sans" font-size="9.00">decisioni</text>
 </g>
 <!-- mask&#45;&gt;conf -->
@@ -1102,8 +1102,8 @@
 <!-- mask&#45;&gt;rf -->
 <g id="edge94" class="edge">
 <title>mask&#45;&gt;rf</title>
-<path fill="none" stroke="black" d="M1996.79,-1718.44C1982.54,-1711.83 1969.12,-1703.61 1957,-1693.5 1879.93,-1629.18 1905.83,-1576.78 1891,-1477.5 1860.36,-1272.37 1816.43,-699 1957,-546.5 1982.09,-519.28 2016.05,-503.57 2052.08,-495.1"/>
-<polygon fill="black" stroke="black" points="2053.25,-498.43 2062.29,-492.9 2051.78,-491.59 2053.25,-498.43"/>
+<path fill="none" stroke="black" d="M1996.66,-1716.06C1983.96,-1709.91 1971.96,-1702.47 1961,-1693.5 1882.79,-1629.51 1905.98,-1577.28 1890,-1477.5 1857.19,-1272.62 1820.12,-698.83 1961,-546.5 1985.25,-520.28 2017.83,-504.86 2052.48,-496.31"/>
+<polygon fill="black" stroke="black" points="2053.33,-499.71 2062.3,-494.08 2051.77,-492.88 2053.33,-499.71"/>
 <text text-anchor="middle" x="1872.5" y="-1470.3" font-family="DejaVu Sans" font-size="9.00">risposte confermate</text>
 </g>
 <!-- base -->

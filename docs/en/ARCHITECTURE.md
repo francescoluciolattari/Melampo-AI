@@ -547,7 +547,11 @@ step-by-step bench (57 cases, 44 of them in a family) the documented disease's f
 (ranks 4 and 9): what the first hypothesis leaves is what the case's own publication described first, and the
 siblings lack it too. The family is already reached through the ranking (the class of the disease, within the
 first 10 in 19 of those 57 cases). The next form is by orthologue in model organisms (new sources: MGI, ZFIN,
-uPheno), measured the same way.
+uPheno), measured the same way. It is built (`reasoning/ortholog_analogy.py`, 17 December): for what the first
+hypothesis leaves, the diseases whose gene's mouse shows it (MGI's genotypes of one gene; MGI's hand-curated MP-HPO
+mappings, exact, close and broad; an unmapped MP term takes its nearest mapped terms above it), ordered by the
+information content of what they account for, each a hypothesis to exclude decided by the genetic test of its gene;
+`case_diagnosis.diagnose(model_organisms=...)` returns them as `ortholog_analogy`, apart from the ranking.
 
 ### The masks
 
