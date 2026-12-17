@@ -164,6 +164,9 @@ class Ranked:
     explains: list[str] = field(default_factory=list)       # the facts of the case its present manifestations rest on
     unexplained: list[str] = field(default_factory=list)    # the observations it does not account for
     masked: list[str] = field(default_factory=list)         # absences a drug of the patient can hide, not weighed
+    # each explained fact's strongest log10 ratio (17 December 2026): a fact explained only through a term no more
+    # likely in this disease than in another (ratio <= 1) is explained in name only
+    support: dict[str, float] = field(default_factory=dict)
 
     @property
     def posterior(self) -> float:
@@ -322,6 +325,8 @@ def score_set(diseases: list[cg.Disease], bg: dict[str, float], prior: float | N
         used |= facts
         out.log10_odds += c.log10_lr
         out.contributions.append(c)
+        for f in facts:
+            out.support[f] = max(out.support.get(f, c.log10_lr), c.log10_lr)
     general: dict[str, list[tuple[float, str]]] = {}
     if codes and ancestors is not None:
         wanted = {codes[f] for f in (observed or {}) if f not in explains and f in codes}
@@ -340,6 +345,7 @@ def score_set(diseases: list[cg.Disease], bg: dict[str, float], prior: float | N
         b = _clip(bg.get(code, BACKGROUND_DEFAULT))
         value = math.log10(_clip(f) / b)
         explains.add(fact_id)
+        out.support[fact_id] = value
         out.log10_odds += value
         out.contributions.append(Contribution(f"observed:{fact_id}", words, cg.PRESENT, "observed", value,
                                               f"more general than {below_words!r} of the profile (frequency "

@@ -75,8 +75,11 @@ def test_the_path_attaches_profiles_adds_candidates_and_ranks(tmp_path):
     # appendicitis -- each explains what the other leaves -- enters the ranking as one hypothesis, first
     assert proposed == {"acute pancreatitis": "differential_from_findings", "acute cholecystitis": "library"}
     lateral = out["lateral"]
+    # nausea is in cholecystitis's profile, but no more often than in the other diseases: explained in name only
     assert lateral["salient"] == [{"observation": "f1", "words": "dolore in fossa iliaca destra",
-                                   "reasons": ["unexplained"]}]
+                                   "reasons": ["unexplained"]},
+                                  {"observation": "f3", "words": "nausea",
+                                   "reasons": ["no_more_likely_in_the_first_hypothesis"]}]
     assert [a["kind"] for a in lateral["accepted"]] == ["pair"]
     assert lateral["accepted"][0]["status"] == "hypothesis_to_exclude" and lateral["accepted"][0]["insight"]
     assert all(d.origin == cg.DIAGNOSTIC_PATH for d in graph.branch(cg.CANDIDATE_DISEASES))

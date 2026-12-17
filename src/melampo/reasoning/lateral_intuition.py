@@ -211,7 +211,10 @@ class _Hyp:
     def explains(self, facts: set[str]) -> set[str]:
         own = self.__dict__.get("_own")
         if own is None:
-            own = self.__dict__["_own"] = frozenset(self.ranked.explains)
+            # a fact explained only through a term no more likely in these diseases than in another (support <= 0,
+            # a ratio <= 1) is not explained by them (17 December 2026)
+            support = self.ranked.support
+            own = self.__dict__["_own"] = frozenset(f for f in self.ranked.explains if support.get(f, 1.0) > 0)
         return own & facts
 
 
@@ -287,6 +290,10 @@ def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
     for fid in observed:
         if fid not in best0.ranked.explains:
             salient.setdefault(fid, []).append("unexplained")
+        elif best0.ranked.support.get(fid, 1.0) <= 0:
+            # explained in name only (17 December 2026): the first hypothesis makes it no more likely than another
+            # disease does (its ratio <= 1) -- through a general term every large profile "explained" every case
+            salient.setdefault(fid, []).append("no_more_likely_in_the_first_hypothesis")
     for o in obs:
         if o.doubtful:
             salient.setdefault(o.fact_id, []).append("doubtful")
@@ -297,7 +304,8 @@ def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
                 for e in s.evidence:
                     salient.setdefault(e, []).append(f"contradicts {d.words}")
     target = {f for f, why in salient.items()
-              if f in by_id and (f not in best0.ranked.explains or any(w.startswith("contradicts") for w in why))}
+              if f in by_id and (f not in best0.ranked.explains or any(w.startswith("contradicts") for w in why)
+                                 or "no_more_likely_in_the_first_hypothesis" in why)}
 
     # 2. generation: every reachable profile, then pairs when the best single leaves salient observations
     known = _concept_ids(graph)
@@ -345,7 +353,7 @@ def lateral_cycle(graph: cg.CaseGraph, library: ProfileLibrary, *,
     eligible = [h for h in lateral_singles if h.energy < null.energy and h.explains(target)]
     best_single = min([best0, *eligible], key=lambda h: (h.energy, h.ids))
     # unclear: the best single explanation leaves an observation of the case, or contradicts one
-    left = set(observed) - set(best_single.ranked.explains)
+    left = set(observed) - best_single.explains(set(observed))
     contradicted = any(c.note.startswith("excluding manifestation found") for c in best_single.ranked.contributions)
     unclear = bool(left) or contradicted
     pairs: dict[tuple[str, ...], _Hyp] = {}
