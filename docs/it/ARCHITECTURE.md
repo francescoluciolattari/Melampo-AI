@@ -552,6 +552,29 @@ Una persona decide ovunque i lettori non siano d'accordo; nulla viene tolto o pr
 - **Diagnosi confermate:** scritte da una persona con la fonte che le conferma, confermate da una seconda, prima
   che il caso entri nell'archivio dei casi confermati.
 
+#### Ricollegato, e il ramo laterale per analogia di famiglia (17 dicembre 2026)
+
+**Ricollegato come definito.** Da quando si ordina tutta la libreria (16 dicembre) la parte laterale girava troppo
+presto: la sua migliore spiegazione era quella della parte rapida, le sue ipotesi singole erano già ordinate, le
+coppie entravano solo come malattie separate, e pesava con uno sfondo più vecchio. Ora `case_diagnosis` ordina prima
+e la parte laterale riceve l'ordine (il ciclo del 16 dicembre): saliente è ciò che lascia la **prima ipotesi**; le
+singole sono quelle ordinate, nessuna pesata due volte; un solo sfondo e le stesse regole per l'ordine e per
+l'«aha» (la regola del percorso vero, la regola 2 di LIRICAL); una coppia che passa la guardia è **un'ipotesi
+dell'ordine** (`a+b`), e l'esame successivo legge ciò che ognuna delle sue malattie ha ancora da valutare (il
+noisy-OR per ciò che mostrano entrambe). I casi confermati simili che indicano un'ipotesi già ordinata la sostengono
+(`supported_by_similar_cases`).
+
+**Il ramo laterale per analogia di meccanismo** (decisione di Frank del 16-17 dicembre: generatore di ipotesi,
+parallelo e separato, per ciò che nessuna ipotesi del ventaglio spiega; `claude/ramo_laterale_analogia_di_
+meccanismo_2026-12-17.md` nel progetto). La prima forma, **per famiglia**, è stata costruita e misurata, e **non
+adottata**: per ciò che la prima ipotesi lascia non spiegato proponeva le famiglie di una serie fenotipica OMIM il
+cui copione (le manifestazioni dei membri, alla loro frequenza nella famiglia) lo spiegava. Sul banco a passi (57
+casi, 44 in una famiglia) la famiglia della malattia documentata è stata proposta in tutto in 2 casi (posizioni 4 e
+9): ciò che la prima ipotesi lascia è ciò che la pubblicazione del caso ha descritto per prima, e manca anche ai
+fratelli. La famiglia si raggiunge già attraverso l'ordine (la classe della malattia, nelle prime 10 in 19 di quei
+57 casi). La forma successiva è per ortologo nei modelli animali (fonti nuove: MGI, ZFIN, uPheno), misurata allo
+stesso modo.
+
 ### Le maschere
 
 Ogni punto in cui una persona agisce su Melampo è una maschera: una pagina su questo computer (solo 127.0.0.1), in

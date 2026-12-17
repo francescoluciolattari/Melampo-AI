@@ -527,6 +527,28 @@ A person decides wherever the readers do not agree; nothing is removed or promot
 - **Confirmed diagnoses:** written by one person with the source that confirms them, confirmed by a second,
   before the case enters the archive of the confirmed cases.
 
+#### Reconnected, and the lateral branch by analogy of family (17 December 2026)
+
+**Reconnected as designed.** Since the whole library is ranked (16 December), the lateral part ran too early: its
+best explanation was the rapid part's, its singles were already ranked, its pairs entered only as separate diseases,
+and it weighed with an older background. Now `case_diagnosis` ranks first and the lateral part receives the ranking
+(the loop of 16 December): salient is what the **first hypothesis** leaves; the singles are the ranked ones, none
+weighed twice; one background and one set of rules for the ranking and for the "aha" (the true-path rule, LIRICAL's
+rule 2); a pair the guard lets through is **one hypothesis of the ranking** (`a+b`), and the next exam reads what
+each of its diseases has left to assess (the noisy-OR for what both show). Similar confirmed cases that point to a
+hypothesis already ranked support it (`supported_by_similar_cases`).
+
+**The lateral branch by analogy of mechanism** (the owner's decision of 16-17 December: a generator of hypotheses,
+parallel and apart, for what no hypothesis of the differential explains; `claude/ramo_laterale_analogia_di_
+meccanismo_2026-12-17.md` in the project). Its first form, **by family**, was built and measured, and **not
+adopted**: for what the first hypothesis leaves unexplained it proposed the families of an OMIM phenotypic series
+whose illness script (the members' manifestations, at their frequency in the family) accounted for it. On the
+step-by-step bench (57 cases, 44 of them in a family) the documented disease's family was proposed at all in 2 cases
+(ranks 4 and 9): what the first hypothesis leaves is what the case's own publication described first, and the
+siblings lack it too. The family is already reached through the ranking (the class of the disease, within the
+first 10 in 19 of those 57 cases). The next form is by orthologue in model organisms (new sources: MGI, ZFIN,
+uPheno), measured the same way.
+
 ### The masks
 
 Every place where a person acts on Melampo is a mask: a page on this computer (127.0.0.1 only), in Italian, with
