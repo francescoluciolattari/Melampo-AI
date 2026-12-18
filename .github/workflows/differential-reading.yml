@@ -81,6 +81,7 @@ jobs:
           run-id: ${{ github.event.inputs.previous_run }}
           github-token: ${{ github.token }}
       - name: Read the differentials
+        timeout-minutes: 300
         env:
           MELAMPO_HPOA_PATH: phenotype.filtered.hpoa
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -98,6 +99,7 @@ jobs:
             --cases all_phenopackets.zip --mondo mondo.obo --profiles library/profiles --names library/names.json \
             --hpo hp.obo --genes genes_to_disease.txt --budget "$BUDGET" --limit "${{ github.event.inputs.limit }}" \
             --total-cap "${{ github.event.inputs.total_cap }}" --spent-before "$SPENT" "${RESUME[@]}" --out out \
+            --minutes 270 \
             | tee out/run.log
           cat out/summary.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

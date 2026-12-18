@@ -240,8 +240,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--total-cap", type=float, default=33.0, help="USD every run of this step may spend together")
     ap.add_argument("--spent-before", type=float, default=0.0, help="USD the previous runs of this step spent")
     ap.add_argument("--resume", type=Path, default=None, help="a previous run's folder: its readings are kept")
+    ap.add_argument("--minutes", type=float, default=0.0,
+                    help="stop reading after this many minutes and write the summary (0: no limit); resume later")
     ap.add_argument("--out", type=Path, default=Path("differential_reading"))
     args = ap.parse_args(argv)
+    import time
+    started = time.monotonic()
     sq, pp, pc = _script("sequential_cases"), _script("phenopacket_cases"), _script("published_cases")
     rs = _script("reference_sources")
     from melampo.app import build_default_runtime
@@ -298,6 +302,9 @@ def main(argv: list[str]) -> int:
                            if m and m in library.profiles), "")
         if not disease_id or str(p.get("id", "")) in done:
             continue
+        if args.minutes and time.monotonic() - started > args.minutes * 60:
+            stopped = "time"                            # the job's time: the summary is written, resume later
+            break
         if sq.coverage(p, library.profiles[disease_id], below.ancestors) <= 0.5:
             continue                                    # the knowledge is missing: not this bench's cases
         keep: dict[str, Any] = {}
