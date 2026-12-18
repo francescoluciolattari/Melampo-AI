@@ -15,6 +15,11 @@
 #   (europe_pmc_reviews, pubmed_abstracts, ncbi_bookshelf, documents, pdf_folder, wikipedia_index), max_documents
 #   per disease, research_only when the licence allows research only, path for a folder of PDFs, query to narrow
 #   the search; a document added by its link names the diseases it is read for (diseases).
+# The research partition (18 December 2026): with --research, the research_only sources and Europe PMC's full
+#   texts under any Creative Commons licence (non-commercial and no-derivatives ones included) are read, every
+#   citation marked research only; never a knowledge Release (workflow research-knowledge). Textbooks and
+#   subscription journals only from PDFs held lawfully in data/private/ (never committed). Before the product: a
+#   legal opinion and, where needed, the publishers' licences.
 version: '2026-11-20'
 sources:
 - id: europe-pmc
@@ -94,6 +99,24 @@ sources:
   max_documents: 1
   research_only: true
   query: statpearls
+- id: genereviews
+  kind: database
+  title: GeneReviews (University of Washington, on NCBI Bookshelf)
+  publisher: University of Washington, Seattle
+  url: https://www.ncbi.nlm.nih.gov/books/NBK1116/
+  access: open
+  licence: "University of Washington: reproduction for noncommercial research purposes only, no modifications"
+  status: available
+  fields:
+  - clinical
+  how_to_reach: NCBI Bookshelf, one chapter per disease; research partition only (18 December 2026)
+  added: '2026-12-18'
+  added_by: claude
+  profiles: true
+  connector: ncbi_bookshelf
+  max_documents: 1
+  research_only: true
+  query: genereviews
 - id: openstax-anatomy-physiology
   kind: open_textbook
   title: Anatomy and Physiology 2e

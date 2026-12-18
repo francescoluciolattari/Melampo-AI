@@ -75,6 +75,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
@@ -389,25 +390,42 @@ def main(argv=None) -> int:
     for name in ("mondo", "hpo", "hpoa", "doid-owl", "symp"):
         ap.add_argument(f"--{name}", required=True)
     ap.add_argument("--diagnoses", default="", help="comma-separated names (with --update: empty = all reviewed)")
+    ap.add_argument("--diagnoses-file", default="", help="one name per line (a name may hold a comma)")
+    ap.add_argument("--free", action="store_true",
+                    help="Nemotron by its free variant: the texts are public literature (13 December 2026 rule)")
     ap.add_argument("--saturation", type=int, default=SATURATION_LEAST,
                     help=f"texts in a row adding nothing before a disease's review stops; at least "
                          f"{SATURATION_LEAST}; 0 = no limit, to the end of the sources")
-    ap.add_argument("--targeted", type=int, default=3, help="texts searched for a curated manifestation not found")
+    ap.add_argument("--targeted", type=int, default=3, help="texts searched for a curated manifestation not found "
+                                                             "(0: none)")
+    ap.add_argument("--index-only", action="store_true",
+                    help="only the sources of the index (with --research: PubMed abstracts, StatPearls, GeneReviews, "
+                         "the PDFs), not Europe PMC layer by layer: a cheaper review")
     ap.add_argument("--budget", type=float, default=5.0)
     ap.add_argument("--resume", default="")
     ap.add_argument("--research", action="store_true", help="also the research-only sources of the index")
+    ap.add_argument("--exclude-references", default="",
+                    help="a file of PMIDs never read (the publications of a bench's cases: no circularity)")
+    ap.add_argument("--published-before", default="",
+                    help="a JSON file, disease name -> year: only texts published before it (what was known before "
+                         "the case of a bench was published)")
     ap.add_argument("--out", default="out/profiles.json")
     ap.add_argument("--knowledge", default="", help="the folder of the knowledge already reviewed (the knowledge "
                                                      "branch): its measures and reviews are the start")
     ap.add_argument("--update", action="store_true",
                     help="review again the diseases of --knowledge, only what was published after their last review")
     args = ap.parse_args(argv)
+    excluded = set(Path(args.exclude_references).read_text().split()) if args.exclude_references else set()
+    if args.free:
+        rs.READERS = rs.free_readers(rs.READERS)
+    before = json.loads(Path(args.published_before).read_text()) if args.published_before else {}
     saturation = saturation_of(args.saturation)
     knowledge = Path(args.knowledge) if args.knowledge else None
     prev_measures = rs.jsonl(knowledge / "measures.jsonl") if knowledge else []
     prev_reviews = json.loads((knowledge / "reviews.json").read_text("utf-8")) if knowledge and (
         knowledge / "reviews.json").exists() else {}
-    diagnoses = [d.strip() for d in args.diagnoses.split(",") if d.strip()] or (
+    diagnoses = ([d.strip() for d in Path(args.diagnoses_file).read_text("utf-8").splitlines() if d.strip()]
+                 if args.diagnoses_file else []) or [d.strip() for d in args.diagnoses.split(",") if d.strip()] or (
         sorted(prev_reviews) if args.update else [])
     today = __import__("datetime").date.today().isoformat()
     key = os.environ.get("OPENROUTER_API_KEY", "")
@@ -489,6 +507,20 @@ def main(argv=None) -> int:
         new_measures: list[dict] = []
         saturated: set[str] = set()
 
+        cutoff = before.get(name) or before.get(mondo_id)
+
+        def leaks(pmid: Any, year: Any) -> bool:
+            """A text a bench must not read (18 December 2026): a publication of its cases, or one published in
+            the year of the case or after it; with a cutoff, a text whose year is unknown is not read either."""
+            if pmid and str(pmid) in excluded:
+                return True
+            if not cutoff:
+                return False
+            try:
+                return int(str(year)[:4]) >= int(cutoff)
+            except ValueError:
+                return True
+
         def stream():
             """The texts in the order of the layers: the index's sources, then Europe PMC layer by layer."""
             try:
@@ -499,6 +531,9 @@ def main(argv=None) -> int:
                                 "skipped": [f"{x.source}: {x.reason}"[:200] for x in reading.skipped][:20]}
                 print(json.dumps({"disease": name, "index": row["index"]}), flush=True)
                 for d in reading.documents:
+                    if leaks(d.citation.get("pmid"), d.citation.get("year")):
+                        row["left_out_for_circularity"] = row.get("left_out_for_circularity", 0) + 1
+                        continue
                     ident = str(d.citation.get("id") or d.citation.get("pmcid") or d.citation.get("doi") or "")
                     yield "sources_index", {"id": ident or hashlib.sha1(str(d.citation).encode()).hexdigest()[:12],
                                             "read": "source", "source": dict(d.citation),
@@ -507,6 +542,8 @@ def main(argv=None) -> int:
                 pass
             except Exception as error:  # noqa: BLE001
                 print(json.dumps({"sources_index": f"{type(error).__name__}: {error}"[:300]}), flush=True)
+            if args.index_only:          # the sources of the index only: no paging of Europe PMC's layers
+                return
             seen = set()
             for layer, _ in LAYERS:
                 report: dict = {}
@@ -515,6 +552,9 @@ def main(argv=None) -> int:
                         break
                     ident = r.get("pmcid") or r.get("pmid") or r.get("doi")
                     if not ident or ident in seen:
+                        continue
+                    if leaks(r.get("pmid"), r.get("pubYear")):
+                        row["left_out_for_circularity"] = row.get("left_out_for_circularity", 0) + 1
                         continue
                     seen.add(ident)
                     yield layer, None, r
@@ -560,7 +600,7 @@ def main(argv=None) -> int:
             if screen and screened[(name, ident)] != "yes":
                 row["screened_out"] += 1
                 return None
-            text = texts_kept.get((name, ident)) or rs.text_of(record)
+            text = texts_kept.get((name, ident)) or rs.text_of(record, research=args.research)
             if text is None:
                 return None
             text["layer"] = layer
@@ -703,12 +743,15 @@ def main(argv=None) -> int:
                     row.setdefault("saturated_layers", []).append(layer)
             # completeness: each curated manifestation no text has stated yet, searched with the disease
             curated_keys = {m.concept.curie if m.concept and m.concept.code else dp.norm(m.words) for m in curated}
-            for kk in sorted(curated_keys - found_keys):
+            for kk in sorted(curated_keys - found_keys) if args.targeted else []:
                 words = known.get(kk, "")
                 q = " OR ".join(f'TITLE_ABS:"{n}"' for n in names[:3])
                 for record in rs.epmc(f'({q}) AND ABSTRACT:"{words}" AND HAS_ABSTRACT:y', args.targeted):
                     if kk in found_keys:
                         break
+                    if leaks(record.get("pmid"), record.get("pubYear")):
+                        row["left_out_for_circularity"] = row.get("left_out_for_circularity", 0) + 1
+                        continue
                     text = prepared("targeted", record, screen=False)
                     if text is not None:
                         row["targeted"] = row.get("targeted", 0) + 1

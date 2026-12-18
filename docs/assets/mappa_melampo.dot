@@ -74,6 +74,7 @@ pm [label="patient_matching.py\n(passo 2)\ncodice fiscale ESATTO, o\nnome+cognom
 routes [label="new_case (id generato)\nmerge_and_rerun: unito PRIMA dell'ingestione;\nfindings e nota dei passaggi precedenti conservati\nconfirm_and_train: ESEGUITO, nessuna diagnosi, chiude il caso", fillcolor="#c8e6c9"];
 enc [label="Codifica multimodale\n(testo, volume, istologia)", fillcolor="#c8e6c9"];
 dpo [label="dpo_config.py\nAddestramento vero (pesi)\nMAI eseguito — nessuna GPU", fillcolor="#ffcdd2"];
+srcres [label="PARTIZIONE DI RICERCA (18 dic) — separata dal prodotto, MAI una Release della conoscenza\nabstract PubMed · Europe PMC sotto qualunque CC (anche NC/ND: PMC non commerciale, BMJ CC BY-NC)\nStatPearls (CC BY-NC-ND) · GeneReviews (solo ricerca non commerciale) · libri SOLO da PDF in data/private\nworkflow research-knowledge: malattie del banco, senza le pubblicazioni dello store,\nsolo testi pubblicati prima del caso · ≤ 5 USD per run · entra nel banco con research_run\nprima del prodotto: parere legale e licenze degli editori", fillcolor="#ffe0b2", color="#e65100", penwidth=2];
 srcidx [label="INDICE DELLE FONTI \ndata/reference/sources.yml: 29 fonti (banche dati, riviste, linee guida,\ntrattati aperti e chiusi): accesso, licenza, come raggiungerle\nmaschera locale (sources_mask.py) + ricerca settimanale (Europe PMC):\ni documenti trovati entrano come CANDIDATI\n(24 nov) ciò che dà ogni fonte, e ciò che salta, è registrato", fillcolor="#c8e6c9"];
 mem [label="MemoryRetriever (un passaggio) — (15 dic) NIENTE DI INVENTATO\nmemoria vuota → nessuna prova, e lo dice (no_retrieval_evidence)\ntolte le 3 prove di ripiego (fallback_contract): R11 controllato", fillcolor="#c8e6c9"];
 bridge [label="rlm_graph_bridge.py\n(usato solo da diagnostic_assembly)", fillcolor="#e0e0e0"];
@@ -162,6 +163,8 @@ ext -> ccs [label="cancella se estratto", style=dashed];
 ext -> dpo [label="coppie pronte, mai addestrato", style=dashed];
 srcidx -> refs [label="fonti e controllo delle citazioni"];
 srcidx -> prof [label="fonti per la revisione (cosa dà ogni fonte: registrato)"];
+srcidx -> srcres [label="--research: anche le fonti solo ricerca"];
+srcres -> eval [label="misura quanto conta la conoscenza (sequential-cases, research_run)", style=dashed];
 enc -> mem;
 rlm -> bridge [style=dashed];
 rlm -> recon [label="ciò che i due modelli hanno letto"];

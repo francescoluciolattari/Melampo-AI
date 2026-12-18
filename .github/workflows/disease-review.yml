@@ -93,8 +93,14 @@ jobs:
               2>&1 | tee -a out/run.log || true
           fi
           [ -f out/summary.json ] && cat out/summary.json >> "$GITHUB_STEP_SUMMARY" || true
+      - name: The research partition is never a product's knowledge
+        if: github.event.inputs.publish == 'true' && github.event.inputs.research == 'true'
+        run: |
+          echo "research=true reads sources for research only: no knowledge Release (18 December 2026)"
+          exit 1
       - name: A new version of the knowledge, as a Release
-        if: always() && github.event.inputs.publish == 'true'
+        # never with the research-only sources (18 December 2026)
+        if: always() && github.event.inputs.publish == 'true' && github.event.inputs.research != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

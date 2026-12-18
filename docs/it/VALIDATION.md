@@ -413,6 +413,35 @@ presentazione la dice è scartato (`evaluation/case_corpus.py`).
   alle revisioni sistematiche della Release), e dopo la revisione sistematica sulle diagnosi senza profilo più
   frequenti (`coverage` le elenca). Limite noto: un'annotazione senza frequenza non pesa nell'ordine.
 
+### La partizione di ricerca: quanto conta la conoscenza (18 dicembre 2026, criterio fissato prima del run)
+
+Dei 40 casi sequenziali la cui malattia ha conoscenza, la diagnosi documentata è nei primi 10 prima del test
+genetico in 8 (classe 16): 13 si perdono per mancanza di informazione nei profili. Decisione di Frank: rivedere
+quelle malattie in tutte le fonti disponibili, in una partizione di ricerca separata dal prodotto (ARCHITECTURE,
+"La partizione di ricerca della conoscenza"): abstract di PubMed, testi completi di Europe PMC sotto qualunque
+licenza Creative Commons (compresi quelli di BMJ), StatPearls, GeneReviews, e i libri di testo solo dai PDF che
+Frank possiede.
+
+- **Nessuna circolarità**: le pubblicazioni dello store non si leggono mai; per ogni malattia solo i testi
+  pubblicati prima della prima pubblicazione del suo caso (`bench-diseases` scrive `pmids.txt`,
+  `published_before.json`).
+- **Equità**: rivedere solo le malattie documentate le favorirebbe rispetto a ogni altro candidato. Perciò ogni
+  caso porta i suoi concorrenti: le prime malattie in classifica prima del test genetico nel run di riferimento
+  (`top_after_exams`, `--competitors`), riviste allo stesso modo e nella stessa finestra temporale. Le
+  manifestazioni curate non si aggiungono due volte (`research_profiles.py` tiene solo ciò che un testo aggiunge).
+- **Il run**: `research-knowledge`, Nemotron gratuito e Muse a pagamento, al massimo 5 USD per run (il router non
+  spende mai di più), prima i casi persi prima del test genetico; un primo run su 3 casi con 5 concorrenti
+  ciascuno e le sole fonti dell'indice (`--index-only`: abstract PubMed, revisioni Europe PMC, StatPearls,
+  GeneReviews) dà il costo di una malattia, da cui si stima il resto prima di lanciarlo. Mai una Release della
+  conoscenza.
+- **La misura**: `sequential-cases` con `research_run` contro il run di riferimento senza, stesso seme, stessi casi,
+  appaiati.
+- **Criterio**: i profili di ricerca contano se, nello strato con conoscenza, la diagnosi documentata prima del test
+  genetico entra nei primi 10 (stretto) in più casi con McNemar p < 0,05, e nessun caso si perde alla fine (i primi
+  10 finali restano 40/40). Altrimenti il risultato si registra e la conoscenza non è il collo di bottiglia.
+- **Qualunque sia il risultato**: nulla entra nel prodotto senza un parere legale e, dove serve, le licenze degli
+  editori.
+
 ## 6. Limiti noti
 
 - La procedura unica di lettura legge i referti di default e non è ancora misurata da persone (R18): il suo primo run

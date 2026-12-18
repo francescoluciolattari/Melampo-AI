@@ -290,6 +290,30 @@ chosen in the same reading (each reader proposes one, it must exist in HPO, the 
 they already answer) and is added beside the source's words, which never disappear; what the readers call a risk
 factor, a subtype or a mechanism is not a manifestation; the same finding in other words is one manifestation.
 
+### The research partition of the knowledge (18 December 2026)
+
+The owner's decision: every source available, publications, research, PubMed, books, but apart from the product.
+Melampo will be a product, and what enters its knowledge must be usable in it; many sources allow research only.
+
+| Source | Research partition | Product |
+|---|---|---|
+| Europe PMC, CC0 / CC BY / CC BY-SA full texts | yes | yes |
+| Europe PMC, CC BY-NC / -NC-SA / -NC-ND full texts (PMC's non-commercial collection, BMJ's default CC BY-NC) | yes, marked research only | no |
+| PubMed abstracts (the publishers' copyright) | yes, marked research only | no |
+| StatPearls (CC BY-NC-ND) and GeneReviews (University of Washington: noncommercial research only, no modifications) on NCBI Bookshelf | yes, marked research only | no, without the publisher's licence |
+| Textbooks (Harrison's, Kumar & Clark, Smith's, radiology) and subscription journals | only from PDFs the owner holds lawfully (``data/private/``, never committed; read on the computer that has them), marked research only | only with the publisher's licence |
+
+How it works: ``disease_review.py --research`` reads the research-only sources of the index (``data/reference/
+sources.yml``: ``pubmed``, ``ncbi-bookshelf``, ``genereviews``, ``private-pdfs``) and Europe PMC's non-commercial
+full texts (``reference_sources.text_of(research=True)``, ``disease_profiles.open_for_research``); every citation
+says research only. The workflow ``research-knowledge`` reviews the diseases of the Phenopacket bench this way,
+without circularity: the store's publications are never read (``--exclude-references``) and for each disease only
+the texts published before its case (``--published-before``). Its results are never a knowledge Release: they join
+a bench's library only (``scripts/research_profiles.py``, the input ``research_run`` of ``sequential-cases``), to
+measure how much the knowledge counts. Before anything learnt from research-only sources reaches the product, a
+legal opinion and, where needed, the publishers' licences (a fact is not protected as a text, but terms of use
+can bind).
+
 ### The readers of the literature and the diagnostic path (20 November 2026)
 
 **Readers.** The literature is read as the reports are: Nemotron 3 Ultra and Muse Spark Open, both with their own

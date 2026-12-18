@@ -201,7 +201,11 @@ class NcbiBookshelf(Connector):
     sections on history, examination and evaluation."""
 
     name = "ncbi_bookshelf"
-    SECTIONS = ("History and Physical", "Evaluation", "Clinical Features", "Presentation", "Diagnosis")
+    # StatPearls' sections, and GeneReviews' (18 December 2026): its suggestive findings, clinical description,
+    # genotype-phenotype correlations and differential diagnosis
+    SECTIONS = ("History and Physical", "Evaluation", "Clinical Features", "Presentation", "Diagnosis",
+                "Suggestive Findings", "Clinical Description", "Clinical Characteristics",
+                "Genotype-Phenotype Correlations", "Differential Diagnosis")
 
     def documents(self, disease: str, words: Iterable[str]) -> list[Document]:
         book = self.source.query or "statpearls"
@@ -217,8 +221,10 @@ class NcbiBookshelf(Connector):
             page = self.get(f"https://www.ncbi.nlm.nih.gov/books/{nbk}/?report=printable", "text/html") if nbk else ""
             sections = dp.html_sections(page, self.SECTIONS)
             if sections:
+                # the year of the chapter (its first posting), so that a bench can leave out what came after its case
+                year = (re.search(r"\d{4}", str(doc.get("pubdate") or doc.get("epubdate") or "")) or [""])[0]
                 out.append(Document(self.citation(id=nbk, title=doc.get("title", ""), licence=self.source.licence,
-                                                  source=self.source.title), sections))
+                                                  source=self.source.title, year=year), sections))
         return out
 
 

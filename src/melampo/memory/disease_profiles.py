@@ -654,6 +654,13 @@ def open_for_use(licence: str) -> bool:
     return text.startswith(("cc0", "cc by", "cc zero", "public domain")) or text in ("cc by sa", "cc by 4 0")
 
 
+def open_for_research(licence: str) -> bool:
+    """Any Creative Commons licence, non-commercial and no-derivatives ones included: what the research partition
+    may read in full (18 December 2026). Never what a product may use (``open_for_use``)."""
+    text = norm(licence)
+    return text.startswith(("cc0", "cc by", "cc zero", "public domain"))
+
+
 # -- Wikipedia as an index of its references ---------------------------------------------------------------------
 
 # both forms Wikipedia serves: the classic parser ('href="#cite_note-X-1"', '<li id="cite_note-X-1">') and Parsoid

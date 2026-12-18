@@ -248,12 +248,17 @@ def epmc(query: str, size: int = 15) -> list[dict]:
     return json.loads(get(f"{EPMC}/search?{urllib.parse.urlencode(q)}") or "{}").get("resultList", {}).get("result", [])
 
 
-def text_of(record: dict) -> dict | None:
-    """The full text when its licence allows (CC0, CC BY, CC BY-SA), otherwise the abstract."""
+def text_of(record: dict, research: bool = False) -> dict | None:
+    """The full text when its licence allows (CC0, CC BY, CC BY-SA), otherwise the abstract. ``research`` (the
+    research partition, 18 December 2026): also the full text under a non-commercial or no-derivatives Creative
+    Commons licence (PMC's non-commercial collection, BMJ's CC BY-NC), marked ``research_only``; never in a run
+    for the product."""
     pmcid, licence = record.get("pmcid", ""), str(record.get("license", ""))
     source = {"title": record.get("title", ""), "doi": record.get("doi", ""), "pmid": record.get("pmid", ""),
               "pmcid": pmcid, "licence": licence or "abstract only", "year": record.get("pubYear", "")}
-    if pmcid and dp.open_for_use(licence):
+    if not dp.open_for_use(licence):
+        source["research_only"] = True       # an abstract keeps its publisher's copyright; an NC text its licence
+    if pmcid and (dp.open_for_use(licence) or (research and dp.open_for_research(licence))):
         sections = text_from_jats(get(f"{EPMC}/{pmcid}/fullTextXML", "application/xml"))
         if sum(len(t) for _, t in sections) > 800:
             return {"id": pmcid, "read": "full_text", "source": source, "sections": sections}

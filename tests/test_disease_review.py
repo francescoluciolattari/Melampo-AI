@@ -81,7 +81,7 @@ def world(monkeypatch):
         yield from (later_ones if since else abstracts) if layer == "guideline" else []
     world_since: list = []
     monkeypatch.setattr(dr, "records", records)
-    monkeypatch.setattr(dr.rs, "text_of", lambda r: {"id": r["pmid"], "read": "abstract",
+    monkeypatch.setattr(dr.rs, "text_of", lambda r, research=False: {"id": r["pmid"], "read": "abstract",
                                                     "source": {"pmid": r["pmid"], "title": r["title"]},
                                                     "sections": [("Abstract", r["abstractText"])]})
     monkeypatch.setattr(dr.rs, "epmc", lambda q, size=15: [])
@@ -376,3 +376,23 @@ def test_an_obsolete_mondo_term_is_followed_to_the_term_that_replaces_it():
     got = dr.replaced(lines)
     assert got[dr.dp.norm("acute appendicitis")] == ("MONDO:0004974", "MONDO:0005649")
     assert dr.dp.norm("appendicitis") not in got
+
+
+def test_the_research_partition_reads_non_commercial_full_texts_and_says_so():
+    """18 December 2026: a CC BY-NC text is read in full only in the research partition, marked research only."""
+    from melampo.memory import disease_profiles as dp
+
+    assert dp.open_for_research("CC BY-NC-ND") and dp.open_for_research("cc by-nc")
+    assert not dp.open_for_use("CC BY-NC") and not dp.open_for_research("all rights reserved")
+    record = {"pmcid": "PMC1", "license": "cc by-nc", "title": "t", "abstractText": "an abstract"}
+    calls = []
+    real_get = dr.rs.get
+    try:
+        dr.rs.get = lambda url, *a, **k: calls.append(url) or ""
+        product = dr.rs.text_of(record)
+        research = dr.rs.text_of(record, research=True)
+    finally:
+        dr.rs.get = real_get
+    # the product never asks for the NC full text; the research partition does (here it is empty: the abstract)
+    assert product["source"]["research_only"] and product["read"] == "abstract"
+    assert any("fullTextXML" in u for u in calls) and research["read"] == "abstract"

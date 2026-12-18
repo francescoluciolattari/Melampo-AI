@@ -226,6 +226,10 @@ def run_case(packet, disease_id, *, library, below, pipeline, profile_of, classe
     row.update({"exams_asked": len(asked), "answers": answers, "stop": stop, "still_hidden": len(hidden),
                 "ranked": len(out["ranking"])})
     row["rank_after_exams"], row["class_after_exams"] = positions(out["ranking"], disease_id, profile_of, classes)
+    # the competitors before the genetic test (18 December 2026): a review of the knowledge must reach them too,
+    # or the documented disease alone would gain from it
+    row["top_after_exams"] = list(dict.fromkeys(
+        profile_of.get(i, i) for r in out["ranking"][:10] for i in str(r.get("disease")).split("+")))
     if keep is not None:
         keep.update({"out": out, "known": list(known)})
     # the genetic test: the case's causative genes, the diseases linked to them first
@@ -341,7 +345,95 @@ def merge(out: Path) -> dict[str, Any]:
     return got
 
 
+def bench_diseases(argv: list[str]) -> dict[str, Any]:
+    """What the research partition reviews for this bench (18 December 2026): the diseases of the drawn cases (with
+    ``--knowledge-present``, only those whose profile describes most of their case), the PMIDs of every case of the
+    store (never read), and for each disease the year of its case's publication (only texts published before it
+    are read: what was known before the case)."""
+    import urllib.parse
+    import urllib.request
+
+    ap = argparse.ArgumentParser()
+    for a in ("--cases", "--mondo", "--hpo", "--profiles", "--names", "--out"):
+        ap.add_argument(a, required=a in ("--cases", "--mondo", "--hpo", "--out"), default="")
+    ap.add_argument("--limit", type=int, default=200)
+    ap.add_argument("--knowledge-present", action="store_true")
+    ap.add_argument("--reference", default="", help="results.jsonl of a sequential-cases run: the diseases whose "
+                                                     "case was not in the first 10 before the genetic test come first")
+    ap.add_argument("--competitors", type=int, default=0,
+                    help="with --reference, also the first N diseases ranked before the genetic test in each case: "
+                         "the review must reach them too, or only the documented disease would gain")
+    ap.add_argument("--cases-max", type=int, default=0, help="at most this many cases (0: all), in the order above")
+    args = ap.parse_args(argv)
+    pp, pc = _script("phenopacket_cases"), _script("published_cases")
+    from melampo.memory import disease_profiles as dp
+    from melampo.reasoning.case_diagnosis import hpo_below
+
+    mondo = dp.Terms.from_obo(Path(args.mondo).read_text("utf-8", errors="replace").splitlines())
+    mapping = pp.to_mondo(mondo.xrefs)
+    library = pc.library_from(args.profiles, args.names)
+    below = hpo_below(args.hpo)
+    packets = pp.packets(Path(args.cases))
+    every_pmid = sorted({x.split(":")[-1] for p in packets for x in pp.pmids(p)})
+    names, before = [], {}
+    for p in pp.sample(packets, args.limit):
+        d = next((m for i in pp.diagnosis_ids(p) for m in [i if i.startswith("MONDO:") else mapping.get(i, "")]
+                  if m and m in library.profiles), "")
+        if not d or (args.knowledge_present and coverage(p, library.profiles[d], below.ancestors) <= 0.5):
+            continue
+        name = mondo.names.get(d) or library.profiles[d].words
+        years = []
+        for pmid in (x.split(":")[-1] for x in pp.pmids(p)):
+            q = urllib.parse.urlencode({"query": f"EXT_ID:{pmid} AND SRC:MED", "format": "json",
+                                        "resultType": "lite"})
+            try:
+                with urllib.request.urlopen(f"https://www.ebi.ac.uk/europepmc/webservices/rest/search?{q}",
+                                            timeout=30) as r:
+                    hit = json.loads(r.read()).get("resultList", {}).get("result", [])
+            except Exception:  # noqa: BLE001 -- a year not found leaves the disease without a cutoff, said below
+                hit = []
+            years += [int(h["pubYear"]) for h in hit if str(h.get("pubYear", "")).isdigit()]
+        names.append(name)
+        if years:
+            before[name] = min(years)
+    missed, rivals = set(), {}
+    if args.reference:
+        for line in Path(args.reference).read_text("utf-8").splitlines():
+            r = json.loads(line) if line.strip() else {}
+            name = mondo.names.get(r.get("disease", "")) or r.get("disease", "")
+            if r.get("status") == "evaluated" and not (0 < int(r.get("rank_after_exams") or 0) <= 10):
+                missed.add(name)
+            rivals[name] = [mondo.names.get(i) or library.profiles[i].words for i in r.get("top_after_exams", [])
+                            if i in library.profiles and i.startswith("MONDO:") and i != r.get("disease")
+                            ][:args.competitors]
+    # the budget may stop a run: what the diagnostic path missed is reviewed first (a stable order otherwise)
+    names = sorted(names, key=lambda n: n not in missed)
+    if args.cases_max:
+        names = names[:args.cases_max]
+    cases = list(names)
+    if args.competitors:
+        if not rivals:
+            raise SystemExit("--competitors needs a --reference run that records top_after_exams")
+        for n in list(names):
+            for x in rivals.get(n, []):       # the window of the case it competes in: the earliest of them
+                if n in before:
+                    before[x] = min(before.get(x, before[n]), before[n])
+        names = list(dict.fromkeys(x for n in names for x in [n] + rivals.get(n, [])))
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "diagnoses.txt").write_text("\n".join(names) + "\n", "utf-8")   # one per line: names hold commas
+    (out / "pmids.txt").write_text("\n".join(every_pmid) + "\n", "utf-8")
+    before = {n: y for n, y in before.items() if n in names}
+    (out / "published_before.json").write_text(json.dumps(before, indent=1), "utf-8")
+    return {"diseases": len(names), "cases": len(cases), "cases_missed": sum(1 for n in cases if n in missed),
+            "competitors": len(names) - len(cases),
+            "with_a_cutoff_year": len(before), "pmids_never_read": len(every_pmid)}
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["bench-diseases"]:
+        print(json.dumps(bench_diseases(sys.argv[2:])))
+        raise SystemExit(0)
     if sys.argv[1:2] == ["merge"]:
         print(json.dumps(merge(Path(sys.argv[2]))))
         raise SystemExit(0)

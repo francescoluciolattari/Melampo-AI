@@ -1,0 +1,136 @@
+name: research-knowledge
+
+# The research partition (18 December 2026; never a product's knowledge, never a knowledge Release): the diseases
+# of the Phenopacket bench reviewed in every source research may read -- Europe PMC's texts under any Creative
+# Commons licence (PMC's non-commercial collection, BMJ's CC BY-NC), PubMed's abstracts, StatPearls and
+# GeneReviews on NCBI Bookshelf (scripts/disease_review.py --research). Without circularity: the store's
+# publications are never read, and for each disease only the texts published before its case. The interpreters
+# as for the reports (Nemotron free: public literature; Muse paid); the run stops before `budget` (at most 5 USD)
+# and resumes from `resume_run`. Its profiles enter a bench through the input research_run of sequential-cases.
+
+on:
+  workflow_dispatch:
+    inputs:
+      reference_run:
+        description: "the run id of a sequential-cases run (with top_after_exams): its missed cases first, and their competitors"
+        required: true
+      cases_max:
+        description: "at most this many cases of the bench (0: all), the missed ones first"
+        default: "3"
+      competitors:
+        description: "for each case, also the first N diseases ranked before the genetic test (fairness: they gain too)"
+        default: "5"
+      index_only:
+        description: "only the sources of the index (PubMed abstracts, StatPearls, GeneReviews, Europe PMC reviews): cheaper"
+        type: boolean
+        default: true
+      knowledge_present:
+        description: "only the diseases whose leak-free profile describes most of their case"
+        type: boolean
+        default: true
+      budget:
+        description: "USD this run may spend (at most 5)"
+        default: "5"
+      saturation:
+        description: "texts in a row adding nothing before a disease stops (at least 5)"
+        default: "5"
+      resume_run:
+        description: "the run id of the previous run of this workflow (empty = start)"
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+      - run: uv sync --locked
+      - name: The phenopackets, the knowledge Release and the open sources
+        run: |
+          set -e
+          curl -sSL --fail -o all_phenopackets.zip \
+            https://github.com/monarch-initiative/phenopacket-store/releases/latest/download/all_phenopackets.zip
+          latest=$(gh release list --limit 200 --json tagName,createdAt \
+            -q '[.[] | select(.tagName | startswith("knowledge-"))] | sort_by(.createdAt) | last | .tagName // ""')
+          mkdir -p knowledge
+          [ -n "$latest" ] && gh release download "$latest" -D knowledge -p profiles.json -p names.json
+          curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
+          curl -sSL --fail -o mondo.obo https://purl.obolibrary.org/obo/mondo.obo
+          curl -sSL --fail -o doid.owl https://purl.obolibrary.org/obo/doid.owl
+          curl -sSL --fail -o symp.obo https://purl.obolibrary.org/obo/symp.obo
+          curl -sSL --fail -o phenotype.hpoa \
+            https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/phenotype.hpoa
+      - name: The curated profiles, without the store's publications
+        run: |
+          set -e
+          mkdir -p out
+          uv run --no-sync python scripts/phenopacket_cases.py pmids --cases all_phenopackets.zip > pmids.txt
+          # the annotations without the store's publications: the ONLY annotations this evaluation reads, for the
+          # profiles and for the concept graph of the rapid part
+          uv run --no-sync python scripts/phenopacket_cases.py filter-hpoa --cases all_phenopackets.zip \
+            --hpoa phenotype.hpoa --exclude pmids.txt --to phenotype.filtered.hpoa | tee out/hpoa_filter.json
+          REVIEW=()
+          [ -f knowledge/profiles.json ] && REVIEW=(--release-profiles knowledge/profiles.json --release-names knowledge/names.json)
+          uv run --no-sync python scripts/curated_profiles.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.filtered.hpoa \
+            --doid-owl doid.owl --symp symp.obo "${REVIEW[@]}" --exclude-references pmids.txt --out library
+          cp library/counts.json out/library_counts.json
+      - name: The reference run of sequential-cases
+        uses: actions/download-artifact@v4
+        with:
+          name: sequential-cases
+          path: reference
+          run-id: ${{ github.event.inputs.reference_run }}
+          github-token: ${{ github.token }}
+      - name: The diseases of the bench, the publications never read, the years before
+        run: |
+          set -e
+          KP=()
+          [ "${{ github.event.inputs.knowledge_present }}" = "true" ] && KP=(--knowledge-present)
+          uv run --no-sync python scripts/sequential_cases.py bench-diseases --cases all_phenopackets.zip \
+            --mondo mondo.obo --hpo hp.obo --profiles library/profiles --names library/names.json "${KP[@]}" \
+            --reference reference/results.jsonl --cases-max "${{ github.event.inputs.cases_max }}" \
+            --competitors "${{ github.event.inputs.competitors }}" --out bench | tee out/bench.json
+          # every disease needs the year of its case: without it, texts published after the case could be read
+          python3 -c "import json,sys; b=json.load(open('out/bench.json')); sys.exit(0 if b['with_a_cutoff_year']==b['diseases'] else 'a disease without the year of its case: stopped')"
+          cp bench/* out/
+      - name: The previous run
+        if: github.event.inputs.resume_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: research-knowledge
+          path: previous
+          run-id: ${{ github.event.inputs.resume_run }}
+          github-token: ${{ github.token }}
+      - name: Review, research partition
+        timeout-minutes: 300
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          set -o pipefail
+          BUDGET="${{ github.event.inputs.budget }}"
+          awk -v b="$BUDGET" 'BEGIN{exit !(b+0 <= 5)}' || { echo "budget over 5 USD: refused"; exit 1; }
+          python3 -m pip install --quiet pyyaml
+          EXTRA=(--targeted 0)
+          [ -d previous ] && EXTRA+=(--resume previous)
+          [ "${{ github.event.inputs.index_only }}" = "true" ] && EXTRA+=(--index-only)
+          uv run --no-sync python scripts/disease_review.py --mondo mondo.obo --hpo hp.obo \
+            --hpoa phenotype.filtered.hpoa --doid-owl doid.owl --symp symp.obo --diagnoses-file bench/diagnoses.txt \
+            --research --free --exclude-references bench/pmids.txt --published-before bench/published_before.json \
+            --saturation "${{ github.event.inputs.saturation }}" --budget "$BUDGET" --out out/profiles.json \
+            "${EXTRA[@]}" 2>&1 | tee out/run.log
+          [ -f out/summary.json ] && cat out/summary.json >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: research-knowledge
+          path: out
+          if-no-files-found: error
+          retention-days: 30

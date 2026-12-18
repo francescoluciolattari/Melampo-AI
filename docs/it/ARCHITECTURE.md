@@ -299,6 +299,31 @@ HPO, i giudici lo confermano nella domanda a cui già rispondono) e si aggiunge 
 non scompaiono mai; ciò che i lettori chiamano fattore di rischio, sottotipo o meccanismo non è una manifestazione;
 lo stesso reperto in altre parole è una sola manifestazione.
 
+### La partizione di ricerca della conoscenza (18 dicembre 2026)
+
+Decisione di Frank: tutte le fonti disponibili, pubblicazioni, ricerche, PubMed, libri, ma separate dal prodotto.
+Melampo sarà un prodotto, e ciò che entra nella sua conoscenza deve potervi restare; molte fonti consentono solo la
+ricerca.
+
+| Fonte | Partizione di ricerca | Prodotto |
+|---|---|---|
+| Europe PMC, testi completi CC0 / CC BY / CC BY-SA | sì | sì |
+| Europe PMC, testi completi CC BY-NC / -NC-SA / -NC-ND (collezione non commerciale di PMC, CC BY-NC predefinita di BMJ) | sì, marcati solo ricerca | no |
+| Abstract di PubMed (copyright degli editori) | sì, marcati solo ricerca | no |
+| StatPearls (CC BY-NC-ND) e GeneReviews (Università di Washington: solo ricerca non commerciale, senza modifiche) su NCBI Bookshelf | sì, marcati solo ricerca | no, senza la licenza dell'editore |
+| Libri di testo (Harrison's, Kumar & Clark, Smith's, radiologia) e riviste in abbonamento | solo dai PDF che Frank possiede legittimamente (``data/private/``, mai committati; letti sul computer che li ha), marcati solo ricerca | solo con la licenza dell'editore |
+
+Come funziona: ``disease_review.py --research`` legge le fonti solo ricerca dell'indice (``data/reference/
+sources.yml``: ``pubmed``, ``ncbi-bookshelf``, ``genereviews``, ``private-pdfs``) e i testi completi non
+commerciali di Europe PMC (``reference_sources.text_of(research=True)``, ``disease_profiles.open_for_research``);
+ogni citazione dice solo ricerca. Il workflow ``research-knowledge`` rivede così le malattie del banco Phenopacket,
+senza circolarità: le pubblicazioni dello store non si leggono mai (``--exclude-references``) e per ogni malattia
+solo i testi pubblicati prima del suo caso (``--published-before``). I risultati non sono mai una Release della
+conoscenza: entrano solo nella libreria di un banco (``scripts/research_profiles.py``, l'input ``research_run`` di
+``sequential-cases``), per misurare quanto conta la conoscenza. Prima che qualcosa appreso da fonti solo ricerca
+arrivi al prodotto: un parere legale e, dove serve, le licenze degli editori (un fatto non è protetto come un
+testo, ma i termini d'uso possono vincolare).
+
 ### I lettori della letteratura e il percorso diagnostico (20 novembre 2026)
 
 **Lettori.** La letteratura si legge come i referti: Nemotron 3 Ultra e Muse Spark Open, entrambi con il proprio

@@ -396,6 +396,33 @@ rejected (`evaluation/case_corpus.py`).
   systematic reviews), and the systematic review afterwards on the most frequent diagnoses without a profile
   (`coverage` lists them). Known limit: an annotation without a frequency does not weigh in the ranking.
 
+### The research partition: how much the knowledge counts (18 December 2026, criterion fixed before the run)
+
+Of the 40 sequential cases whose disease has knowledge, the documented diagnosis is in the top 10 before the
+genetic test in 8 (class 16): 13 are lost for lack of information in the profiles. The owner's decision: review
+those diseases in every source available, in a research partition kept apart from the product (ARCHITECTURE, "The
+research partition of the knowledge"): PubMed abstracts, Europe PMC's full texts under any Creative Commons
+licence (BMJ's included), StatPearls, GeneReviews, and the textbooks only from PDFs the owner holds.
+
+- **No circularity**: the store's publications are never read; for each disease only the texts published before
+  the earliest publication of its case (`bench-diseases` writes `pmids.txt`, `published_before.json`).
+- **Fairness**: reviewing only the documented diseases would favour them over every other candidate. So each
+  case brings its competitors: the first diseases ranked before the genetic test in the reference run
+  (`top_after_exams`, `--competitors`), reviewed in the same way and the same time window. The curated
+  manifestations are not added twice (`research_profiles.py` keeps only what a text adds).
+- **The run**: `research-knowledge`, Nemotron free and Muse paid, at most 5 USD a run (the router never spends
+  more), the cases missed before the genetic test first; a first run on 3 cases with 5 competitors each and
+  the index's sources only (`--index-only`: PubMed abstracts, Europe PMC reviews, StatPearls, GeneReviews)
+  gives the cost of a disease, from which the rest is estimated before it is launched. Never a knowledge
+  Release.
+- **The measure**: `sequential-cases` with `research_run` against the reference run without it, same seed, same
+  cases, paired.
+- **Criterion**: the research profiles count if, in the knowledge-present stratum, the documented diagnosis
+  before the genetic test enters the top 10 (strict) in more cases with McNemar p < 0.05, and no case is lost at
+  the end (final top 10 stays 40/40). Otherwise the result is recorded and the knowledge is not the bottleneck.
+- **Whatever the result**: nothing of it enters the product without a legal opinion and, where needed, the
+  publishers' licences.
+
 ## 6. Known limits
 
 - The one procedure of reading reads the reports by default and is not measured by people yet (R18): its first run on

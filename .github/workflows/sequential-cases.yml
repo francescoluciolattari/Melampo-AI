@@ -13,6 +13,9 @@ on:
       limit:
         description: "phenopackets drawn: one per disease, in the order of the seeded draw (0: one for every disease)"
         default: "200"
+      research_run:
+        description: "a run id of research-knowledge: its profiles join the library (the research partition)"
+        default: ""
 
 permissions:
   contents: read
@@ -59,6 +62,19 @@ jobs:
           uv run --no-sync python scripts/curated_profiles.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.filtered.hpoa \
             --doid-owl doid.owl --symp symp.obo "${REVIEW[@]}" --exclude-references pmids.txt --out library
           cp library/counts.json out/library_counts.json
+      - name: The research partition's profiles
+        if: github.event.inputs.research_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: research-knowledge
+          path: research
+          run-id: ${{ github.event.inputs.research_run }}
+          github-token: ${{ github.token }}
+      - name: The research profiles in the library
+        if: github.event.inputs.research_run != ''
+        run: |
+          uv run --no-sync python scripts/research_profiles.py --review research/profiles.json \
+            --to library/profiles/research.json | tee out/research_profiles.json
       - name: Evaluate, in two parts at once
         env:
           MELAMPO_HPOA_PATH: phenotype.filtered.hpoa
