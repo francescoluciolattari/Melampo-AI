@@ -69,3 +69,17 @@ def test_an_observation_more_general_than_a_manifestation_is_accounted_for_as_li
     assert lr.score(focal, bg, observed=seen).log10_odds == -2.0
     # the other way round stays the finding below the manifestation, weighed by the state, not here
     assert lr.score(others[0], bg, observed=seen, codes={"f0": "HP:2"}, ancestors=up).log10_odds == -2.0
+
+
+def test_an_annotation_without_frequency_weighs_at_liricals_default_when_present_only():
+    """18 December 2026: LIRICAL takes a missing frequency as 100% for an observed finding; an absence of such an
+    annotation weighs nothing (100% would make one absence exclude the disease)."""
+    from melampo.clinical import case_graph as cg_
+    from melampo.reasoning import likelihood_ranking as lr
+
+    m = cg_.Manifestation("m1", "sign", concept=cg_.Concept("HPO", "HP:5", "sign"))
+    present = cg_.ManifestationState("m1", cg_.PRESENT, "stated", ["f0"])
+    absent = cg_.ManifestationState("m1", cg_.ABSENT, "stated", ["f1"])
+    got = lr._contribution(m, present, {"HP:5": 0.1})
+    assert abs(got.log10_lr - 1.0) < 0.01 and "LIRICAL" in got.note  # 100% clipped to 0.99
+    assert lr._contribution(m, absent, {"HP:5": 0.1}).log10_lr == 0.0

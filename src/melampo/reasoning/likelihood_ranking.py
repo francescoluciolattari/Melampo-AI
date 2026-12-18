@@ -61,6 +61,13 @@ NO_MATCH = 0.01
 SECOND_DIAGNOSIS = 0.05
 
 
+# an annotation observed in the patient whose source gives no frequency (most of OMIM's): LIRICAL's default,
+# "by default, this is taken to be 100%" (Robinson et al. 2020; 18 December 2026). Before, it weighed nothing,
+# so a disease known mostly from OMIM gained nothing from the findings its profile names. An ABSENT finding of
+# such an annotation still weighs nothing: 100% would make one absence exclude the disease.
+UNKNOWN_FREQUENCY_PRESENT = 1.0
+
+
 def frequency(m: cg.Manifestation) -> float | None:
     if m.frequency is not None:
         return float(m.frequency)
@@ -88,6 +95,8 @@ def background(profiles: Iterable[cg.Disease],
         seen: dict[str, float] = {}
         for m in d.manifestations:
             f = frequency(m)
+            if f is None and m.concept is not None:
+                f = UNKNOWN_FREQUENCY_PRESENT    # the same default as the disease's own side (18 December 2026)
             if f is not None:
                 k = _key(m)
                 seen[k] = max(seen.get(k, 0.0), f)
@@ -206,9 +215,14 @@ def _contribution(m: cg.Manifestation, state: cg.ManifestationState, bg: dict[st
         lr, note = directed
         return Contribution(m.manifestation_id, m.words, state.state, state.basis, math.log10(lr), note)
     f = frequency(m)
+    if f is None and state.state == cg.PRESENT:
+        return _from_frequency(m.manifestation_id, m.words, state, UNKNOWN_FREQUENCY_PRESENT,
+                               _clip(bg.get(_key(m), BACKGROUND_DEFAULT)), excluding=m.typicality == "excluding",
+                               evidence=m.evidence, verbal=False,
+                               note="no frequency in the source: LIRICAL's default, 100%")
     if f is None:
         return Contribution(m.manifestation_id, m.words, state.state, state.basis, 0.0,
-                            "no frequency or typicality: not weighed")
+                            "no frequency or typicality: an absence not weighed")
     return _from_frequency(m.manifestation_id, m.words, state, f, _clip(bg.get(_key(m), BACKGROUND_DEFAULT)),
                            excluding=m.typicality == "excluding", evidence=m.evidence,
                            verbal=m.frequency_basis == "verbal")
@@ -334,8 +348,9 @@ def score_set(diseases: list[cg.Disease], bg: dict[str, float], prior: float | N
         for d in diseases:
             for m in d.manifestations:
                 f = frequency(m)
-                if f is None or m.concept is None:
+                if m.concept is None:
                     continue
+                f = UNKNOWN_FREQUENCY_PRESENT if f is None else f
                 for a in set(ancestors(_key(m))) & wanted:
                     general.setdefault(a, []).append((f, m.words))
     for fact_id, words in (observed or {}).items():
