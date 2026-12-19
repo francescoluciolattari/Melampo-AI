@@ -32,6 +32,13 @@ jobs:
           # PhenoTagger's experimental corpora (Luo et al. 2021, MIT repository): GSC+ and the others it holds
           curl -sSL --fail -o phenotagger.zip "https://github.com/ncbi-nlp/PhenoTagger/raw/master/data/corpus.zip"
           unzip -q -o phenotagger.zip -d corpora
+          # ID-68 (clinical notes on intellectual disability, Feng et al. 2022, PhenoBERT) and GeneReviews,
+          # mention-level HPO annotations, as published on Hugging Face (yourui/hpo_anno)
+          for c in ID-68 GeneReviews val; do
+            mkdir -p "corpora/hf/$c"
+            curl -sSL --fail -o "corpora/hf/$c/$c.json" \
+              "https://huggingface.co/datasets/yourui/hpo_anno/resolve/main/data/$c.json" || echo "$c not reached"
+          done
           if [ -n "${{ github.event.inputs.extra_url }}" ]; then
             curl -sSL --fail -o extra.zip "${{ github.event.inputs.extra_url }}"
             unzip -q -o extra.zip -d corpora/extra

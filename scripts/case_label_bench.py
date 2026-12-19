@@ -40,7 +40,7 @@ from melampo.utils.bounds import upper_error_bound
 
 GSC_LINE = re.compile(r"\[(\d+)::(\d+)\]\s+(HP[_:]\d{7})\s*\|\s*(.+?)\s*$")
 HP = re.compile(r"HP[_:]\d{7}")
-SEEN = ("gsc",)          # explored on it: reported apart, never counted
+SEEN = ("gsc", "val")    # explored on GSC+: reported apart, never counted ("val" may come from it)
 
 
 def _hp(code: str) -> str:
@@ -100,7 +100,8 @@ def mentions_in(path: Path) -> list[tuple[str, str, str]]:
 def json_mentions(data, path: Path) -> list[tuple[str, str, str]]:
     """Annotations in JSON, whatever their shape: an entry is a list or an object whose own values hold exactly one
     HP code and either words or two offsets (the words then read from ``txt/<document>.txt`` beside the file); the
-    document is the nearest key or ``id``/``pmid`` field made of digits."""
+    document is the nearest key made of digits or ``id``/``pmid`` field; a string of tab-separated lines (start,
+    end, words, HP code) is read line by line (ID-68 and GeneReviews in the form of PhenoBERT's authors)."""
     out: list[tuple[str, str, str]] = []
     texts: dict[str, str] = {}
 
@@ -113,9 +114,16 @@ def json_mentions(data, path: Path) -> list[tuple[str, str, str]]:
     def walk(node, doc: str) -> None:
         if isinstance(node, dict):
             for k in ("pmid", "id", "doc_id", "document"):
-                if str(node.get(k, "")).isdigit():
-                    doc = str(node[k])
+                if isinstance(node.get(k), (str, int)) and str(node[k]).strip() and len(str(node[k])) <= 40:
+                    doc = str(node[k]).strip()
             values = list(node.values())
+            for v in values:          # annotations as tab-separated lines in one string: start, end, words, HP
+                if isinstance(v, str) and "\t" in v and HP.search(v):
+                    for line in v.splitlines():
+                        cols = line.split("\t")
+                        if len(cols) >= 4 and cols[0].isdigit() and cols[1].isdigit() and HP.findall(cols[3]):
+                            out.append((f"{path.name}:{doc}", cols[2].strip(), _hp(HP.findall(cols[3])[0])))
+                    return
         elif isinstance(node, list):
             values = node
         else:

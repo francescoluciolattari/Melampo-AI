@@ -500,7 +500,9 @@ questo paziente?
   termine giusto assente, nessun falso collegamento in 2.773 prove; 1 errore su 1.661 codici (limite superiore al
   95% 0,29%).
 - **La misura**: `case-label-bench` (gratuito) sui corpora annotati con HPO non ancora visti (i corpora di
-  PhenoTagger diversi da GSC+, e qualunque altro dato con il suo URL): i termini annotati di ogni documento sono i
+  PhenoTagger diversi da GSC+, ID-68 e GeneReviews come pubblicati dagli autori di PhenoBERT su Hugging Face, e
+  qualunque altro dato con il suo URL; i primi run hanno trovato nello zip di PhenoTagger solo GSC+, 0 errori su
+  1.350 codici ma già visto, e JAX, che dà i termini di ogni articolo senza le parole che li affermano): i termini annotati di ogni documento sono i
   reperti del caso, le parole di ogni menzione una manifestazione, contro il proprio documento (termine giusto
   presente) e contro un altro (assente).
 - **Criterio**: il limite superiore al 95% dei collegamenti errati e falsi, tra tutti i codici dati, sotto il 2% sui

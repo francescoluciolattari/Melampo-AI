@@ -474,8 +474,10 @@ patient's findings?
 - **Explored on GSC+** (designed after seeing it, so it does not count): with the right term among the case's
   findings, 1,514 correct, 1 wrong, 1,258 without a code (coverage 55%, against 35% for the matching in place); with
   the right term absent, no false match in 2,773 trials; 1 wrong in 1,661 codes (95% upper bound 0.29%).
-- **The measure**: `case-label-bench` (free) on the HPO-annotated corpora not seen before (PhenoTagger's corpora
-  other than GSC+, and any other given by its URL): each document's annotated terms are the case's findings, each
+- **The measure**: `case-label-bench` (free) on the HPO-annotated corpora not seen before (ID-68 and
+  GeneReviews as published by PhenoBERT's authors on Hugging Face, any of PhenoTagger's corpora other than GSC+, and
+  any other given by its URL; the first runs found in PhenoTagger's zip only GSC+, 0 wrong in 1,350 codes but seen,
+  and JAX, which gives each article's terms without the words that state them): each document's annotated terms are the case's findings, each
   mention's words a manifestation, against its own document (right term present) and against another (absent).
 - **Criterion**: the 95% upper bound of the wrong and false matches, among all codes given, under 2% on the unseen
   corpora. Until then `CASE_LABELS` stays off; if it passes, it is switched on and the benches are run again (no
