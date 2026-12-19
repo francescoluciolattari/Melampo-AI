@@ -54,6 +54,11 @@ def mentions_in(path: Path) -> list[tuple[str, str, str]]:
         text = path.read_text("utf-8", errors="replace")
     except OSError:
         return out
+    if path.suffix.lower() == ".json":
+        try:
+            return json_mentions(json.loads(text), path)
+        except ValueError:
+            return out
     if path.suffix.lower() == ".xml" or text.lstrip().startswith("<?xml") or "<collection" in text[:500]:
         try:
             root = ET.fromstring(text)
@@ -89,6 +94,50 @@ def mentions_in(path: Path) -> list[tuple[str, str, str]]:
             if len(coded) == 1 and words:
                 doc = cols[0] if cols[0].strip() and cols[0].strip() != words[0] else "?"
                 out.append((f"{path.name}:{doc}", words[0], _hp(HP.findall(cols[coded[0]])[0])))
+    return out
+
+
+def json_mentions(data, path: Path) -> list[tuple[str, str, str]]:
+    """Annotations in JSON, whatever their shape: an entry is a list or an object whose own values hold exactly one
+    HP code and either words or two offsets (the words then read from ``txt/<document>.txt`` beside the file); the
+    document is the nearest key or ``id``/``pmid`` field made of digits."""
+    out: list[tuple[str, str, str]] = []
+    texts: dict[str, str] = {}
+
+    def text_of(doc: str) -> str:
+        if doc not in texts:
+            f = path.parent / "txt" / f"{doc}.txt"
+            texts[doc] = f.read_text("utf-8", errors="replace") if f.is_file() else ""
+        return texts[doc]
+
+    def walk(node, doc: str) -> None:
+        if isinstance(node, dict):
+            for k in ("pmid", "id", "doc_id", "document"):
+                if str(node.get(k, "")).isdigit():
+                    doc = str(node[k])
+            values = list(node.values())
+        elif isinstance(node, list):
+            values = node
+        else:
+            return
+        scalars = [v for v in values if isinstance(v, (str, int)) and not isinstance(v, bool)]
+        codes = [c for v in scalars if isinstance(v, str) for c in HP.findall(v)]
+        if len(codes) == 1:
+            words = [v.strip() for v in scalars if isinstance(v, str) and not HP.search(v)
+                     and re.search(r"[A-Za-z]{3}", v)]
+            ints = [v for v in scalars if isinstance(v, int)]
+            if not words and len(ints) >= 2 and text_of(doc):
+                start, end = ints[0], ints[1]
+                if 0 <= start < end <= len(text_of(doc)) and end - start < 200:
+                    words = [text_of(doc)[start:end].strip()]
+            if words:
+                out.append((f"{path.name}:{doc}", words[0], _hp(codes[0])))
+                return
+        items = node.items() if isinstance(node, dict) else ((doc, v) for v in node)
+        for k, v in items:
+            walk(v, str(k) if isinstance(node, dict) and str(k).isdigit() else doc)
+
+    walk(data, "?")
     return out
 
 
@@ -158,6 +207,20 @@ def measure(mentions, hpo: dp.Terms, labels: dict[str, frozenset[str]], moved: d
             "coverage_present": round(p["correct"] / len(rows), 4) if rows else 0.0}, rows
 
 
+def _shape(node, depth: int = 0):
+    """The structure of a JSON without its words: keys, types, the first item of each list, HP codes kept."""
+    if depth > 4:
+        return "..."
+    if isinstance(node, dict):
+        keys = list(node)[:3]
+        return {("<digits>" if str(k).isdigit() else k): _shape(node[k], depth + 1) for k in keys}
+    if isinstance(node, list):
+        return [_shape(node[0], depth + 1), f"({len(node)} items)"] if node else []
+    if isinstance(node, str):
+        return node if HP.fullmatch(node.strip()) else f"<str {len(node)}>"
+    return type(node).__name__
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--hpo", type=Path, required=True)
@@ -170,7 +233,12 @@ def main(argv: list[str]) -> int:
     if not found:
         raise SystemExit(f"no annotated mention under {args.corpora}")
     args.out.mkdir(parents=True, exist_ok=True)
-    summary: dict = {"corpora": {}}
+    summary: dict = {"corpora": {}, "json_shapes": {}}
+    for f in sorted(args.corpora.rglob("*.json")):      # the shape of each JSON, for when it is not read
+        try:
+            summary["json_shapes"][str(f.relative_to(args.corpora))] = _shape(json.loads(f.read_text("utf-8")))
+        except (ValueError, OSError):
+            pass
     unseen_rows = []
     with (args.out / "matches.jsonl").open("w", encoding="utf-8") as f:
         for name, mentions in sorted(found.items()):
