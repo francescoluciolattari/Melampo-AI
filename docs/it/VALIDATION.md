@@ -508,6 +508,14 @@ questo paziente?
 - **Criterio**: il limite superiore al 95% dei collegamenti errati e falsi, tra tutti i codici dati, sotto il 2% sui
   corpora non visti. Fino ad allora `CASE_LABELS` resta spento; se passa, si accende e si rifanno i banchi (nessun
   caso peggiore alla fine).
+- **Risultato (19 dicembre 2026): adottata.** Corpora non visti: ID-68, 866 menzioni in 68 note, 540 corrette, 1
+  errata, nessun falso collegamento; GeneReviews, 352 menzioni in 10 capitoli, 249 corrette, nessun errore. In tutto
+  1 errore su 866 codici, limite superiore al 95% 0,55%; copertura con il termine giusto presente 65%. L'unico
+  errore è del gold: «developmental dysplasia of the hip» era annotato come ritardo globale dello sviluppo, la
+  regola ha dato displasia dell'anca. GSC+ (visto) 0 errori su 1.350 codici; «val» (origine ignota, messo da parte)
+  0 su 364. `CASE_LABELS` è acceso. I banchi non cambiano: nessuna delle 224.760 manifestazioni della libreria
+  curata (10.629 profili) è senza codice, quindi la libreria resta com'è; la regola agisce su ciò che aggiungono i
+  testi (la partizione di ricerca, le revisioni, il prodotto).
 - **Non coperto**: un reperto del paziente con sole parole contro una manifestazione codificata (i referti del
   prodotto): i candidati sarebbero tutti i codici della libreria, cioè di nuovo l'errore del linker; serve una
   misura propria.

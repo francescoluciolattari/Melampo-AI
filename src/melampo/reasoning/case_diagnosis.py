@@ -340,9 +340,10 @@ def term_labels(lines: list[str]) -> dict[str, frozenset[str]]:
 # (19 December 2026) a manifestation a text states only in words meets the case through the case's own findings:
 # its words against the name and every synonym of each coded finding of this patient, never against all of HPO
 # (a linker over all of HPO was wrong in 2.5 to 55% of its links on GSC+). Exploratory on GSC+: 1 wrong in 1,661
-# matches, no false match in 2,773 trials with the right term absent. Off until the measure on data not seen
+# matches, no false match in 2,773 trials with the right term absent. Measured on corpora not seen (ID-68 and
+# GeneReviews, 19 December 2026): 1 wrong in 866 codes, 95% upper bound 0.55%, under the 2% fixed before: adopted
 # (VALIDATION, "The case's own labels").
-CASE_LABELS = False
+CASE_LABELS = True
 
 
 def coded_by_case(library: ProfileLibrary, graph: cg.CaseGraph,

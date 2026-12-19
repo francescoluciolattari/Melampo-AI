@@ -65,7 +65,9 @@ def test_a_manifestation_in_words_takes_the_code_of_the_case_finding_it_names(tm
     assert lr.background_replacing(bg, 2, changed) == lr.background(view.profiles.values())
 
 
-def test_off_until_measured(tmp_path):
+def test_adopted_and_without_effect_when_switched_off(tmp_path, monkeypatch):
+    assert cd.CASE_LABELS
+    monkeypatch.setattr(cd, "CASE_LABELS", False)
     lib = _library()
     assert cd.coded_by_case(lib, _graph(), _below(tmp_path)) == (lib, [])
 

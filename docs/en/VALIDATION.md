@@ -482,6 +482,13 @@ patient's findings?
 - **Criterion**: the 95% upper bound of the wrong and false matches, among all codes given, under 2% on the unseen
   corpora. Until then `CASE_LABELS` stays off; if it passes, it is switched on and the benches are run again (no
   case worse at the end).
+- **Result (19 December 2026): adopted.** Unseen corpora: ID-68, 866 mentions in 68 notes, 540 correct, 1 wrong,
+  no false match; GeneReviews, 352 mentions in 10 chapters, 249 correct, no error. In all 1 wrong in 866 codes, 95%
+  upper bound 0.55%; coverage with the right term present 65%. The one wrong is the gold's: "developmental
+  dysplasia of the hip" was annotated as global developmental delay, the rule gave hip dysplasia. GSC+ (seen) 0
+  wrong in 1,350 codes; "val" (origin unknown, set aside) 0 in 364. `CASE_LABELS` is on. The benches do not change:
+  none of the 224,760 manifestations of the curated library (10,629 profiles) is without a code, so the library
+  stays as it is; the rule acts on what the texts add (the research partition, the reviews, the product).
 - **Not covered**: a patient's finding in words only against a coded manifestation (the reports of the product):
   the candidates would be all the library's codes, which is the linker's mistake again; it needs its own measure.
 
