@@ -452,6 +452,29 @@ Frank possiede.
 - **Qualunque sia il risultato**: nulla entra nel prodotto senza un parere legale e, dove serve, le licenze degli
   editori.
 
+### Il linker HPO (19 dicembre 2026, criterio fissato prima del run)
+
+Il primo run di ricerca ha mostrato dove si perde la conoscenza: delle 168 manifestazioni affermate solo da un
+testo, 32 avevano un codice HPO, e un caso Phenopacket incontra un profilo solo attraverso i codici HPO. Un reperto
+di una pubblicazione prende un termine HPO solo se il significato è lo stesso (`reading/normalize.py`); altrimenti
+diventa un concetto del thesaurus, che nessun caso incontra. `memory/hpo_linker.py` propone, senza alcun modello, il
+termine che un reperto è (o di cui è un tipo), per stadi: `exact` (nome o sinonimo esatto), `variant` (le stesse
+parole di contenuto senza ordine, plurale o genitivo sassone), `contained` (la sequenza più lunga delle sue parole
+che è un termine, di cui il reperto dice di più: «tremor of one side of the body» è un tremore; rifiutato quando una
+parola lo mette altrove o in dubbio: absent, family, risk...). Solo le anomalie fenotipiche di HPO, mai un
+modificatore («Progressive»).
+
+- **Gold**: GSC+ (Lobo et al. 2017, da Groza et al. 2015), 228 abstract PubMed con ogni menzione di fenotipo
+  annotata dai curatori; si leggono solo le annotazioni, mai gli abstract (workflow `hpo-linking-bench`, gratuito).
+- **Esiti**: corretto (il termine del gold o uno sopra: dire di meno non è mai sbagliato), errato (qualunque altro,
+  anche un termine sotto), astenuto.
+- **Criterio**: uno stadio si usa quando il limite superiore al 95% dei suoi errori è sotto il 2%; `contained` anche
+  per la lunghezza della sequenza trovata (una parola, due o più), e solo le lunghezze che passano.
+- **Quanto può dare al massimo**: sulle 168 manifestazioni del primo run di ricerca, 20 exact, 1 variant, 3
+  contained: la lacuna è soprattutto di parole che nessuna regola collega (una circonferenza cranica aumentata è una
+  macrocefalia) e di reperti che HPO non contiene (istologia, geni). Uno stadio che passa darà poi i termini come «è
+  un tipo di» per la classifica, mai come etichetta del thesaurus.
+
 ## 6. Limiti noti
 
 - La procedura unica di lettura legge i referti di default e non è ancora misurata da persone (R18): il suo primo run

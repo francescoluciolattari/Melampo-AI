@@ -432,6 +432,28 @@ licence (BMJ's included), StatPearls, GeneReviews, and the textbooks only from P
 - **Whatever the result**: nothing of it enters the product without a legal opinion and, where needed, the
   publishers' licences.
 
+### The HPO linker (19 December 2026, criterion fixed before the run)
+
+The first research run showed where knowledge is lost: of the 168 manifestations only a text stated, 32 had an HPO
+code, and a Phenopacket case meets a profile only through HPO codes. A publication's finding takes an HPO term only
+when its meaning is the same (`reading/normalize.py`); otherwise it becomes a concept of the thesaurus, which no
+case meets. `memory/hpo_linker.py` proposes, without any model, the term a finding is (or is a kind of), in stages:
+`exact` (name or exact synonym), `variant` (the same content words without order, plural or possessive),
+`contained` (the longest run of its words that is a term, which the finding says more of: "tremor of one side of
+the body" is a tremor; refused when a word puts it elsewhere or in doubt: absent, family, risk...). Only HPO's
+phenotypic abnormalities, never a modifier ("Progressive").
+
+- **Gold**: GSC+ (Lobo et al. 2017, from Groza et al. 2015), 228 PubMed abstracts with every phenotype mention
+  annotated by curators; only the annotations are read, the abstracts never (workflow `hpo-linking-bench`, free).
+- **Outcomes**: correct (the gold term or one above it: saying less is never wrong), wrong (any other, a term below
+  included), abstained.
+- **Criterion**: a stage is used when the 95% upper bound of its errors is under 2%; `contained` also by the length
+  of the run it found (one word, two or more), and only the lengths that pass.
+- **What it can give at most**: on the first research run's 168 manifestations, 20 exact, 1 variant, 3 contained:
+  the gap is mostly words no rule maps (an enlarged head circumference is macrocephaly) and findings HPO does not
+  hold (histology, genes). A stage that passes then gives the terms as "kind of" for the ranking, never as a label
+  of the thesaurus.
+
 ## 6. Known limits
 
 - The one procedure of reading reads the reports by default and is not measured by people yet (R18): its first run on
