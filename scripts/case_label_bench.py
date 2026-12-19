@@ -1,0 +1,199 @@
+"""The case's own labels measured on annotated corpora not seen before (19 December 2026).
+
+    python3 scripts/case_label_bench.py --hpo hp.obo --corpora corpora/ --out out/
+
+The rule (``reasoning.case_diagnosis.coded_by_case``, off until this measure): a manifestation a text states only
+in words takes the code of a finding of the case when its words (content words, without order, plural or
+possessive) are the name or a synonym of any kind of exactly one coded finding of the case. Here a corpus annotated
+with HPO by curators plays both sides: a document's annotated terms are the case's findings, each annotated
+mention's words are a manifestation.
+
+- **right term present**: the mention against the terms of its own document. Correct: the code given is the gold
+  one or one above it; wrong: another; none: no code.
+- **right term absent**: the mention against the terms of another document (drawn with a fixed seed). A code equal
+  to the gold one or above it is correct (the same finding in the other case); any other is a false match.
+
+Criterion, fixed before the run (VALIDATION, "The case's own labels"): the 95% upper bound of the wrong and false
+matches, among all the codes given, under 2%, on the corpora not seen (GSC+, on which the rule was explored, is
+reported apart and does not count). Only the annotations are read; the texts are never read nor committed.
+
+Formats read: GSC (``[start::end]<tab>HP_0001234 | words``), PubTator (``doc<tab>start<tab>end<tab>words<tab>type
+<tab>HP:0001234``) and BioC XML (annotations with an HP identifier).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import re
+import sys
+import xml.etree.ElementTree as ET
+from collections import Counter, defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from melampo.memory import disease_profiles as dp
+from melampo.reasoning.case_diagnosis import label_key, term_labels
+from melampo.utils.bounds import upper_error_bound
+
+GSC_LINE = re.compile(r"\[(\d+)::(\d+)\]\s+(HP[_:]\d{7})\s*\|\s*(.+?)\s*$")
+HP = re.compile(r"HP[_:]\d{7}")
+SEEN = ("gsc",)          # explored on it: reported apart, never counted
+
+
+def _hp(code: str) -> str:
+    return code.replace("_", ":")
+
+
+def mentions_in(path: Path) -> list[tuple[str, str, str]]:
+    """(document, words, HP term) of one file, in any of the formats read."""
+    out: list[tuple[str, str, str]] = []
+    try:
+        text = path.read_text("utf-8", errors="replace")
+    except OSError:
+        return out
+    if path.suffix.lower() == ".xml" or text.lstrip().startswith("<?xml") or "<collection" in text[:500]:
+        try:
+            root = ET.fromstring(text)
+        except ET.ParseError:
+            return out
+        for doc in root.iter("document"):
+            did = (doc.findtext("id") or "").strip()
+            for ann in doc.iter("annotation"):
+                ids = [i.text or "" for i in ann.iter("infon")]
+                codes = [c for i in ids for c in HP.findall(i)]
+                words = (ann.findtext("text") or "").strip()
+                for c in codes[:1]:
+                    if words:
+                        out.append((f"{path.name}:{did}", words, _hp(c)))
+        return out
+    for line in text.splitlines():
+        m = GSC_LINE.match(line.strip())
+        if m:
+            out.append((path.name, m.group(4), _hp(m.group(3))))
+            continue
+        cols = line.rstrip("\n").split("\t")
+        if len(cols) >= 6 and cols[1].isdigit() and cols[2].isdigit():
+            codes = HP.findall(cols[5])
+            if codes and cols[3].strip():
+                out.append((f"{path.name}:{cols[0]}", cols[3].strip(), _hp(codes[0])))
+            continue
+        # any other tab-separated annotation: one column with one HP code, the first other column with letters as
+        # the words (a misread pairs words with no label of the case: "none", never a false match)
+        if len(cols) >= 2:
+            coded = [i for i, c in enumerate(cols) if len(HP.findall(c)) == 1 and len(c.strip()) <= 12]
+            words = [c.strip() for i, c in enumerate(cols)
+                     if i not in coded and re.search(r"[A-Za-z]{3}", c) and not HP.search(c)]
+            if len(coded) == 1 and words:
+                doc = cols[0] if cols[0].strip() and cols[0].strip() != words[0] else "?"
+                out.append((f"{path.name}:{doc}", words[0], _hp(HP.findall(cols[coded[0]])[0])))
+    return out
+
+
+def corpora(folder: Path) -> dict[str, list[tuple[str, str, str]]]:
+    """Mentions by corpus: the folder that holds the file names it (``corpus/GSC``, ``corpus/ID68``)."""
+    out: dict[str, list] = defaultdict(list)
+    for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+        parent = path.parent.relative_to(folder)
+        name = str(parent) if str(parent) != "." else path.stem
+        out[name] += mentions_in(path)
+    return {k: v for k, v in out.items() if v}
+
+
+def replacements(lines: list[str]) -> dict[str, str]:
+    out, current, obsolete, replaced = {}, "", False, ""
+    for line in lines + ["[Term]"]:
+        if line.startswith(("[Term]", "[Typedef]")):
+            if current and obsolete and replaced:
+                out[current] = replaced
+            current, obsolete, replaced = "", False, ""
+        elif line.startswith("id: "):
+            current = line[4:].strip()
+        elif line.startswith("alt_id: ") and current:
+            out[line[8:].strip()] = current
+        elif line.startswith("is_obsolete: true"):
+            obsolete = True
+        elif line.startswith("replaced_by: "):
+            replaced = line[13:].strip()
+    return out
+
+
+def measure(mentions, hpo: dp.Terms, labels: dict[str, frozenset[str]], moved: dict[str, str], seed: int = 1):
+    rows, left_out = [], 0
+    by_doc: dict[str, set[str]] = defaultdict(set)
+    clean = []
+    for doc, words, gold in mentions:
+        gold = moved.get(gold, gold)
+        if gold not in hpo.names:
+            left_out += 1
+            continue
+        clean.append((doc, words, gold))
+        by_doc[doc].add(gold)
+    docs = sorted(by_doc)
+    rng = random.Random(seed)
+
+    def code_for(words: str, case_terms: set[str]) -> str:
+        key = label_key(words)
+        owners = {t for t in case_terms if key and key in labels.get(t, frozenset())}
+        return next(iter(owners)) if len(owners) == 1 else ""
+
+    for doc, words, gold in clean:
+        above = set(hpo.ancestors(gold)) | {gold}
+        own = code_for(words, by_doc[doc])
+        others = [d for d in docs if d != doc]
+        other_doc = rng.choice(others) if others else doc
+        other = code_for(words, by_doc[other_doc])
+        rows.append({"document": doc, "words": words, "gold": gold,
+                     "present": "none" if not own else "correct" if own in above else "wrong", "present_code": own,
+                     "absent": "none" if not other else "correct" if other in above else "false",
+                     "absent_code": other, "other_document": other_doc})
+    p, a = Counter(r["present"] for r in rows), Counter(r["absent"] for r in rows)
+    codes = p["correct"] + p["wrong"] + a["correct"] + a["false"]
+    errors = p["wrong"] + a["false"]
+    return {"mentions": len(rows), "left_out_obsolete": left_out, "documents": len(docs),
+            "right_term_present": dict(p), "right_term_absent": dict(a), "codes_given": codes, "errors": errors,
+            "errors_upper_95": round(upper_error_bound(errors, codes), 4) if codes else 1.0,
+            "coverage_present": round(p["correct"] / len(rows), 4) if rows else 0.0}, rows
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--hpo", type=Path, required=True)
+    ap.add_argument("--corpora", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    args = ap.parse_args(argv)
+    lines = args.hpo.read_text("utf-8", errors="replace").splitlines()
+    hpo, labels, moved = dp.Terms.from_obo(lines), term_labels(lines), replacements(lines)
+    found = corpora(args.corpora)
+    if not found:
+        raise SystemExit(f"no annotated mention under {args.corpora}")
+    args.out.mkdir(parents=True, exist_ok=True)
+    summary: dict = {"corpora": {}}
+    unseen_rows = []
+    with (args.out / "matches.jsonl").open("w", encoding="utf-8") as f:
+        for name, mentions in sorted(found.items()):
+            s, rows = measure(mentions, hpo, labels, moved)
+            seen = any(x in name.lower() for x in SEEN)
+            summary["corpora"][name] = {**s, "seen_before": seen}
+            if not seen:
+                unseen_rows += rows
+            for r in rows:
+                f.write(json.dumps({"corpus": name, **r}, ensure_ascii=False) + "\n")
+    p = Counter(r["present"] for r in unseen_rows)
+    a = Counter(r["absent"] for r in unseen_rows)
+    codes = p["correct"] + p["wrong"] + a["correct"] + a["false"]
+    errors = p["wrong"] + a["false"]
+    bound = upper_error_bound(errors, codes) if codes else 1.0
+    summary["unseen"] = {"mentions": len(unseen_rows), "codes_given": codes, "errors": errors,
+                         "errors_upper_95": round(bound, 4),
+                         "coverage_present": round(p["correct"] / len(unseen_rows), 4) if unseen_rows else 0.0,
+                         "passes": bool(unseen_rows) and bound < 0.02}
+    (args.out / "summary.json").write_text(json.dumps(summary, indent=1), "utf-8")
+    print(json.dumps(summary, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

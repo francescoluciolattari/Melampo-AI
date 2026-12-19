@@ -92,20 +92,38 @@ def background(profiles: Iterable[cg.Disease],
         return {}
     sums: dict[str, float] = {}
     for d in profiles:
-        seen: dict[str, float] = {}
-        for m in d.manifestations:
-            f = frequency(m)
-            if f is None and m.concept is not None:
-                f = UNKNOWN_FREQUENCY_PRESENT    # the same default as the disease's own side (18 December 2026)
-            if f is not None:
-                k = _key(m)
-                seen[k] = max(seen.get(k, 0.0), f)
-                if ancestors is not None and m.concept is not None:
-                    for a in ancestors(k):
-                        seen[a] = max(seen.get(a, 0.0), f)
-        for k, f in seen.items():
+        for k, f in _seen(d, ancestors).items():
             sums[k] = sums.get(k, 0.0) + f
     return {k: s / len(profiles) for k, s in sums.items()}
+
+
+def _seen(d: cg.Disease, ancestors: Callable[[str], Iterable[str]] | None) -> dict[str, float]:
+    """One profile's share of the background: each key at the highest frequency the profile gives it."""
+    seen: dict[str, float] = {}
+    for m in d.manifestations:
+        f = frequency(m)
+        if f is None and m.concept is not None:
+            f = UNKNOWN_FREQUENCY_PRESENT    # the same default as the disease's own side (18 December 2026)
+        if f is not None:
+            k = _key(m)
+            seen[k] = max(seen.get(k, 0.0), f)
+            if ancestors is not None and m.concept is not None:
+                for a in ancestors(k):
+                    seen[a] = max(seen.get(a, 0.0), f)
+    return seen
+
+
+def background_replacing(bg: dict[str, float], n_profiles: int, changed: Iterable[tuple[cg.Disease, cg.Disease]],
+                         ancestors: Callable[[str], Iterable[str]] | None = None) -> dict[str, float]:
+    """The background with some profiles replaced (old, new), without going through the whole library again: the
+    same as ``background`` of the library with the new profiles (19 December 2026)."""
+    out = dict(bg)
+    for old, new in changed:
+        for k, f in _seen(old, ancestors).items():
+            out[k] = out.get(k, 0.0) - f / n_profiles
+        for k, f in _seen(new, ancestors).items():
+            out[k] = out.get(k, 0.0) + f / n_profiles
+    return {k: v for k, v in out.items() if v > 1e-12}
 
 
 def _clip(x: float) -> float:

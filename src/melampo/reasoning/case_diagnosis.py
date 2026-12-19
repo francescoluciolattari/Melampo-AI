@@ -44,7 +44,9 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import re
 from collections.abc import Callable, Iterable
+from dataclasses import replace as dc_replace
 from typing import Any
 
 from ..clinical import case_graph as cg
@@ -197,6 +199,8 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
     from . import case_analogy as ca
 
     graph.snapshot.sources["disease_profiles"] = library.version
+    shared = library
+    library, coded = coded_by_case(library, graph, below)
     found = attach_profiles(graph, library)
     notes = add_proposed(graph, library, proposals)
     analogy = ca.similar(graph, case_base, below=below)
@@ -205,7 +209,9 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
     ranked_branches = (cg.HYPOTHESIZED_DISEASES, cg.CANDIDATE_DISEASES)
     seen = li.to_account_for(graph, below)
     observed, masked = seen["observed"], seen["masked"]
-    bg = _background(library, below)
+    bg = _background(shared, below)
+    if coded:
+        bg = lr.background_replacing(bg, len(shared.profiles), coded, getattr(below, "ancestors", None))
     codes = {f.finding_id: f.concept.curie for f in graph.findings if f.concept is not None}
     ancestors = getattr(below, "ancestors", None)
 
@@ -242,6 +248,9 @@ def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterabl
         "knowledge": {"disease_profiles": library.version, "files": library.files,
                       "profiles": len(library.profiles)},
         "candidates_from_library": from_library,
+        "coded_by_case": [{"disease": new.disease_id, "manifestations": [
+            {"words": m.words, "code": m.concept.curie} for m, o in zip(new.manifestations, old.manifestations)
+            if o.concept is None and m.concept is not None]} for old, new in coded],
         "named": [{"disease": d.disease_id, "words": d.words, "branch": d.branch, "profile": found.get(d.disease_id),
                    "states": _counts(d)} for d in graph.diseases if d.branch != cg.CANDIDATE_DISEASES],
         "candidates": [{"disease": d.disease_id, "words": d.words, "proposed_by": d.citations}
@@ -289,15 +298,87 @@ def hpo_below(path: str) -> Callable[[str, str], bool] | None:
 
     from ..memory import disease_profiles as dp
 
-    terms = dp.Terms.from_obo(Path(path).read_text("utf-8", errors="replace").splitlines())
+    lines = Path(path).read_text("utf-8", errors="replace").splitlines()
+    terms = dp.Terms.from_obo(lines)
     above = lru_cache(maxsize=None)(lambda term: frozenset(terms.ancestors(term)))
 
     def below(child: str, parent: str) -> bool:
         return parent in above(child)
 
     below.ancestors = above  # the terms above one term: the true-path rule of the background (16 December 2026)
+    every = term_labels(lines)
+    below.labels = lambda term: every.get(term, frozenset())   # name and every synonym (19 December 2026)
     return below
 
 
-__all__ = ["add_lateral", "add_library", "add_proposed",
-           "attach_profiles", "diagnose", "hpo_below"]
+def label_key(words: str) -> str:
+    """The content words, without order, plural or possessive: how a manifestation's words meet a label."""
+    from ..memory import disease_profiles as dp
+
+    return dp.words_key(re.sub(r"(?<=\w)['\u2019]s\b", "", str(words)))
+
+
+def term_labels(lines: list[str]) -> dict[str, frozenset[str]]:
+    """Each term's name and every synonym of every kind (exact, broad, narrow, related, layperson), as label
+    keys: what a case's coded finding is called."""
+    out: dict[str, set[str]] = {}
+    current = ""
+    for line in lines:
+        if line.startswith(("[Term]", "[Typedef]")):
+            current = ""
+        elif line.startswith("id: "):
+            current = line[4:].strip()
+        elif current and line.startswith("name: "):
+            out.setdefault(current, set()).add(label_key(line[6:].strip()))
+        elif current and line.startswith("synonym: "):
+            m = re.match(r'synonym: "(.*?)"', line)
+            if m:
+                out.setdefault(current, set()).add(label_key(m.group(1)))
+    return {t: frozenset(k for k in v if k) for t, v in out.items()}
+
+
+# (19 December 2026) a manifestation a text states only in words meets the case through the case's own findings:
+# its words against the name and every synonym of each coded finding of this patient, never against all of HPO
+# (a linker over all of HPO was wrong in 2.5 to 55% of its links on GSC+). Exploratory on GSC+: 1 wrong in 1,661
+# matches, no false match in 2,773 trials with the right term absent. Off until the measure on data not seen
+# (VALIDATION, "The case's own labels").
+CASE_LABELS = False
+
+
+def coded_by_case(library: ProfileLibrary, graph: cg.CaseGraph,
+                  below: Callable[[str, str], bool] | None) -> tuple[ProfileLibrary, list[tuple[cg.Disease, cg.Disease]]]:
+    """The library for this case: each manifestation with words only, whose words are a label of exactly one coded
+    finding of the case, takes that finding's code (in a copy: the library is shared by every case)."""
+    labels = getattr(below, "labels", None)
+    if not CASE_LABELS or labels is None:
+        return library, []
+    owner: dict[str, set[str]] = {}
+    for f in graph.findings:
+        if f.concept is not None and f.concept.code:
+            for k in labels(f.concept.curie) | {label_key(f.words)}:
+                if k:
+                    owner.setdefault(k, set()).add(f.concept.curie)
+    if not owner:
+        return library, []
+    changed: list[tuple[cg.Disease, cg.Disease]] = []
+    for profile in library.profiles.values():
+        replaced, touched = [], False
+        for m in profile.manifestations:
+            codes = owner.get(label_key(m.words), set()) if m.concept is None else set()
+            if len(codes) == 1:
+                system, code = next(iter(codes)).split(":", 1)[0], next(iter(codes))
+                replaced.append(dc_replace(m, concept=cg.Concept("HPO" if system == "HP" else system, code)))
+                touched = True
+            else:
+                replaced.append(m)
+        if touched:
+            changed.append((profile, dc_replace(profile, manifestations=replaced, states=[])))
+    if not changed:
+        return library, []
+    view = ProfileLibrary(profiles={**library.profiles, **{new.disease_id: new for _, new in changed}},
+                          by_name=library.by_name, version=library.version, files=library.files)
+    return view, changed
+
+
+__all__ = ["CASE_LABELS", "add_lateral", "add_library", "add_proposed", "attach_profiles", "coded_by_case",
+           "diagnose", "hpo_below", "label_key", "term_labels"]

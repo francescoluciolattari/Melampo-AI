@@ -481,6 +481,35 @@ giudicare il confronto che HPO stesso dichiara; dice solo che nessuna regola olt
 che una pubblicazione afferma come tipo di un termine HPO resta agli interpreti (`reading/normalize.py`), e richiede
 credito.
 
+### Le etichette del caso (19 dicembre 2026, criterio fissato prima del run)
+
+La domanda di Frank dopo il linker HPO: «perché il caso arriva solo come lista di codici? Dovrebbe arrivare con
+codice, descrizione e tutti i sinonimi». È così: ogni reperto di un Phenopacket è un codice con il suo nome, e
+attraverso HPO il codice ha la definizione e i sinonimi di ogni tipo (Macrocephaly: sette esatti, altri larghi e in
+linguaggio comune, «Big head»). Il linker cercava le parole di un testo tra tutti i termini di HPO, e il confronto
+in uso usa solo i sinonimi esatti. La domanda giusta è più stretta: questa manifestazione è uno dei reperti di
+questo paziente?
+
+- **La regola** (`case_diagnosis.coded_by_case`, con `hpo_below(...).labels` e `label_key`): una manifestazione con
+  sole parole prende il codice di un reperto codificato del caso quando le sue parole di contenuto, senza ordine,
+  plurale o genitivo sassone, sono il nome o un sinonimo di qualunque tipo di esattamente uno dei reperti del caso;
+  in una copia del profilo, solo per quel caso; lo sfondo è quello della libreria con la copia al suo posto
+  (`background_replacing`).
+- **Esplorata su GSC+** (disegnata dopo averlo visto, quindi non conta): con il termine giusto tra i reperti del
+  caso, 1.514 corretti, 1 errato, 1.258 senza codice (copertura 55%, contro il 35% del confronto in uso); con il
+  termine giusto assente, nessun falso collegamento in 2.773 prove; 1 errore su 1.661 codici (limite superiore al
+  95% 0,29%).
+- **La misura**: `case-label-bench` (gratuito) sui corpora annotati con HPO non ancora visti (i corpora di
+  PhenoTagger diversi da GSC+, e qualunque altro dato con il suo URL): i termini annotati di ogni documento sono i
+  reperti del caso, le parole di ogni menzione una manifestazione, contro il proprio documento (termine giusto
+  presente) e contro un altro (assente).
+- **Criterio**: il limite superiore al 95% dei collegamenti errati e falsi, tra tutti i codici dati, sotto il 2% sui
+  corpora non visti. Fino ad allora `CASE_LABELS` resta spento; se passa, si accende e si rifanno i banchi (nessun
+  caso peggiore alla fine).
+- **Non coperto**: un reperto del paziente con sole parole contro una manifestazione codificata (i referti del
+  prodotto): i candidati sarebbero tutti i codici della libreria, cioè di nuovo l'errore del linker; serve una
+  misura propria.
+
 ## 6. Limiti noti
 
 - La procedura unica di lettura legge i referti di default e non è ancora misurata da persone (R18): il suo primo run

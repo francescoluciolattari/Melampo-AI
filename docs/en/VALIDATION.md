@@ -458,6 +458,31 @@ retardation" is today HPO's exact synonym of severe intellectual disability, the
 matching HPO itself declares; it says only that no rule beyond it is safe. Linking what a publication states as a
 kind of an HPO term stays with the interpreters (`reading/normalize.py`), which needs credit.
 
+### The case's own labels (19 December 2026, criterion fixed before the run)
+
+The owner's question after the HPO linker: "why does the case arrive only as a list of codes? It should come with
+code, description and every synonym". It does: each finding of a Phenopacket is a code with its name, and through
+HPO the code has its definition and its synonyms of every kind (Macrocephaly: seven exact, others broad and in
+lay words, "Big head"). The linker had looked for a text's words among all of HPO's terms, and only the exact
+synonyms are used by the matching in place. The question to ask is narrower: is this manifestation one of this
+patient's findings?
+
+- **The rule** (`case_diagnosis.coded_by_case`, with `hpo_below(...).labels` and `label_key`): a manifestation with
+  words only takes the code of a coded finding of the case when its content words, without order, plural or
+  possessive, are the name or a synonym of any kind of exactly one of the case's findings; in a copy of the profile,
+  for this case only; the background is the library's with the copy in place (`background_replacing`).
+- **Explored on GSC+** (designed after seeing it, so it does not count): with the right term among the case's
+  findings, 1,514 correct, 1 wrong, 1,258 without a code (coverage 55%, against 35% for the matching in place); with
+  the right term absent, no false match in 2,773 trials; 1 wrong in 1,661 codes (95% upper bound 0.29%).
+- **The measure**: `case-label-bench` (free) on the HPO-annotated corpora not seen before (PhenoTagger's corpora
+  other than GSC+, and any other given by its URL): each document's annotated terms are the case's findings, each
+  mention's words a manifestation, against its own document (right term present) and against another (absent).
+- **Criterion**: the 95% upper bound of the wrong and false matches, among all codes given, under 2% on the unseen
+  corpora. Until then `CASE_LABELS` stays off; if it passes, it is switched on and the benches are run again (no
+  case worse at the end).
+- **Not covered**: a patient's finding in words only against a coded manifestation (the reports of the product):
+  the candidates would be all the library's codes, which is the linker's mistake again; it needs its own measure.
+
 ## 6. Known limits
 
 - The one procedure of reading reads the reports by default and is not measured by people yet (R18): its first run on
