@@ -534,6 +534,9 @@ def main(argv=None) -> int:
                     if leaks(d.citation.get("pmid"), d.citation.get("year")):
                         row["left_out_for_circularity"] = row.get("left_out_for_circularity", 0) + 1
                         continue
+                    if not lc.title_names(d.citation.get("title", ""), names):   # a text of another disease
+                        row["not_about_the_disease"] = row.get("not_about_the_disease", 0) + 1
+                        continue
                     ident = str(d.citation.get("id") or d.citation.get("pmcid") or d.citation.get("doi") or "")
                     yield "sources_index", {"id": ident or hashlib.sha1(str(d.citation).encode()).hexdigest()[:12],
                                             "read": "source", "source": dict(d.citation),
@@ -555,6 +558,9 @@ def main(argv=None) -> int:
                         continue
                     if leaks(r.get("pmid"), r.get("pubYear")):
                         row["left_out_for_circularity"] = row.get("left_out_for_circularity", 0) + 1
+                        continue
+                    if not lc.title_names(r.get("title", ""), names):
+                        row["not_about_the_disease"] = row.get("not_about_the_disease", 0) + 1
                         continue
                     seen.add(ident)
                     yield layer, None, r
@@ -751,6 +757,9 @@ def main(argv=None) -> int:
                         break
                     if leaks(record.get("pmid"), record.get("pubYear")):
                         row["left_out_for_circularity"] = row.get("left_out_for_circularity", 0) + 1
+                        continue
+                    if not lc.title_names(record.get("title", ""), names):
+                        row["not_about_the_disease"] = row.get("not_about_the_disease", 0) + 1
                         continue
                     text = prepared("targeted", record, screen=False)
                     if text is not None:

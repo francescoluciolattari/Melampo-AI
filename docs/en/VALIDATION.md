@@ -420,6 +420,15 @@ licence (BMJ's included), StatPearls, GeneReviews, and the textbooks only from P
 - **Criterion**: the research profiles count if, in the knowledge-present stratum, the documented diagnosis
   before the genetic test enters the top 10 (strict) in more cases with McNemar p < 0.05, and no case is lost at
   the end (final top 10 stays 40/40). Otherwise the result is recorded and the knowledge is not the bottleneck.
+- **First run (19 December 2026, 4.75 USD)**: 3 cases with 5 competitors each, 18 diseases, the index's sources
+  only. The budget reached after 5 diseases (Niemann-Pick type A, sialuria, mucolipidosis II, ALG8-CDG with no
+  text, Hurler): 34 texts, about 0.14 USD a text, abstracts as dear as full texts (the cost is in the
+  verification, not in the length). Found and corrected, for every review: Europe PMC's `TITLE:"Niemann-Pick
+  disease type A"` drops the one-letter word and gave four reviews of type C, read for type A (11 of its 35
+  manifestations); a text is now read for a disease only when its title names it (`title_names`). Of the 168
+  manifestations only a text states, 32 have an HPO code, the only ones a Phenopacket case can meet; and the
+  competitors gain too (Hurler gained vomiting, axial hypotonia, language delay, all in the Niemann-Pick case).
+  At this cost the fair measure on 40 cases (about 200 diseases) would need about 250 USD: beyond the credit.
 - **Whatever the result**: nothing of it enters the product without a legal opinion and, where needed, the
   publishers' licences.
 

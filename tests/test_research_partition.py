@@ -49,3 +49,15 @@ def test_the_research_profiles_join_the_curated_ones_of_the_same_disease(tmp_pat
                             "citations": [{"source": "PubMed abstract", "pmid": "9"}]}]}]}))
     profile = ProfileLibrary.load(lib).profiles["MONDO:1"]
     assert sorted(m.concept.code for m in profile.manifestations) == ["HP:1", "HP:2"]
+
+
+def test_a_text_is_read_for_a_disease_only_when_its_title_names_it():
+    from melampo.memory.literature_connectors import title_names
+
+    assert not title_names("Consensus clinical management guidelines for Niemann-Pick disease type C.",
+                           ["Niemann-Pick disease type A"])
+    assert title_names("Seven novel mutations of the SMPD1 gene in four Chinese patients with Niemann-Pick disease "
+                       "type A and prenatal diagnosis", ["Niemann-Pick disease type A"])
+    assert title_names("Antenatal diagnosis of Hurler's syndrome.", ["Hurler syndrome"])
+    assert title_names("Niemann-Pick disease, type A: a review", ["Niemann-Pick disease type A"])
+    assert not title_names("Mucopolysaccharidosis type II", ["mucopolysaccharidosis type I"])

@@ -27,6 +27,21 @@ def key(m: dict) -> str:
     return concept.get("code") or " ".join(str(m.get("words", "")).lower().split())
 
 
+def named_in_title(profile: dict, names: list[str]) -> dict:
+    """The profile without the citations of a text whose title does not name the disease (19 December 2026: four
+    reviews of Niemann-Pick disease type C had been read for type A); a citation without a title is kept."""
+    from melampo.memory.literature_connectors import title_names
+
+    names = names or [profile.get("words", "")]
+    out = []
+    for m in profile.get("manifestations", []):
+        cites = [c for c in m.get("citations", []) if c.get("source") in CURATED or not c.get("title")
+                 or title_names(c["title"], names)]
+        if cites:
+            out.append({**m, "citations": cites})
+    return {**profile, "manifestations": out}
+
+
 def from_texts(profile: dict) -> dict | None:
     """The profile with only the manifestations a reviewed text states and the curated layer does not: a curated
     manifestation is already in the bench's library, and a second copy of it (without its frequency) would weigh it
@@ -45,10 +60,18 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--review", type=Path, required=True)
     ap.add_argument("--to", type=Path, required=True)
+    ap.add_argument("--mondo", type=Path, help="mondo.obo: the disease's synonyms, for the titles of its texts")
     args = ap.parse_args(argv)
     data = json.loads(args.review.read_text("utf-8"))
-    profiles = [p for p in (from_texts(x) for x in (data.get("profiles", []) if isinstance(data, dict) else data))
-                if p]
+    synonyms: dict[str, list[str]] = {}
+    if args.mondo:
+        from melampo.memory import disease_profiles as dp
+
+        terms = dp.Terms.from_obo(args.mondo.read_text("utf-8", errors="replace").splitlines())
+        synonyms = {i: [terms.names.get(i, "")] + list(terms.synonyms.get(i, [])) for i in terms.names}
+    reviewed = data.get("profiles", []) if isinstance(data, dict) else data
+    profiles = [p for p in (from_texts(named_in_title(x, [x.get("words", "")] + synonyms.get(x.get("disease_id"), [])))
+                            for x in reviewed) if p]
     args.to.parent.mkdir(parents=True, exist_ok=True)
     args.to.write_text(json.dumps({"profiles": profiles}, indent=1, ensure_ascii=False), "utf-8")
     print(json.dumps({"diseases": len(profiles), "manifestations": sum(len(p["manifestations"]) for p in profiles)}))

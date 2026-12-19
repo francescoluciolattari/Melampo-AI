@@ -228,6 +228,17 @@ class NcbiBookshelf(Connector):
         return out
 
 
+def title_names(title: str, names: Iterable[str]) -> bool:
+    """The title names the disease by one of its names, word for word (punctuation and case aside). 19 December
+    2026: Europe PMC's TITLE:"Niemann-Pick disease type A" drops the one-letter word and returned four reviews of
+    Niemann-Pick disease type C, read as if they spoke of type A."""
+    def plain(t: str) -> str:              # "Hurler's syndrome" is Hurler syndrome
+        return dp.norm(re.sub(r"(?<=\w)['\u2019]s\b", "", str(t)))
+
+    text = f" {plain(title)} "
+    return any(f" {plain(n)} " in text for n in names if plain(n))
+
+
 def about(disease_words: Iterable[str], title: str, named: Iterable[str]) -> bool:
     """A document is read for a disease when the index names the disease for it, or its title names it."""
     words = [w for w in disease_words if w]
@@ -424,4 +435,4 @@ def read_sources(disease: str, words: Iterable[str], index: SourcesIndex, *, res
 
 __all__ = ["CONNECTORS", "Connector", "Document", "Documents", "EuropePmcReviews", "NcbiBookshelf", "PdfFolder",
            "PubmedAbstracts", "Reading", "Skipped", "about", "clinical_sections", "fetch", "pdf_text",
-           "profile_sources", "pubmed_articles", "read_sources"]
+           "profile_sources", "pubmed_articles", "read_sources", "title_names"]

@@ -439,6 +439,16 @@ Frank possiede.
 - **Criterio**: i profili di ricerca contano se, nello strato con conoscenza, la diagnosi documentata prima del test
   genetico entra nei primi 10 (stretto) in più casi con McNemar p < 0,05, e nessun caso si perde alla fine (i primi
   10 finali restano 40/40). Altrimenti il risultato si registra e la conoscenza non è il collo di bottiglia.
+- **Primo run (19 dicembre 2026, 4,75 USD)**: 3 casi con 5 concorrenti ciascuno, 18 malattie, solo le fonti
+  dell'indice. Il budget si è esaurito dopo 5 malattie (Niemann-Pick tipo A, sialuria, mucolipidosi II, ALG8-CDG
+  senza testi, Hurler): 34 testi, circa 0,14 USD a testo, gli abstract costano quanto i testi completi (il costo è
+  nella verifica, non nella lunghezza). Trovato e corretto, per ogni revisione: `TITLE:"Niemann-Pick disease type
+  A"` di Europe PMC scarta la parola di una lettera e ha dato quattro revisioni del tipo C, lette per il tipo A (11
+  delle sue 35 manifestazioni); ora un testo si legge per una malattia solo se il titolo la nomina
+  (`title_names`). Delle 168 manifestazioni che solo un testo afferma, 32 hanno un codice HPO, le sole che un caso
+  Phenopacket può incontrare; e guadagnano anche i concorrenti (Hurler ha guadagnato vomito, ipotonia assiale,
+  ritardo del linguaggio, tutti presenti nel caso di Niemann-Pick). A questo costo la misura equa su 40 casi (circa
+  200 malattie) richiederebbe circa 250 USD: oltre il credito.
 - **Qualunque sia il risultato**: nulla entra nel prodotto senza un parere legale e, dove serve, le licenze degli
   editori.
 

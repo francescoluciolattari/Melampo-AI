@@ -74,7 +74,7 @@ jobs:
         if: github.event.inputs.research_run != ''
         run: |
           uv run --no-sync python scripts/research_profiles.py --review research/profiles.json \
-            --to library/profiles/research.json | tee out/research_profiles.json
+            --mondo mondo.obo --to library/profiles/research.json | tee out/research_profiles.json
       - name: Evaluate, in two parts at once
         env:
           MELAMPO_HPOA_PATH: phenotype.filtered.hpoa
