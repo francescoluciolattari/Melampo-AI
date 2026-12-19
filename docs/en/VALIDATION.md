@@ -432,27 +432,31 @@ licence (BMJ's included), StatPearls, GeneReviews, and the textbooks only from P
 - **Whatever the result**: nothing of it enters the product without a legal opinion and, where needed, the
   publishers' licences.
 
-### The HPO linker (19 December 2026, criterion fixed before the run)
+### The HPO linker (19 December 2026): not adopted
 
 The first research run showed where knowledge is lost: of the 168 manifestations only a text stated, 32 had an HPO
-code, and a Phenopacket case meets a profile only through HPO codes. A publication's finding takes an HPO term only
-when its meaning is the same (`reading/normalize.py`); otherwise it becomes a concept of the thesaurus, which no
-case meets. `memory/hpo_linker.py` proposes, without any model, the term a finding is (or is a kind of), in stages:
-`exact` (name or exact synonym), `variant` (the same content words without order, plural or possessive),
-`contained` (the longest run of its words that is a term, which the finding says more of: "tremor of one side of
-the body" is a tremor; refused when a word puts it elsewhere or in doubt: absent, family, risk...). Only HPO's
-phenotypic abnormalities, never a modifier ("Progressive").
+code, and a Phenopacket case meets a profile only through HPO codes. A linker without any model was tried, in
+stages: `exact` (name or exact synonym, what `Terms.find` already does), `variant` (the same content words without
+order, plural or possessive), `contained` (the longest run of the words that is a term, refused for absent, family,
+risk...), phenotypic abnormalities only. Measured on GSC+ (Lobo et al. 2017, from Groza et al. 2015: 2,773
+mentions in 228 PubMed abstracts annotated by curators; only the annotations read; workflow run of 19 December).
+Criterion fixed before the run: a stage is used when the 95% upper bound of its errors is under 2%, a term at or
+above the gold one counting as correct.
 
-- **Gold**: GSC+ (Lobo et al. 2017, from Groza et al. 2015), 228 PubMed abstracts with every phenotype mention
-  annotated by curators; only the annotations are read, the abstracts never (workflow `hpo-linking-bench`, free).
-- **Outcomes**: correct (the gold term or one above it: saying less is never wrong), wrong (any other, a term below
-  included), abstained.
-- **Criterion**: a stage is used when the 95% upper bound of its errors is under 2%; `contained` also by the length
-  of the run it found (one word, two or more), and only the lengths that pass.
-- **What it can give at most**: on the first research run's 168 manifestations, 20 exact, 1 variant, 3 contained:
-  the gap is mostly words no rule maps (an enlarged head circumference is macrocephaly) and findings HPO does not
-  hold (histology, genes). A stage that passes then gives the terms as "kind of" for the ranking, never as a label
-  of the thesaurus.
+| Stage | Links | Correct | Correct, broader | Wrong | 95% upper bound |
+|---|---|---|---|---|---|
+| exact | 968 (34.9%) | 915 | 28 | 25 | 3.6% |
+| variant | 364 (13.1%) | 332 | 23 | 9 | 4.3% |
+| contained | 133 (4.8%) | 28 | 41 | 64 | 55.6% |
+
+No stage passes: `variant` and `contained` are not adopted and removed (the code kept as a patch in the notes).
+`contained` is wrong in half its links (a run of words is not what the finding is: "anomalies of the collecting
+system" became collectionism, "cleft lip and palate" a cleft lip only). `variant` loses meaning with the plural ("lipomas" is multiple lipomas). The `exact` matching in use
+also disagrees with the curators in 25 mentions (2.6%), but mostly where GSC+ chose an older term: "severe mental
+retardation" is today HPO's exact synonym of severe intellectual disability, the curators wrote profound (11 of the
+25); "flat face" and "pulmonary valve atresia" are HPO terms the curators did not use. So GSC+ cannot judge the
+matching HPO itself declares; it says only that no rule beyond it is safe. Linking what a publication states as a
+kind of an HPO term stays with the interpreters (`reading/normalize.py`), which needs credit.
 
 ## 6. Known limits
 

@@ -452,28 +452,34 @@ Frank possiede.
 - **Qualunque sia il risultato**: nulla entra nel prodotto senza un parere legale e, dove serve, le licenze degli
   editori.
 
-### Il linker HPO (19 dicembre 2026, criterio fissato prima del run)
+### Il linker HPO (19 dicembre 2026): non adottato
 
 Il primo run di ricerca ha mostrato dove si perde la conoscenza: delle 168 manifestazioni affermate solo da un
-testo, 32 avevano un codice HPO, e un caso Phenopacket incontra un profilo solo attraverso i codici HPO. Un reperto
-di una pubblicazione prende un termine HPO solo se il significato è lo stesso (`reading/normalize.py`); altrimenti
-diventa un concetto del thesaurus, che nessun caso incontra. `memory/hpo_linker.py` propone, senza alcun modello, il
-termine che un reperto è (o di cui è un tipo), per stadi: `exact` (nome o sinonimo esatto), `variant` (le stesse
-parole di contenuto senza ordine, plurale o genitivo sassone), `contained` (la sequenza più lunga delle sue parole
-che è un termine, di cui il reperto dice di più: «tremor of one side of the body» è un tremore; rifiutato quando una
-parola lo mette altrove o in dubbio: absent, family, risk...). Solo le anomalie fenotipiche di HPO, mai un
-modificatore («Progressive»).
+testo, 32 avevano un codice HPO, e un caso Phenopacket incontra un profilo solo attraverso i codici HPO. È stato
+provato un linker senza alcun modello, per stadi: `exact` (nome o sinonimo esatto, ciò che `Terms.find` fa già),
+`variant` (le stesse parole di contenuto senza ordine, plurale o genitivo sassone), `contained` (la sequenza più
+lunga delle parole che è un termine, rifiutata per absent, family, risk...), solo anomalie fenotipiche. Misurato su
+GSC+ (Lobo et al. 2017, da Groza et al. 2015: 2.773 menzioni in 228 abstract PubMed annotate dai curatori; lette
+solo le annotazioni; run del workflow del 19 dicembre). Criterio fissato prima del run: uno stadio si usa quando il
+limite superiore al 95% dei suoi errori è sotto il 2%, e un termine uguale o sopra quello del gold conta come
+corretto.
 
-- **Gold**: GSC+ (Lobo et al. 2017, da Groza et al. 2015), 228 abstract PubMed con ogni menzione di fenotipo
-  annotata dai curatori; si leggono solo le annotazioni, mai gli abstract (workflow `hpo-linking-bench`, gratuito).
-- **Esiti**: corretto (il termine del gold o uno sopra: dire di meno non è mai sbagliato), errato (qualunque altro,
-  anche un termine sotto), astenuto.
-- **Criterio**: uno stadio si usa quando il limite superiore al 95% dei suoi errori è sotto il 2%; `contained` anche
-  per la lunghezza della sequenza trovata (una parola, due o più), e solo le lunghezze che passano.
-- **Quanto può dare al massimo**: sulle 168 manifestazioni del primo run di ricerca, 20 exact, 1 variant, 3
-  contained: la lacuna è soprattutto di parole che nessuna regola collega (una circonferenza cranica aumentata è una
-  macrocefalia) e di reperti che HPO non contiene (istologia, geni). Uno stadio che passa darà poi i termini come «è
-  un tipo di» per la classifica, mai come etichetta del thesaurus.
+| Stadio | Collegamenti | Corretti | Corretti, più generali | Errati | Limite superiore 95% |
+|---|---|---|---|---|---|
+| exact | 968 (34,9%) | 915 | 28 | 25 | 3,6% |
+| variant | 364 (13,1%) | 332 | 23 | 9 | 4,3% |
+| contained | 133 (4,8%) | 28 | 41 | 64 | 55,6% |
+
+Nessuno stadio passa: `variant` e `contained` non sono adottati e sono tolti (il codice resta come patch nelle
+note). `contained` sbaglia metà dei collegamenti (una sequenza di parole non è ciò che il reperto è: «anomalies of the
+collecting system» è diventato collezionismo, «cleft lip and palate» solo labbro leporino). `variant`
+perde significato con il plurale («lipomas» sono lipomi multipli). Anche il confronto `exact` in uso discorda dai
+curatori in 25 menzioni (2,6%), ma soprattutto dove GSC+ ha scelto un termine più vecchio: «severe mental
+retardation» è oggi sinonimo esatto HPO di disabilità intellettiva grave, i curatori hanno scritto profonda (11 dei
+25); «flat face» e «pulmonary valve atresia» sono termini HPO che i curatori non hanno usato. Quindi GSC+ non può
+giudicare il confronto che HPO stesso dichiara; dice solo che nessuna regola oltre quello è sicura. Collegare ciò
+che una pubblicazione afferma come tipo di un termine HPO resta agli interpreti (`reading/normalize.py`), e richiede
+credito.
 
 ## 6. Limiti noti
 
