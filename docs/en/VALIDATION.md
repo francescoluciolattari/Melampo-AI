@@ -317,6 +317,9 @@ from open-access case reports, MIT licence). Each presentation is read by the on
 the whole pipeline runs on it; the documented diagnosis is kept apart, and a case whose presentation states it is
 rejected (`evaluation/case_corpus.py`).
 
+- **No circularity (20 December 2026)**: the HPO annotations citing a case's own article (its PMCID turned into a
+  PubMed id by NCBI's ID converter, `published_cases.py pmids`) are left out of the curated profiles and of the
+  concept graph, as on Phenopacket Store.
 - **What is evaluated**: only the cases whose documented diagnosis has a profile in the knowledge Release used;
   `coverage` counts them with no model and no cost. The others measure the library, not the path.
 - **The measure**: the position of the documented diagnosis in `case_diagnosis`'s ranking -- top 1, 3 and 5, each
@@ -494,6 +497,13 @@ patient's findings?
   stays as it is; the rule acts on what the texts add (the research partition, the reviews, the product).
 - **Not covered**: a patient's finding in words only against a coded manifestation (the reports of the product):
   the candidates would be all the library's codes, which is the linker's mistake again; it needs its own measure.
+- **The opposite direction (20 December 2026, criterion fixed before the run)**: a patient's finding in words only
+  (the reports of the product) against coded manifestations. The candidates cannot be all of HPO (the linker's
+  mistake); they would be the manifestations of the first 20 hypotheses, a few hundred codes. `case-label-bench`
+  measures it on the same unseen corpora with pools of 100, 500 and 2,000 distinct codes (the mention's own document's
+  terms with others drawn with a fixed seed; without its own for the right term absent). Criterion: at 500 codes the
+  95% upper bound of the wrong and false matches under 2%; if it passes, the finding in words takes the code of the
+  one manifestation of the first 20 hypotheses it names, and the ranking is computed again once; else not built.
 
 ## 6. Known limits
 

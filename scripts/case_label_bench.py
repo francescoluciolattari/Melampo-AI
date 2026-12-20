@@ -229,11 +229,55 @@ def _shape(node, depth: int = 0):
     return type(node).__name__
 
 
+def measure_pools(mentions, hpo: dp.Terms, labels: dict[str, frozenset[str]], moved: dict[str, str],
+                  sizes: list[int], seed: int = 2) -> dict:
+    """The opposite direction (20 December 2026): a patient's finding in words only against the codes of many
+    manifestations (the first hypotheses' manifestations: a few hundred codes). A pool is the mention's own document's
+    terms and other documents' terms, drawn with a fixed seed until it holds ``size`` distinct codes; the same pool
+    without the own document's terms is the right term absent. The same rule: the words a label of exactly one code."""
+    clean, by_doc = [], defaultdict(set)
+    for doc, words, gold in mentions:
+        gold = moved.get(gold, gold)
+        if gold in hpo.names:
+            clean.append((doc, words, gold))
+            by_doc[doc].add(gold)
+    docs = sorted(by_doc)
+    out = {}
+    for size in sizes:
+        rng = random.Random(seed + size)
+        p, a, pooled = Counter(), Counter(), []
+        for doc, words, gold in clean:
+            above = set(hpo.ancestors(gold)) | {gold}
+            others, order = set(), [d for d in docs if d != doc]
+            rng.shuffle(order)
+            for d in order:
+                if len(others | by_doc[doc]) >= size:
+                    break
+                others |= by_doc[d]
+            key = label_key(words)
+            for pool, counter, wrong in ((others | by_doc[doc], p, "wrong"), (others - by_doc[doc], a, "false")):
+                owners = {t for t in pool if key and key in labels.get(t, frozenset())}
+                code = next(iter(owners)) if len(owners) == 1 else ""
+                counter["none" if not code else "correct" if code in above else wrong] += 1
+            pooled.append(len(others | by_doc[doc]))
+        codes = p["correct"] + p["wrong"] + a["correct"] + a["false"]
+        errors = p["wrong"] + a["false"]
+        out[str(size)] = {"pool_codes_median": sorted(pooled)[len(pooled) // 2] if pooled else 0,
+                          "right_term_present": dict(p), "right_term_absent": dict(a), "codes_given": codes,
+                          "errors": errors,
+                          "errors_upper_95": round(upper_error_bound(errors, codes), 4) if codes else 1.0,
+                          "coverage_present": round(p["correct"] / len(clean), 4) if clean else 0.0,
+                          "passes": bool(codes) and upper_error_bound(errors, codes) < 0.02}
+    return out
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--hpo", type=Path, required=True)
     ap.add_argument("--corpora", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--pools", default="100,500,2000",
+                    help="the opposite direction: pool sizes in distinct codes (VALIDATION: 500 decides)")
     args = ap.parse_args(argv)
     lines = args.hpo.read_text("utf-8", errors="replace").splitlines()
     hpo, labels, moved = dp.Terms.from_obo(lines), term_labels(lines), replacements(lines)
@@ -266,6 +310,9 @@ def main(argv: list[str]) -> int:
                          "errors_upper_95": round(bound, 4),
                          "coverage_present": round(p["correct"] / len(unseen_rows), 4) if unseen_rows else 0.0,
                          "passes": bool(unseen_rows) and bound < 0.02}
+    unseen = [(r["document"], r["words"], r["gold"]) for r in unseen_rows]
+    sizes = [int(x) for x in args.pools.split(",") if x.strip()]
+    summary["opposite_direction"] = measure_pools(unseen, hpo, labels, moved, sizes) if unseen and sizes else {}
     (args.out / "summary.json").write_text(json.dumps(summary, indent=1), "utf-8")
     print(json.dumps(summary, indent=1))
     return 0

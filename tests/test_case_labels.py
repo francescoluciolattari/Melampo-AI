@@ -97,3 +97,5 @@ def test_the_bench_counts_wrong_and_false_matches_and_sets_aside_the_seen_corpus
     assert s["corpora"]["GSC"]["seen_before"] and not s["corpora"]["ID68"]["seen_before"]
     assert s["unseen"]["mentions"] == 3 and s["unseen"]["errors"] == 0
     assert s["corpora"]["ID68"]["right_term_present"] == {"correct": 3}
+    pools = s["opposite_direction"]
+    assert set(pools) == {"100", "500", "2000"} and pools["500"]["errors"] == 0

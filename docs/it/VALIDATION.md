@@ -328,6 +328,9 @@ casi da case report ad accesso aperto, licenza MIT). Ogni presentazione è letta
 pubblico e su di essa gira tutta la pipeline; la diagnosi documentata è tenuta a parte, e un caso la cui
 presentazione la dice è scartato (`evaluation/case_corpus.py`).
 
+- **Nessuna circolarità (20 dicembre 2026)**: le annotazioni HPO che citano l'articolo del caso stesso (il suo PMCID
+  convertito in PubMed id dal convertitore di NCBI, `published_cases.py pmids`) sono tolte dai profili curati e dal
+  grafo dei concetti, come su Phenopacket Store.
 - **Che cosa si valuta**: solo i casi la cui diagnosi documentata ha un profilo nella Release della conoscenza
   usata; `coverage` li conta senza modelli e senza costo. Gli altri misurano la libreria, non il percorso.
 - **La misura**: la posizione della diagnosi documentata nell'ordine di `case_diagnosis` -- primi 1, 3 e 5,
@@ -522,6 +525,14 @@ questo paziente?
 - **Non coperto**: un reperto del paziente con sole parole contro una manifestazione codificata (i referti del
   prodotto): i candidati sarebbero tutti i codici della libreria, cioè di nuovo l'errore del linker; serve una
   misura propria.
+- **La direzione opposta (20 dicembre 2026, criterio fissato prima del run)**: un reperto del paziente con sole
+  parole (i referti del prodotto) contro manifestazioni codificate. I candidati non possono essere tutto HPO
+  (l'errore del linker); sarebbero le manifestazioni delle prime 20 ipotesi, alcune centinaia di codici.
+  `case-label-bench` la misura sugli stessi corpora non visti con insiemi di 100, 500 e 2.000 codici distinti (i
+  termini del documento della menzione con altri estratti con seme fisso; senza i propri per il termine giusto
+  assente). Criterio: a 500 codici il limite superiore al 95% dei collegamenti errati e falsi sotto il 2%; se passa,
+  il reperto a parole prende il codice dell'unica manifestazione delle prime 20 ipotesi che nomina, e la classifica
+  si ricalcola una volta; altrimenti non si costruisce.
 
 ## 6. Limiti noti
 

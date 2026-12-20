@@ -78,9 +78,15 @@ jobs:
           curl -sSL --fail -o doid.owl https://purl.obolibrary.org/obo/doid.owl
           curl -sSL --fail -o symp.obo https://purl.obolibrary.org/obo/symp.obo
           mkdir -p out
+          # no circularity (20 December 2026): the annotations citing a case's own article are left out, for the
+          # profiles AND the concept graph, as on Phenopacket Store; a case whose article has no PubMed id is said
+          uv run --no-sync python scripts/published_cases.py pmids --cases cases.jsonl --out out | tee out/pmids.json
+          uv run --no-sync python scripts/phenopacket_cases.py filter-hpoa --cases cases.jsonl \
+            --hpoa phenotype.hpoa --exclude out/pmids.txt --to phenotype.filtered.hpoa | tee out/hpoa_filter.json
+          mv phenotype.filtered.hpoa phenotype.hpoa
           uv run --no-sync python scripts/curated_profiles.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.hpoa \
             --doid-owl doid.owl --symp symp.obo --release-profiles knowledge/profiles.json \
-            --release-names knowledge/names.json --out library
+            --release-names knowledge/names.json --exclude-references out/pmids.txt --out library
           cp library/counts.json out/library_counts.json
       - name: The previous run
         if: github.event.inputs.resume_run != ''

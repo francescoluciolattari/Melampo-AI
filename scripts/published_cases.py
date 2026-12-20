@@ -64,6 +64,33 @@ def load(path: Path, corpus: str) -> cc.LoadReport:
     return cc.load_medcasereasoning(lines) if corpus == "medcasereasoning" else cc.load_pmc_patients(lines)
 
 
+IDCONV = "https://www.ncbi.nlm.nih.gov/pmc/utils/idconv/v1.0/"
+
+
+def case_pmids(pmcids: list[str], fetch=None) -> tuple[list[str], list[str]]:
+    """The PubMed ids of the cases' articles (20 December 2026), through NCBI's ID converter, 200 at a time: the HPO
+    annotations that cite them are left out of the curated profiles and of the concept graph, as on Phenopacket
+    Store, so that no case is judged by a profile made from its own report. Returns (``PMID:...`` lines, the PMCIDs
+    the converter gave no PubMed id)."""
+    import urllib.parse
+    import urllib.request
+
+    def default(url: str) -> dict:
+        with urllib.request.urlopen(url, timeout=60) as r:
+            return json.loads(r.read().decode("utf-8"))
+
+    fetch = fetch or default
+    found: dict[str, str] = {}
+    ids = sorted({i.strip() for i in pmcids if str(i).strip().upper().startswith("PMC")})
+    for start in range(0, len(ids), 200):
+        query = urllib.parse.urlencode({"ids": ",".join(ids[start:start + 200]), "format": "json",
+                                        "tool": "melampo", "email": "frankltr@users.noreply.github.com"})
+        for rec in fetch(f"{IDCONV}?{query}").get("records", []):
+            if rec.get("pmid") and rec.get("pmcid"):
+                found[str(rec["pmcid"]).upper()] = f"PMID:{rec['pmid']}"
+    return sorted(set(found.values())), [i for i in ids if i.upper() not in found]
+
+
 def library_from(path: str, names: str = "", keep: bool = False):
     """The profiles of a knowledge Release: its ``profiles.json`` with ``names.json`` (the same content and the same
     version as its ``knowledge.db``, without starting FalkorDBLite), or any path ``MELAMPO_DISEASE_PROFILES`` takes."""
@@ -207,7 +234,7 @@ def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("coverage", "estimate", "run", "summary"))
+    ap.add_argument("cmd", choices=("pmids", "coverage", "estimate", "run", "summary"))
     ap.add_argument("--corpus", choices=("medcasereasoning", "pmc_patients"), default="medcasereasoning")
     ap.add_argument("--cases", type=Path, required=True, help="the corpus file (JSONL or Parquet)")
     ap.add_argument("--profiles", default="", help="MELAMPO_DISEASE_PROFILES: profiles.json, a folder or a knowledge.db")
@@ -222,6 +249,11 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     report = load(args.cases, args.corpus)
+    if args.cmd == "pmids":       # the cases' articles, for the leak-free annotations (written to --out)
+        lines, missing = case_pmids([c.case_id for c in report.cases])
+        (args.out / "pmids.txt").write_text("\n".join(lines) + "\n", "utf-8")
+        print(json.dumps({"cases": len(report.cases), "pmids": len(lines), "without_pmid": len(missing)}))
+        return 0
     library = library_from(args.profiles, args.names, keep=args.cmd == "run") if args.profiles else None
     if args.cmd == "coverage":
         got = coverage(report, library)
