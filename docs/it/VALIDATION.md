@@ -333,6 +333,14 @@ presentazione la dice è scartato (`evaluation/case_corpus.py`).
 - **Nessuna circolarità (20 dicembre 2026)**: le annotazioni HPO che citano l'articolo del caso stesso (il suo PMCID
   convertito in PubMed id dal convertitore di NCBI, `published_cases.py pmids`) sono tolte dai profili curati e dal
   grafo dei concetti, come su Phenopacket Store.
+- **Copertura e stima (20 dicembre 2026)**: 837 casi, 60 scartati (la presentazione dice la diagnosi), 191 con un
+  profilo; la stima per 15 casi è al massimo 2,46 USD (circa 0,16 USD a caso: i 191 richiederebbero circa 31 USD).
+  I 646 senza profilo sono soprattutto malattie comuni che la conoscenza curata non contiene come tali (sclerosi
+  multipla, tubercolosi, malattia di Crohn, linfoma di Hodgkin, sindrome di Guillain-Barré, sifilide: HPO annota le
+  malattie rare e i sottotipi di queste, non la malattia comune). Un nome scritto senza apostrofo («whipples
+  disease», come MedCaseReasoning scrive i genitivi) non trova un profilo: una correzione statica delle parole è
+  stata proposta e scartata (Frank, 20 dicembre 2026: servono direttive, non correzioni statiche); questi casi
+  contano come senza profilo.
 - **Che cosa si valuta**: solo i casi la cui diagnosi documentata ha un profilo nella Release della conoscenza
   usata; `coverage` li conta senza modelli e senza costo. Gli altri misurano la libreria, non il percorso.
 - **La misura**: la posizione della diagnosi documentata nell'ordine di `case_diagnosis` -- primi 1, 3 e 5,

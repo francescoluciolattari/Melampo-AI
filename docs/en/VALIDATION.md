@@ -322,6 +322,14 @@ rejected (`evaluation/case_corpus.py`).
 - **No circularity (20 December 2026)**: the HPO annotations citing a case's own article (its PMCID turned into a
   PubMed id by NCBI's ID converter, `published_cases.py pmids`) are left out of the curated profiles and of the
   concept graph, as on Phenopacket Store.
+- **Coverage and estimate (20 December 2026)**: 837 cases, 60 rejected (the presentation states the diagnosis), 191
+  with a profile; the estimate for 15 cases is at most 2.46 USD (about 0.16 USD a case: the 191 would need about 31
+  USD). The 646 without a profile are mostly common diseases the curated knowledge does not hold as such (multiple
+  sclerosis, tuberculosis, Crohn disease, Hodgkin lymphoma, Guillain-Barré syndrome, syphilis: HPO annotates rare
+  diseases and the subtypes of these, not the common disease). A name written without its apostrophe
+  ("whipples disease", as MedCaseReasoning writes possessives) finds no profile: a static correction of the words
+  was proposed and refused (Frank, 20 December 2026: directives, not static corrections); such cases count as
+  without a profile.
 - **What is evaluated**: only the cases whose documented diagnosis has a profile in the knowledge Release used;
   `coverage` counts them with no model and no cost. The others measure the library, not the path.
 - **The measure**: the position of the documented diagnosis in `case_diagnosis`'s ranking -- top 1, 3 and 5, each
