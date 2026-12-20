@@ -99,3 +99,32 @@ def test_the_bench_counts_wrong_and_false_matches_and_sets_aside_the_seen_corpus
     assert s["corpora"]["ID68"]["right_term_present"] == {"correct": 3}
     pools = s["opposite_direction"]
     assert set(pools) == {"100", "500", "2000"} and pools["500"]["errors"] == 0
+
+
+def test_a_finding_in_words_takes_the_code_of_the_one_manifestation_of_the_first_hypotheses(tmp_path):
+    below = _below(tmp_path)
+    g = cg.CaseGraph("c2")
+    g.findings.append(cg.Finding("f1", "case", "seizures", cg.Provenance("case", "seizures")))
+    g.findings.append(cg.Finding("f2", "case", "tongue tremor", cg.Provenance("case", "tongue tremor")))
+    lib = _library()
+    coded = cd.code_findings(g, [lib.profiles["MONDO:2"]], below)
+    assert coded == [{"finding": "f1", "words": "seizures", "code": "HP:0001250"}]
+    assert g.findings[0].concept.curie == "HP:0001250" and g.findings[0].words == "seizures"
+    assert g.findings[0].details["concept_from"].startswith("case_labels")
+    assert g.findings[1].concept is None
+
+
+def test_diagnose_codes_the_findings_in_words_then_runs_once(tmp_path):
+    below = _below(tmp_path)
+    g = cg.CaseGraph("c3")
+    g.findings.append(cg.Finding("f0", "case", "Macrocephaly", cg.Provenance("case", "Macrocephaly"),
+                                 concept=cg.Concept("HPO", "HP:0000256")))
+    g.findings.append(cg.Finding("f1", "case", "seizures", cg.Provenance("case", "seizures")))
+    lib = ProfileLibrary()
+    lib.add(cg.Disease("MONDO:3", "candidate_diseases", "d3", "test", manifestations=[
+        cg.Manifestation("m4", "Macrocephaly", concept=cg.Concept("HPO", "HP:0000256")),
+        cg.Manifestation("m5", "Seizure", concept=cg.Concept("HPO", "HP:0001250"))]))
+    out = cd.diagnose(g, lib, below=below)
+    # the coded finding brings the hypothesis; the finding in words takes the code of one of its manifestations
+    assert out["coded_findings"] == [{"finding": "f1", "words": "seizures", "code": "HP:0001250"}]
+    assert out["ranking"][0]["words"] == "d3"

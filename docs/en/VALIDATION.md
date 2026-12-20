@@ -111,6 +111,8 @@ Newest first. Detail of each run: the document named in the last column, in the 
 
 | Date | Question | Result | Decision | Detail |
 |---|---|---|---|---|
+| 2026-12-20 | The opposite direction of the case's labels, on corpora not seen (criterion fixed before: 500 codes, under 2%) | 500 codes: 2 wrong or false in 826 codes, bound 0.76%; coverage 66% | **Adopted** (`CASE_LABELS_FINDINGS`) | `reasoning/case_diagnosis.py`, `scripts/case_label_bench.py` |
+| 2026-12-20 | published-cases: coverage, without circularity | 837 cases, 60 rejected (the presentation states the diagnosis), 191 with a profile; the 837 articles' PubMed ids cited by no HPO annotation (0 lines removed) | Estimate before any paid run | `scripts/published_cases.py` |
 | 2026-12-19 | The case's own labels on corpora not seen (criterion fixed before: wrong and false matches under 2%, 95% bound) | ID-68 (866 mentions, 68 notes) and GeneReviews (352 mentions, 10 chapters): 1 wrong in 866 codes (a gold error: developmental dysplasia of the hip annotated as global developmental delay), no false match, bound 0.55%; coverage with the right term present 65%. GSC+ (seen) 0 in 1,350 | **Adopted** (`CASE_LABELS`). No bench changes: every manifestation of the curated library has a code; it acts on what texts add | `reasoning/case_diagnosis.py`, `scripts/case_label_bench.py` |
 | 2026-12-19 | The HPO linker without a model, on GSC+ (criterion fixed before: each stage under 2%) | exact 968 links, 25 wrong (3.6%, mostly older terms chosen by the curators); variant 364, 9 wrong (4.3%, the plural changes the meaning); contained 133, 64 wrong (55.6%) | **Not adopted**, code removed (kept as a patch in the notes) | `claude/linker_hpo_non_adottato_2026-12-19` |
 | 2026-12-19 | The research partition, first run (3 missed cases with 5 competitors each, index sources only) | 4.75 USD for 5 diseases, 34 texts, about 0.14 USD a text; four reviews of Niemann-Pick type C read for type A (Europe PMC drops the one-letter word): corrected for every review, a text is read for a disease only when its title names it; 32 of 168 text-only manifestations with an HPO code; the competitors gain too | Spending stopped: the fair measure on 40 cases would need about 250 USD | `scripts/disease_review.py`, `scripts/research_profiles.py` |
@@ -504,6 +506,13 @@ patient's findings?
   terms with others drawn with a fixed seed; without its own for the right term absent). Criterion: at 500 codes the
   95% upper bound of the wrong and false matches under 2%; if it passes, the finding in words takes the code of the
   one manifestation of the first 20 hypotheses it names, and the ranking is computed again once; else not built.
+- **Result of the opposite direction (20 December 2026): adopted.** Pools of 100 codes: 1 wrong in 794 codes;
+  500 codes: 1 wrong and 1 false match in 826 codes, 95% upper bound 0.76%, under the 2% fixed before; coverage with
+  the right term present 66%. The pool of 2,000 could not be reached (the unseen corpora hold about 560 distinct
+  codes): it is the same as 500. `CASE_LABELS_FINDINGS` is on: a first pass on a copy of the case gives the first
+  20 hypotheses, the finding in words takes the code of the one manifestation of theirs it names (the fact keeps its
+  words and says where the code came from, `details.concept_from`), and the path runs once on the case. A finding
+  in words cannot bring a hypothesis by itself: only the coded findings do.
 
 ## 6. Known limits
 

@@ -272,7 +272,7 @@ una volta (16 dicembre 2026), la regola del percorso vero nello sfondo e nelle a
 predefinito di LIRICAL, 100%, quando il reperto è presente (18 dicembre). Una manifestazione che un testo afferma solo
 a parole prende il codice di un reperto di questo caso quando le sue parole sono il nome o un sinonimo di esattamente
 uno dei reperti codificati del caso (`case_diagnosis.coded_by_case`, 19 dicembre: 1 errore su 866 codici su corpora
-non visti; VALIDATION, «Le etichette del caso»). Il risultato porta solo i conteggi (`case_graph`); il grafo resta
+non visti; VALIDATION, «Le etichette del caso»); al contrario, un reperto del caso solo a parole prende il codice dell'unica manifestazione delle prime 20 ipotesi che nomina, e il percorso gira ancora una volta (20 dicembre). Il risultato porta solo i conteggi (`case_graph`); il grafo resta
 con il caso.
 
 ### Il ramo dei farmaci e i profili delle malattie (15 novembre 2026)

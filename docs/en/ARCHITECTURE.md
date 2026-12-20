@@ -264,7 +264,9 @@ general than a manifestation is accounted for), and an annotation without a freq
 100% when its finding is present (18 December). A manifestation a text states only in words takes the code of a
 finding of this case when its words are the name or a synonym of exactly one of the case's coded findings
 (`case_diagnosis.coded_by_case`, 19 December: 1 wrong in 866 codes on corpora not seen; VALIDATION, "The case's own
-labels"). The result carries only the counts (`case_graph`); the graph stays with the case.
+labels"); the other way, a finding of the case in words only takes the code of the one manifestation of the first
+20 hypotheses it names, and the path runs once more (20 December). The result carries only the counts
+(`case_graph`); the graph stays with the case.
 
 ### The drug branch and the disease profiles (15 November 2026)
 

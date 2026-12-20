@@ -112,6 +112,8 @@ Dal più recente. Il dettaglio di ogni run è nel documento indicato nell'ultima
 
 | Data | Domanda | Risultato | Decisione | Dettaglio |
 |---|---|---|---|---|
+| 2026-12-20 | La direzione opposta delle etichette del caso, su corpora non visti (criterio fissato prima: 500 codici, sotto il 2%) | 500 codici: 2 errati o falsi su 826 codici, limite 0,76%; copertura 66% | **Adottata** (`CASE_LABELS_FINDINGS`) | `reasoning/case_diagnosis.py`, `scripts/case_label_bench.py` |
+| 2026-12-20 | published-cases: copertura, senza circolarità | 837 casi, 60 scartati (la presentazione dice la diagnosi), 191 con un profilo; i PubMed id dei 837 articoli non sono citati da nessuna annotazione HPO (0 righe tolte) | Stima prima di ogni run a pagamento | `scripts/published_cases.py` |
 | 2026-12-19 | Le etichette del caso su corpora non visti (criterio fissato prima: collegamenti errati e falsi sotto il 2%, limite al 95%) | ID-68 (866 menzioni, 68 note) e GeneReviews (352 menzioni, 10 capitoli): 1 errore su 866 codici (del gold: displasia evolutiva dell'anca annotata come ritardo globale dello sviluppo), nessun falso collegamento, limite 0,55%; copertura con il termine giusto presente 65%. GSC+ (visto) 0 su 1.350 | **Adottata** (`CASE_LABELS`). I banchi non cambiano: ogni manifestazione della libreria curata ha un codice; agisce su ciò che aggiungono i testi | `reasoning/case_diagnosis.py`, `scripts/case_label_bench.py` |
 | 2026-12-19 | Il linker HPO senza modello, su GSC+ (criterio fissato prima: ogni stadio sotto il 2%) | exact 968 collegamenti, 25 errati (3,6%, soprattutto termini vecchi scelti dai curatori); variant 364, 9 errati (4,3%, il plurale cambia il significato); contained 133, 64 errati (55,6%) | **Non adottato**, codice tolto (conservato come patch nelle note) | `claude/linker_hpo_non_adottato_2026-12-19` |
 | 2026-12-19 | La partizione di ricerca, primo run (3 casi persi con 5 concorrenti ciascuno, solo fonti dell'indice) | 4,75 USD per 5 malattie, 34 testi, circa 0,14 USD a testo; quattro revisioni di Niemann-Pick tipo C lette per il tipo A (Europe PMC scarta la parola di una lettera): corretto per ogni revisione, un testo si legge per una malattia solo se il titolo la nomina; 32 delle 168 manifestazioni solo da testi con un codice HPO; guadagnano anche i concorrenti | Spesa fermata: la misura equa su 40 casi richiederebbe circa 250 USD | `scripts/disease_review.py`, `scripts/research_profiles.py` |
@@ -533,6 +535,14 @@ questo paziente?
   assente). Criterio: a 500 codici il limite superiore al 95% dei collegamenti errati e falsi sotto il 2%; se passa,
   il reperto a parole prende il codice dell'unica manifestazione delle prime 20 ipotesi che nomina, e la classifica
   si ricalcola una volta; altrimenti non si costruisce.
+- **Risultato della direzione opposta (20 dicembre 2026): adottata.** Insiemi di 100 codici: 1 errore su 794
+  codici; 500 codici: 1 errore e 1 falso collegamento su 826 codici, limite superiore al 95% 0,76%, sotto il 2%
+  fissato prima; copertura con il termine giusto presente 66%. L'insieme di 2.000 non si è potuto raggiungere (i
+  corpora non visti contengono circa 560 codici distinti): è uguale a quello di 500. `CASE_LABELS_FINDINGS` è
+  acceso: un primo passaggio su una copia del caso dà le prime 20 ipotesi, il reperto a parole prende il codice
+  dell'unica loro manifestazione che nomina (il fatto conserva le parole e dice da dove viene il codice,
+  `details.concept_from`), e il percorso gira una volta sul caso. Un reperto a parole non può portare un'ipotesi da
+  solo: lo fanno solo i reperti codificati.
 
 ## 6. Limiti noti
 

@@ -192,10 +192,62 @@ def add_lateral(graph: cg.CaseGraph, library: ProfileLibrary, lateral: dict[str,
             in_graph = _ids_in_graph(graph) | {pid}
 
 
+# (20 December 2026) the opposite direction: a patient's finding in words only takes the code of the one manifestation
+# of the first 20 hypotheses whose name or synonym it is, and the ranking is computed again once. case-label-bench on
+# corpora not seen, pools of 500 codes: 2 wrong or false in 826 codes, 95% upper bound 0.76%, under the 2% fixed
+# before (VALIDATION, "The case's own labels").
+CASE_LABELS_FINDINGS = True
+FIRST_HYPOTHESES = 20
+
+
+def code_findings(graph: cg.CaseGraph, first: Iterable[cg.Disease],
+                  below: Callable[[str, str], bool] | None) -> list[dict[str, str]]:
+    """Each finding of the case with words only takes the code of the one manifestation of ``first`` it names (its
+    words the name or a synonym of that code); the fact keeps its words and says where the code came from."""
+    labels = getattr(below, "labels", None)
+    if not CASE_LABELS_FINDINGS or labels is None:
+        return []
+    owner: dict[str, set[str]] = {}
+    for d in first:
+        for m in d.manifestations:
+            if m.concept is not None and m.concept.code:
+                for k in labels(m.concept.curie):
+                    owner.setdefault(k, set()).add(m.concept.curie)
+    coded = []
+    for f in graph.findings:
+        if f.concept is None:
+            hits = owner.get(label_key(f.words), set())
+            if len(hits) == 1:
+                code = next(iter(hits))
+                f.concept = cg.Concept("HPO" if code.startswith("HP:") else code.split(":", 1)[0], code)
+                f.details["concept_from"] = "case_labels: a manifestation of the first hypotheses"
+                coded.append({"finding": f.finding_id, "words": f.words, "code": code})
+    return coded
+
+
 def diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterable[dict[str, Any]] = (),
              below: Callable[[str, str], bool] | None = None, case_base: Any = None) -> dict[str, Any]:
     """The diagnostic path on one case's graph; the graph is completed in place (profiles, candidates, states).
-    ``case_base``: the confirmed cases (``memory.case_base.CaseBase``) the case is compared with, or None."""
+    ``case_base``: the confirmed cases (``memory.case_base.CaseBase``) the case is compared with, or None.
+    A finding with words only (20 December 2026): a first pass on a copy gives the first hypotheses, the finding
+    takes the code of the one manifestation of theirs it names, and the path runs once on the case."""
+    proposals = list(proposals)
+    coded: list[dict[str, str]] = []
+    if CASE_LABELS_FINDINGS and getattr(below, "labels", None) is not None and \
+            any(f.concept is None for f in graph.findings):
+        trial = copy.deepcopy(graph)
+        first = _diagnose(trial, library, proposals=proposals, below=below, case_base=case_base)
+        by_id = {d.disease_id: d for d in trial.diseases}
+        top = [by_id[i] for r in first["ranking"][:FIRST_HYPOTHESES] for i in str(r["disease"]).split("+")
+               if i in by_id]
+        coded = code_findings(graph, top, below)
+    out = _diagnose(graph, library, proposals=proposals, below=below, case_base=case_base)
+    out["coded_findings"] = coded
+    return out
+
+
+def _diagnose(graph: cg.CaseGraph, library: ProfileLibrary, *, proposals: Iterable[dict[str, Any]] = (),
+              below: Callable[[str, str], bool] | None = None, case_base: Any = None) -> dict[str, Any]:
     from . import case_analogy as ca
 
     graph.snapshot.sources["disease_profiles"] = library.version
@@ -381,5 +433,5 @@ def coded_by_case(library: ProfileLibrary, graph: cg.CaseGraph,
     return view, changed
 
 
-__all__ = ["CASE_LABELS", "add_lateral", "add_library", "add_proposed", "attach_profiles", "coded_by_case",
-           "diagnose", "hpo_below", "label_key", "term_labels"]
+__all__ = ["CASE_LABELS", "CASE_LABELS_FINDINGS", "FIRST_HYPOTHESES", "add_lateral", "add_library", "add_proposed",
+           "attach_profiles", "code_findings", "coded_by_case", "diagnose", "hpo_below", "label_key", "term_labels"]
