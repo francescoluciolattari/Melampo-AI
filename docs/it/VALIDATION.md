@@ -341,6 +341,13 @@ presentazione la dice è scartato (`evaluation/case_corpus.py`).
   disease», come MedCaseReasoning scrive i genitivi) non trova un profilo: una correzione statica delle parole è
   stata proposta e scartata (Frank, 20 dicembre 2026: servono direttive, non correzioni statiche); questi casi
   contano come senza profilo.
+- **Il primo run (20 dicembre 2026) non ha letto nulla**: il Nemotron gratuito ha risposto 400 a ogni lettura
+  (chieste 60.000 token), 0 USD spesi, e i 30 casi sono stati contati come valutati senza candidate (0 colpiti).
+  Corretto: un caso la cui presentazione non è stata letta è `not_read`, non valutato, e si rilegge alla ripresa;
+  ogni interprete risponde a una domanda breve prima di ogni caso, altrimenti il run si ferma e dice perché; tre
+  casi di fila non letti fermano il run; una chiamata non chiede più di quanto il modello accetta (elenco di
+  OpenRouter: contesto e massimo dei token scritti, `Router.room`); le parole di OpenRouter su una chiamata
+  rifiutata vengono stampate.
 - **Che cosa si valuta**: solo i casi la cui diagnosi documentata ha un profilo nella Release della conoscenza
   usata; `coverage` li conta senza modelli e senza costo. Gli altri misurano la libreria, non il percorso.
 - **La misura**: la posizione della diagnosi documentata nell'ordine di `case_diagnosis` -- primi 1, 3 e 5,

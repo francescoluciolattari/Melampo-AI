@@ -225,6 +225,10 @@ def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
     cd = result.get("case_diagnosis") or {}
     ranking = cd.get("ranking", []) or []
     final = result.get("diagnostic_result") or {}
+    unread = ((result.get("discordances") or {}).get("kinds") or {}).get("unread", 0)
+    if unread:      # the presentation was not read (20 December 2026: an interpreter that did not answer): a case
+        # with nothing read is not a case the path missed
+        return {"case": case.case_id, "disease": disease_id, "status": "not_read"}
     return {"case": case.case_id, "disease": disease_id, "status": "evaluated",
             "case_diagnosis_status": cd.get("status", "missing"),
             "rank_case_diagnosis": ranking_position(ranking, disease_id, library),
@@ -268,6 +272,9 @@ def main(argv: list[str]) -> int:
     if args.resume and (args.resume / "results.jsonl").exists() and not rows:
         rows = [json.loads(x) for x in (args.resume / "results.jsonl").read_text("utf-8").splitlines()]
         results.write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
+    rows = [r for r in rows if r.get("status") == "evaluated"]     # a case not read or failed is read again
+    if results.exists():
+        results.write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
     done = {r["case"] for r in rows}
     todo = [(c, d) for c, d in todo if c.case_id not in done]
     sr = _script("sample_reading")
@@ -309,8 +316,16 @@ def main(argv: list[str]) -> int:
         hpo = HpoIndex(dp.Terms.from_obo(args.hpo.read_text("utf-8", errors="replace").splitlines()))
     readers = ReportReaders(build_linker()[0], interpreters={r: chat_of(r) for r in names}, hpo=hpo,
                             knowledge=sr.load_knowledge(args.uberon), public_corpus=True)
+    # each interpreter answers one short question before any case (20 December 2026: thirty cases ran with an
+    # interpreter answering none, and were counted as read): if one does not, the run stops and says why
+    for reader in names:
+        try:
+            chat_of(reader)("Answer with the single word: ready")
+        except Exception as error:  # noqa: BLE001
+            print(json.dumps({"stopped": f"{reader} ({names[reader]}) does not answer: {error}"}))
+            return 1
     pipeline = _pipeline(readers)
-    stopped = False
+    stopped, unread_in_a_row, stopped_unread = False, 0, False
     for case, disease_id in todo:
         try:
             row = evaluate(case, disease_id, library, pipeline)
@@ -322,7 +337,13 @@ def main(argv: list[str]) -> int:
         rows.append(row)
         with results.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
-    got = {**summary(rows), "stopped_by_budget": stopped, "spent": round(getattr(router, "cost", 0.0), 4),
+        unread_in_a_row = unread_in_a_row + 1 if row["status"] != "evaluated" else 0
+        if unread_in_a_row >= 3:      # three cases in a row not read: the interpreters, not the cases
+            stopped_unread = True
+            print(json.dumps({"stopped": "three cases in a row not read"}))
+            break
+    got = {**summary(rows), "stopped_by_budget": stopped, "stopped_not_read": stopped_unread,
+           "spent": round(getattr(router, "cost", 0.0), 4),
            "knowledge": getattr(library, "version", "")}
     (args.out / "summary.json").write_text(json.dumps(got, indent=1) + "\n", "utf-8")
     print(json.dumps(got))

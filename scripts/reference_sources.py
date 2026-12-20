@@ -125,6 +125,7 @@ class Router:
         self.key, self.budget, self.cost, self.lock = key, budget, 0.0, threading.Lock()
         self.held = 0.0
         self.prices = prices
+        self.limits: dict[str, tuple[int, int]] = {}
         self.usage: dict[str, dict] = {}
 
     def price(self, model: str) -> tuple[float, float] | None:
@@ -134,6 +135,9 @@ class Router:
                 for m in json.loads(get(MODELS) or "{}").get("data", []):
                     p = m.get("pricing") or {}
                     self.prices[m["id"]] = (float(p.get("prompt") or 0), float(p.get("completion") or 0))
+                    top = m.get("top_provider") or {}
+                    self.limits[m["id"]] = (int(m.get("context_length") or top.get("context_length") or 0),
+                                            int(top.get("max_completion_tokens") or 0))
             except (ValueError, KeyError, TypeError):
                 self.prices = {}
         return self.prices.get(model)
@@ -144,7 +148,20 @@ class Router:
             return UNPRICED
         return (len(prompt) / 3 + 64) * price[0] + max_tokens * price[1]
 
+    def room(self, model: str, prompt: str, wanted: int) -> int:
+        """What a call may ask to write: ``wanted``, within what OpenRouter's list says the model takes (20 December
+        2026: the free Nemotron answered 400 to every reading of published-cases, asked for 60,000 tokens)."""
+        self.price(model)
+        context, most_out = self.limits.get(model, (0, 0))
+        room = wanted
+        if most_out:
+            room = min(room, most_out)
+        if context:
+            room = min(room, context - int(len(prompt) / 3) - 64)
+        return max(room, 256)
+
     def chat(self, model: str, prompt: str, *, reasoning: bool, max_tokens: int) -> tuple[str, str]:
+        max_tokens = self.room(model, prompt, max_tokens)
         most = self.most(model, prompt, max_tokens)
         with self.lock:
             if self.cost + self.held + most > self.budget:

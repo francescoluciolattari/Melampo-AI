@@ -330,6 +330,12 @@ rejected (`evaluation/case_corpus.py`).
   ("whipples disease", as MedCaseReasoning writes possessives) finds no profile: a static correction of the words
   was proposed and refused (Frank, 20 December 2026: directives, not static corrections); such cases count as
   without a profile.
+- **The first run (20 December 2026) read nothing**: the free Nemotron answered 400 to every reading (asked for
+  60,000 tokens), 0 USD spent, and the 30 cases were counted as evaluated with no candidate (0 hits). Corrected:
+  a case whose presentation was not read is `not_read`, not evaluated, and is read again on resume; each
+  interpreter answers one short question before any case, else the run stops and says why; three cases in a row
+  not read stop the run; a call asks no more than the model takes (OpenRouter's list: context and most tokens
+  written, `Router.room`); OpenRouter's own words on a refused call are printed.
 - **What is evaluated**: only the cases whose documented diagnosis has a profile in the knowledge Release used;
   `coverage` counts them with no model and no cost. The others measure the library, not the path.
 - **The measure**: the position of the documented diagnosis in `case_diagnosis`'s ranking -- top 1, 3 and 5, each

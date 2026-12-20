@@ -84,9 +84,13 @@ def post_chat(key: str, body: dict[str, Any], *, endpoint: str = CHAT_URL, timeo
             if (retry_codes is None or error.code in retry_codes) and not last:
                 sleep(backoff(attempt, error))
                 continue
+            try:                                   # what OpenRouter says is wrong (never the key, which is not
+                said = error.read().decode("utf-8", errors="replace")[:400]   # in the answer)
+            except Exception:  # noqa: BLE001
+                said = ""
             if strict:
-                raise OpenRouterError(f"HTTP {error.code} from {label}") from error
-            print(f"  {label}: {error}", file=sys.stderr)
+                raise OpenRouterError(f"HTTP {error.code} from {label}: {said}") from error
+            print(f"  {label}: {error} {said}", file=sys.stderr)
             return {}
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
             if not last:
