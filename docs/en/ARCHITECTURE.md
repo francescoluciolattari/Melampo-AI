@@ -96,7 +96,7 @@ retrieval (the router computes it, nothing executes it) and training (DPO, LoRA:
 | Graph of the case | `clinical/case_graph.py`, `clinical/case_graph_builder.py`, `clinical/manifestation_state.py` | working: built in the ingestion of every case; four states of a manifestation |
 | Drug branch | `clinical/drug_branch.py`, `scripts/drug_sources.py` | working when the local cache is configured (`MELAMPO_DRUG_CACHE`) |
 | Disease profiles | `memory/disease_profiles.py`, `memory/profile_library.py`, `scripts/disease_profiles.py`, `scripts/disease_names.py` | working: certain sources only, no person confirms; filled by the systematic review, read from the versioned knowledge (file, folder, `knowledge.db` or `falkordb[:version]`) |
-| Diagnostic path on the graph | `reasoning/case_diagnosis.py`, `reasoning/likelihood_ranking.py` | working when the profiles are configured (`MELAMPO_DISEASE_PROFILES`); **the result comes from it since 28 November 2026** (`diagnostic_orchestrator.from_case_diagnosis`): its ranking is the differential, with doubts, exams to propose and unexplained findings. Without it the result is `no_candidate_found` with the reason, and nothing falls back. The October path (`DifferentialEngine`, support/contradiction, critique, nexus) stays in the result as `october_path`, for comparison only; after the December 2026 evaluation its complete removal, with every reference and file, is to be evaluated. The diagnostic loop: the next exam by expected information (`reasoning/next_exam.py`, 15 December 2026) |
+| Diagnostic path on the graph | `reasoning/case_diagnosis.py`, `reasoning/likelihood_ranking.py` | working when the profiles are configured (`MELAMPO_DISEASE_PROFILES`); **the result comes from it since 28 November 2026** (`diagnostic_orchestrator.from_case_diagnosis`): its ranking is the differential, with doubts, exams to propose and unexplained findings. Without it the result is `no_candidate_found` with the reason, and nothing falls back. The October path (`DifferentialEngine` and what fed it) was removed on 16 December 2026; the whole library is ranked, as LIRICAL does. The diagnostic loop: the next exam by expected information (`reasoning/next_exam.py`, 15 December 2026) |
 | Case confirmation and merge | `training/case_confirmation.py`, `training/patient_matching.py` | working |
 | Confirmed-case store | `training/confirmed_case_store.py` | encrypted, anonymised (HMAC-SHA256) |
 | Review feedback | `data/review_feedback.py`, `data/deidentify.py`, `scripts/reading_confirmations.py` | built (27 November 2026), not used yet: the doubt of a card answered in the review mask with a closed answer is a proposal; a second person confirms it, a third adjudicates it when it is none of the interpreters' readings; the sentence is kept as written and de-identified, and trains only when both interpreters read it to the confirmed card; one case in five only measures. The archive stays on this computer |
@@ -258,8 +258,13 @@ code, the declared drugs and diseases. The candidate branch is empty when the ca
 path adds to it (`CaseGraph.add_candidate`), each candidate with what proposed it. `clinical/manifestation_state`
 gives each manifestation of a disease its state in the patient: absent when stated, measured within range, or
 silent in an exam that studies its region; not assessed otherwise. `reasoning/likelihood_ranking` weighs present
-and absent manifestations as likelihood ratios (LIRICAL's method), absences included. The result carries only the
-counts (`case_graph`); the graph stays with the case.
+and absent manifestations as likelihood ratios (LIRICAL's method), absences included: each observation counts once
+(16 December 2026), the true-path rule in the background and the absences, LIRICAL's rule 2 (an observation more
+general than a manifestation is accounted for), and an annotation without a frequency weighs at LIRICAL's default of
+100% when its finding is present (18 December). A manifestation a text states only in words takes the code of a
+finding of this case when its words are the name or a synonym of exactly one of the case's coded findings
+(`case_diagnosis.coded_by_case`, 19 December: 1 wrong in 866 codes on corpora not seen; VALIDATION, "The case's own
+labels"). The result carries only the counts (`case_graph`); the graph stays with the case.
 
 ### The drug branch and the disease profiles (15 November 2026)
 
