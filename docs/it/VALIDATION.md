@@ -331,7 +331,8 @@ pubblico e su di essa gira tutta la pipeline; la diagnosi documentata è tenuta 
 presentazione la dice è scartato (`evaluation/case_corpus.py`).
 
 - **Nessuna circolarità (20 dicembre 2026)**: le annotazioni HPO che citano l'articolo del caso stesso (il suo PMCID
-  convertito in PubMed id dal convertitore di NCBI, `published_cases.py pmids`) sono tolte dai profili curati e dal
+  convertito in PubMed id con la ricerca di Europe PMC, richiesta di nuovo quando il server chiede di attendere: il
+  21 dicembre il convertitore di NCBI ha risposto 429 e il run si è fermato; `published_cases.py pmids`) sono tolte dai profili curati e dal
   grafo dei concetti, come su Phenopacket Store.
 - **Copertura e stima (20 dicembre 2026)**: 837 casi, 60 scartati (la presentazione dice la diagnosi), 191 con un
   profilo; la stima per 15 casi è al massimo 2,46 USD (circa 0,16 USD a caso: i 191 richiederebbero circa 31 USD).

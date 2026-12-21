@@ -11,19 +11,39 @@ sys.modules["published_cases"] = pc
 spec.loader.exec_module(pc)
 
 
-def test_the_cases_articles_become_pubmed_ids_200_at_a_time():
-    asked = []
+def test_the_cases_articles_become_pubmed_ids_50_at_a_time_asked_again_when_told_to_wait():
+    import urllib.error
+    import urllib.parse
+
+    asked, refused = [], []
 
     def fetch(url):
         asked.append(url)
-        ids = url.split("ids=")[1].split("&")[0].replace("%2C", ",").split(",")
-        return {"records": [{"pmcid": i, "pmid": str(1000 + n)} for n, i in enumerate(ids) if i != "PMC3"]}
+        if len(asked) == 2 and not refused:       # the second request is told to wait once
+            refused.append(url)
+            raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)["query"][0]
+        ids = [q.split(":")[1] for q in query.split(" OR ")]
+        return {"resultList": {"result": [{"pmcid": i, "pmid": str(1000 + int(i[3:]))} for i in ids
+                                          if i != "PMC3"]}}
 
-    ids = ["PMC1", "PMC2", "PMC3", "case_7"] + [f"PMC{100 + n}" for n in range(300)]
-    lines, missing = pc.case_pmids(ids, fetch=fetch)
-    assert len(asked) == 2
+    ids = ["PMC1", "PMC2", "PMC3", "case_7"] + [f"PMC{100 + n}" for n in range(100)]
+    lines, missing = pc.case_pmids(ids, fetch=fetch, wait=lambda s: None)
+    assert len(asked) == 4 and refused       # three batches, one asked again
     assert missing == ["PMC3"]
-    assert len(lines) == len(set(lines)) and all(x.startswith("PMID:") for x in lines)
+    assert len(lines) == 102 and "PMID:1001" in lines
+
+
+def test_a_batch_never_answered_stops_the_run():
+    import urllib.error
+
+    import pytest
+
+    def fetch(url):
+        raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+
+    with pytest.raises(RuntimeError):
+        pc.case_pmids(["PMC1"], fetch=fetch, wait=lambda s: None)
 
 
 def test_a_case_whose_presentation_was_not_read_is_not_evaluated():

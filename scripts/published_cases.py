@@ -64,31 +64,49 @@ def load(path: Path, corpus: str) -> cc.LoadReport:
     return cc.load_medcasereasoning(lines) if corpus == "medcasereasoning" else cc.load_pmc_patients(lines)
 
 
-IDCONV = "https://www.ncbi.nlm.nih.gov/pmc/utils/idconv/v1.0/"
+EUROPE_PMC_SEARCH = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
+PAUSES = (0, 5, 20, 60, 120)    # seconds before each attempt: a server that asks to wait (429) or does not answer
 
 
-def case_pmids(pmcids: list[str], fetch=None) -> tuple[list[str], list[str]]:
-    """The PubMed ids of the cases' articles (20 December 2026), through NCBI's ID converter, 200 at a time: the HPO
+def case_pmids(pmcids: list[str], fetch=None, wait=None) -> tuple[list[str], list[str]]:
+    """The PubMed ids of the cases' articles (20 December 2026), through Europe PMC's search, 50 at a time: the HPO
     annotations that cite them are left out of the curated profiles and of the concept graph, as on Phenopacket
-    Store, so that no case is judged by a profile made from its own report. Returns (``PMID:...`` lines, the PMCIDs
-    the converter gave no PubMed id)."""
+    Store, so that no case is judged by a profile made from its own report. A server that asks to wait is asked
+    again after a pause (21 December 2026: NCBI's ID converter answered 429 to the fifth request in a row and the run
+    stopped); a batch never answered stops the run, never a run with the annotations it could not check. Returns
+    (``PMID:...`` lines, the PMCIDs without a PubMed id)."""
+    import time
+    import urllib.error
     import urllib.parse
     import urllib.request
 
     def default(url: str) -> dict:
-        with urllib.request.urlopen(url, timeout=60) as r:
+        req = urllib.request.Request(url, headers={"User-Agent": "melampo-published-cases/1.0",
+                                                   "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=60) as r:
             return json.loads(r.read().decode("utf-8"))
 
-    fetch = fetch or default
+    fetch, wait = fetch or default, wait or time.sleep
     found: dict[str, str] = {}
-    ids = sorted({i.strip() for i in pmcids if str(i).strip().upper().startswith("PMC")})
-    for start in range(0, len(ids), 200):
-        query = urllib.parse.urlencode({"ids": ",".join(ids[start:start + 200]), "format": "json",
-                                        "tool": "melampo", "email": "frankltr@users.noreply.github.com"})
-        for rec in fetch(f"{IDCONV}?{query}").get("records", []):
-            if rec.get("pmid") and rec.get("pmcid"):
+    ids = sorted({i.strip().upper() for i in pmcids if str(i).strip().upper().startswith("PMC")})
+    for start in range(0, len(ids), 50):
+        batch = ids[start:start + 50]
+        query = urllib.parse.urlencode({"query": " OR ".join(f"PMCID:{i}" for i in batch), "resultType": "lite",
+                                        "format": "json", "pageSize": 1000})
+        last: Exception | None = None
+        for pause in PAUSES:
+            wait(max(pause, 1))
+            try:
+                got = fetch(f"{EUROPE_PMC_SEARCH}?{query}")
+                break
+            except (urllib.error.URLError, TimeoutError, ValueError) as error:
+                last = error
+        else:
+            raise RuntimeError(f"Europe PMC did not answer for the cases' articles: {last}")
+        for rec in (got.get("resultList") or {}).get("result", []):
+            if rec.get("pmid") and str(rec.get("pmcid", "")).upper() in batch:
                 found[str(rec["pmcid"]).upper()] = f"PMID:{rec['pmid']}"
-    return sorted(set(found.values())), [i for i in ids if i.upper() not in found]
+    return sorted(set(found.values())), [i for i in ids if i not in found]
 
 
 def library_from(path: str, names: str = "", keep: bool = False):

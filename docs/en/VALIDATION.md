@@ -320,7 +320,8 @@ the whole pipeline runs on it; the documented diagnosis is kept apart, and a cas
 rejected (`evaluation/case_corpus.py`).
 
 - **No circularity (20 December 2026)**: the HPO annotations citing a case's own article (its PMCID turned into a
-  PubMed id by NCBI's ID converter, `published_cases.py pmids`) are left out of the curated profiles and of the
+  PubMed id through Europe PMC's search, asked again when told to wait: on 21 December NCBI's ID converter
+  answered 429 and the run stopped; `published_cases.py pmids`) are left out of the curated profiles and of the
   concept graph, as on Phenopacket Store.
 - **Coverage and estimate (20 December 2026)**: 837 cases, 60 rejected (the presentation states the diagnosis), 191
   with a profile; the estimate for 15 cases is at most 2.46 USD (about 0.16 USD a case: the 191 would need about 31
