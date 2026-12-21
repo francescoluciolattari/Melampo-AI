@@ -94,3 +94,19 @@ def test_the_abbreviation_a_title_gives_in_brackets_is_a_head_too():
     rows = [{"title": f"Tomografia assiale computerizzata (TAC) del {w}"} for w in ("capo", "torace", "rene")]
     heads = ci.italian_heads(rows)["kinds"]
     assert heads["tomografia"] == "procedure" and heads["tac"] == "procedure"
+
+
+def test_pages_that_list_no_file_fall_back_to_the_files_of_the_manifest(tmp_path, monkeypatch):
+    import argparse
+    import json
+
+    monkeypatch.setattr(ci, "_get", lambda url, attempts=4, wait=20.0: b"<html>no links here</html>")
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"files": [{"name": "6.TAB_CIPI_V.GAMMA_2.0.xlsx", "version": "gamma 2.0",
+                                               "url": "https://example.org/6.TAB_CIPI_V.GAMMA_2.0.xlsx"}]}))
+    out = tmp_path / "found.json"
+    args = argparse.Namespace(pages=["https://example.org/page"], out=str(out), manifest=str(manifest))
+    assert ci.discover(args) == 0
+    found = json.loads(out.read_text())
+    assert [f["name"] for f in found] == ["6.TAB_CIPI_V.GAMMA_2.0.xlsx"]
+    assert found[0]["listed_on"].startswith("manifest")

@@ -114,10 +114,19 @@ def discover(args) -> int:
             if item["url"] not in seen:
                 seen.add(item["url"])
                 found.append(item)
+    if not found:
+        # (21 December 2026, run #12: the pages listed no file, nothing was downloaded and the run broke) the files
+        # of the manifest are looked for at their own address; fetch falls back to the repository copy, and the
+        # check says the pages could not be read for a new version
+        print("::warning::no CIPI file found on the pages: the pages may have changed; looking for the files "
+              "of the manifest at their own address", file=sys.stderr)
+        manifest = Path(getattr(args, "manifest", "") or "")
+        if manifest.is_file():
+            for item in json.loads(manifest.read_text("utf-8")).get("files", []):
+                found.append({"url": item["url"], "name": item["name"], "version": item.get("version", ""),
+                              "listed_on": "manifest: the pages listed no file"})
     Path(args.out).write_text(json.dumps(found, indent=1, ensure_ascii=False), "utf-8")
     print(json.dumps(found, indent=1, ensure_ascii=False))
-    if not found:
-        print("::warning::no CIPI file found on the pages: the pages may have changed", file=sys.stderr)
     return 0
 
 
@@ -370,6 +379,8 @@ def main(argv=None) -> int:
     p = sub.add_parser("discover")
     p.add_argument("--pages", nargs="*")
     p.add_argument("--out", required=True)
+    p.add_argument("--manifest", default="data/classifications_it/manifest.json",
+                   help="the files already known, looked for at their own address when the pages list none")
     p = sub.add_parser("fetch")
     p.add_argument("--found", required=True)
     p.add_argument("--dir", required=True)
