@@ -331,6 +331,12 @@ rejected (`evaluation/case_corpus.py`).
   ("whipples disease", as MedCaseReasoning writes possessives) finds no profile: a static correction of the words
   was proposed and refused (Frank, 20 December 2026: directives, not static corrections); such cases count as
   without a profile.
+- **The first run that read (22 December 2026)**: 9 cases read, then the free Nemotron answered 404 ("function not
+  found") and three cases in a row not read stopped the run; 1.95 USD. None of the 9 in the first five: the documented
+  disease ranked 13, 49, 62, 132, 441, 805, 893, 1,004, and once not ranked (7 candidates). Nothing in the output said
+  why: each case now writes what the reading gave (words, code, polarity, certainty, problem), which manifestations
+  of the documented disease's profile a coded finding meets, and the first ten hypotheses (`case_detail`); the
+  summary adds the first 10 and 20.
 - **The first run (20 December 2026) read nothing**: the free Nemotron answered 400 to every reading (asked for
   60,000 tokens), 0 USD spent, and the 30 cases were counted as evaluated with no candidate (0 hits). Corrected:
   a case whose presentation was not read is `not_read`, not evaluated, and is read again on resume; each

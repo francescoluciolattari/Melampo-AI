@@ -861,6 +861,7 @@ class ClinicalInferencePipeline:
             result = diagnose(graph, self._profile_library, proposals=proposals, below=self._hpo_below,
                               case_base=getattr(self, "_case_base", None))
             case.provenance["case_graph"] = graph.as_dict()
+            self.last_case_graph = case.provenance["case_graph"]   # for an evaluation to see what was read
             return {"status": "ok", **result}
         except Exception as error:  # noqa: BLE001
             return {"status": f"failed:{type(error).__name__}:{error}"[:300]}

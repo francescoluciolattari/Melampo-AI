@@ -40,7 +40,7 @@ sys.path.insert(0, str(HERE))
 
 from melampo.evaluation import case_corpus as cc
 
-TOP = (1, 3, 5)
+TOP = (1, 3, 5, 10, 20)   # 10 and 20: the goal set for the path (22 December 2026)
 
 
 def _script(name: str):
@@ -247,11 +247,38 @@ def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
     if unread:      # the presentation was not read (20 December 2026: an interpreter that did not answer): a case
         # with nothing read is not a case the path missed
         return {"case": case.case_id, "disease": disease_id, "status": "not_read"}
+    detail = case_detail(getattr(pipeline, "last_case_graph", None) or {}, disease_id, library, ranking,
+                         getattr(getattr(pipeline, "_hpo_below", None), "ancestors", None))
     return {"case": case.case_id, "disease": disease_id, "status": "evaluated",
             "case_diagnosis_status": cd.get("status", "missing"),
             "rank_case_diagnosis": ranking_position(ranking, disease_id, library),
             "ranked": len(ranking), "exams_to_propose": len(cd.get("exams_to_propose", []) or []),
-            "result_label": final.get("result_label", "")}
+            "result_label": final.get("result_label", ""),
+            **{k: detail[k] for k in ("findings", "findings_coded", "documented_manifestations",
+                                      "documented_met")}, "detail": detail}
+
+
+def case_detail(graph: dict, disease_id: str, library, ranking: list, ancestors=None) -> dict[str, Any]:
+    """Where a case is lost (22 December 2026: nine cases read, none in the first five, and nothing to say why):
+    what the reading gave (each finding's words, code, polarity, certainty, problem), which manifestations of the
+    documented disease's profile meet a coded finding (the same code or a code below it), and the first ten
+    hypotheses. Published cases only (a public corpus): never a patient's case."""
+    findings = [{"words": f.get("words", ""), "code": ((f.get("concept") or {}).get("code") or ""),
+                 "polarity": f.get("polarity", ""), "certainty": f.get("certainty", ""),
+                 "problem": f.get("problem", "")} for f in graph.get("findings", [])]
+    affirmed = {f["code"] for f in findings if f["code"] and f["polarity"] != "negated"}
+    profile = library.profiles.get(disease_id) if library is not None else None
+    manifestations, met = [], []
+    for m in (profile.manifestations if profile else []):
+        code = m.concept.curie if m.concept is not None else ""
+        hit = sorted(c for c in affirmed if c == code or (ancestors is not None and code in ancestors(c)))
+        manifestations.append({"words": m.words, "code": code, "frequency": m.frequency, "met_by": hit})
+        if hit:
+            met.append(m.words)
+    return {"findings": len(findings), "findings_coded": sum(1 for f in findings if f["code"]),
+            "documented_manifestations": len(manifestations), "documented_met": len(met),
+            "read": findings, "documented_profile": manifestations,
+            "first_ten": [{"words": r.get("words", ""), "log10_odds": r.get("log10_odds")} for r in ranking[:10]]}
 
 
 def main(argv: list[str]) -> int:

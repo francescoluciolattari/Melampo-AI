@@ -70,3 +70,23 @@ def test_a_call_asks_no_more_than_the_model_takes():
     router.limits["m:free"] = (40000, 0)
     assert router.room("m:free", "x" * 3000, 60000) == 40000 - 1000 - 64
     assert router.room("m", "x", 60000) == 60000
+
+
+def test_where_a_case_is_lost_is_written_down():
+    from melampo.clinical import case_graph as cg
+    from melampo.memory.profile_library import ProfileLibrary
+
+    lib = ProfileLibrary()
+    lib.add(cg.Disease("MONDO:1", "candidate_diseases", "d1", "test", manifestations=[
+        cg.Manifestation("m1", "Seizure", concept=cg.Concept("HPO", "HP:0001250"), frequency=0.5),
+        cg.Manifestation("m2", "Fever", concept=cg.Concept("HPO", "HP:0001945"))]))
+    graph = {"findings": [{"words": "focal seizures", "concept": {"system": "HPO", "code": "HP:0007359"},
+                           "polarity": "affirmed"},
+                          {"words": "no fever", "concept": {"system": "HPO", "code": "HP:0001945"},
+                           "polarity": "negated"},
+                          {"words": "raised CRP"}]}
+    above = {"HP:0007359": {"HP:0001250"}}
+    d = pc.case_detail(graph, "MONDO:1", lib, [{"words": "d1", "log10_odds": 1.2}], above.get)
+    assert (d["findings"], d["findings_coded"], d["documented_manifestations"], d["documented_met"]) == (3, 2, 2, 1)
+    assert d["documented_profile"][0]["met_by"] == ["HP:0007359"]
+    assert d["first_ten"] == [{"words": "d1", "log10_odds": 1.2}]

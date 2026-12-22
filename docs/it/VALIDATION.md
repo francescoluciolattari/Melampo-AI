@@ -342,6 +342,12 @@ presentazione la dice è scartato (`evaluation/case_corpus.py`).
   disease», come MedCaseReasoning scrive i genitivi) non trova un profilo: una correzione statica delle parole è
   stata proposta e scartata (Frank, 20 dicembre 2026: servono direttive, non correzioni statiche); questi casi
   contano come senza profilo.
+- **Il primo run che ha letto (22 dicembre 2026)**: 9 casi letti, poi il Nemotron gratuito ha risposto 404
+  («function not found») e tre casi di fila non letti hanno fermato il run; 1,95 USD. Nessuno dei 9 nei primi cinque:
+  la malattia documentata era al 13°, 49°, 62°, 132°, 441°, 805°, 893°, 1.004° posto, e una volta non in classifica
+  (7 candidate). Nell'output nulla diceva perché: ora ogni caso scrive che cosa ha dato la lettura (parole, codice,
+  polarità, certezza, problema), quali manifestazioni del profilo della malattia documentata incontrano un reperto
+  codificato, e le prime dieci ipotesi (`case_detail`); il riepilogo aggiunge i primi 10 e 20.
 - **Il primo run (20 dicembre 2026) non ha letto nulla**: il Nemotron gratuito ha risposto 400 a ogni lettura
   (chieste 60.000 token), 0 USD spesi, e i 30 casi sono stati contati come valutati senza candidate (0 colpiti).
   Corretto: un caso la cui presentazione non è stata letta è `not_read`, non valutato, e si rilegge alla ripresa;
