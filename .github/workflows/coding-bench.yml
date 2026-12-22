@@ -1,0 +1,66 @@
+name: coding-bench
+
+# The interpreters choose the term (22 December 2026): the code of a finding, with and without the directive
+# PROPOSE_TERMS of reading/normalize.py, on ID-68 and GeneReviews (mention-level HPO annotations by curators, not
+# seen by Melampo). Only the annotations and each mention's sentence are used; never committed. Criterion fixed
+# before the run in VALIDATION ("The interpreters choose the term"). Estimate first (no key, no cost); the run stops
+# before `budget`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "estimate (no cost) or run"
+        type: choice
+        options: [estimate, run]
+        default: estimate
+      budget:
+        description: "USD this run may spend (at most 5)"
+        default: "5"
+      free:
+        description: "Nemotron :free (public corpora only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+      - run: uv sync --locked
+      - name: HPO and the corpora
+        run: |
+          set -e
+          curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
+          for c in ID-68 GeneReviews; do
+            mkdir -p "corpora/$c"
+            curl -sSL --fail -o "corpora/$c/$c.json" \
+              "https://huggingface.co/datasets/yourui/hpo_anno/resolve/main/data/$c.json"
+          done
+          sha256sum hp.obo corpora/*/*.json | tee sources.sha256
+      - name: Measure
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          set -o pipefail
+          mkdir -p out && cp sources.sha256 out/
+          BUDGET="${{ github.event.inputs.budget }}"
+          awk -v b="$BUDGET" 'BEGIN{exit !(b+0 <= 5)}' || { echo "budget over 5 USD: refused"; exit 1; }
+          FREE=()
+          [ "${{ github.event.inputs.free }}" = "true" ] && FREE=(--free)
+          uv run --no-sync python scripts/coding_bench.py "${{ github.event.inputs.mode }}" --hpo hp.obo \
+            --corpora corpora --out out --budget "$BUDGET" "${FREE[@]}" 2>&1 | tee out/run.log
+          cat out/*.json >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coding-bench
+          path: out
+          if-no-files-found: error
+          retention-days: 30

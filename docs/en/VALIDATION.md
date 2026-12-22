@@ -535,6 +535,29 @@ patient's findings?
   words and says where the code came from, `details.concept_from`), and the path runs once on the case. A finding
   in words cannot bring a hypothesis by itself: only the coded findings do.
 
+### The interpreters choose the term (22 December 2026, criterion fixed before the run)
+
+Frank's question after the first published cases: why do the findings read stay without a code, when HPO has a term
+for almost every symptom ("Increased circulating ferritin concentration", "Jaundice" with "Yellow skin" as a
+synonym)? Because the code of an agreed finding comes from HPO's exact names, or from up to 8 candidates that share
+words with the finding, and the interpreters may only choose among those: "breathless on exertion" shares no word
+with "Dyspnea" or its synonyms ("Shortness of breath", "Difficulty breathing"), so the right term is never shown;
+a finding with no candidate is not even asked. Not every finding needs a code (a normal finding, the history, a
+treatment), but every problem of the patient does: the profiles of the diseases are written in codes.
+
+- **The directive** (`reading/normalize.py`, `PROPOSE_TERMS`, off until measured): the interpreters read the
+  finding in its sentence as before and choose among the candidates; when none is right, each names the term it
+  knows, with its identifier and name, from HPO's phenotypic abnormalities. Melampo only checks that the term exists
+  and is a phenotypic abnormality (an identifier carrying another term's name is refused); the code stands when
+  every interpreter gives the same one; otherwise the finding keeps its words, and still meets the diseases through
+  names and synonyms (the case's own labels).
+- **The measure**: `coding-bench` on ID-68 and GeneReviews, mentions annotated by curators and not seen; each
+  mention with its sentence is a finding, coded as a case's finding (the term it is or the most specific it is a
+  kind of). Correct: the gold term or one above it; wrong: any other.
+- **Criterion**: with the directive, the 95% upper bound of the wrong codes among all codes given under 2%, and more
+  correct codes than without it (the choices among candidates, read in the same answers). Then `PROPOSE_TERMS` is
+  switched on.
+
 ## 6. Known limits
 
 - The one procedure of reading reads the reports by default and is not measured by people yet (R18): its first run on

@@ -566,6 +566,30 @@ questo paziente?
   `details.concept_from`), e il percorso gira una volta sul caso. Un reperto a parole non può portare un'ipotesi da
   solo: lo fanno solo i reperti codificati.
 
+### Gli interpreti scelgono il termine (22 dicembre 2026, criterio fissato prima del run)
+
+La domanda di Frank dopo i primi casi pubblicati: perché i reperti letti restano senza codice, quando HPO ha un
+termine per quasi ogni sintomo («Increased circulating ferritin concentration», «Jaundice» con sinonimo «Yellow
+skin»)? Perché il codice di un reperto concordato viene dai nomi esatti di HPO, o da al massimo 8 candidati che
+hanno parole in comune con il reperto, e gli interpreti possono scegliere solo tra quelli: «breathless on exertion»
+non ha parole in comune con «Dyspnea» né con i suoi sinonimi («Shortness of breath», «Difficulty breathing»), quindi
+il termine giusto non viene mai mostrato; un reperto senza candidati non viene nemmeno chiesto. Non ogni reperto ha
+bisogno di un codice (un reperto normale, la storia, una terapia), ma ogni problema del paziente sì: i profili delle
+malattie sono scritti in codici.
+
+- **La direttiva** (`reading/normalize.py`, `PROPOSE_TERMS`, spenta finché non è misurata): gli interpreti leggono
+  il reperto nella sua frase come prima e scelgono tra i candidati; quando nessuno va bene, ciascuno indica il
+  termine che conosce, con identificativo e nome, tra le anomalie fenotipiche di HPO. Melampo controlla solo che il
+  termine esista e sia un'anomalia fenotipica (un identificativo con il nome di un altro termine è rifiutato); il
+  codice vale quando tutti gli interpreti danno lo stesso; altrimenti il reperto resta a parole, e incontra ancora
+  le malattie per nome e sinonimi (le etichette del caso).
+- **La misura**: `coding-bench` su ID-68 e GeneReviews, menzioni annotate dai curatori e non viste; ogni menzione
+  con la sua frase è un reperto, codificato come quello di un caso (il termine che è o il più specifico di cui è un
+  tipo). Corretto: il termine del gold o uno sopra; errato: qualunque altro.
+- **Criterio**: con la direttiva, il limite superiore al 95% dei codici errati tra tutti i codici dati sotto il 2%,
+  e più codici corretti che senza (le scelte tra i candidati, lette nelle stesse risposte). Allora `PROPOSE_TERMS`
+  si accende.
+
 ## 6. Limiti noti
 
 - La procedura unica di lettura legge i referti di default e non è ancora misurata da persone (R18): il suo primo run
