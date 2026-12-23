@@ -27,6 +27,7 @@ from .agreement import described, letters
 from .thesaurus import Concept, Thesaurus
 
 CANDIDATES = 8
+ITEMS = 20          # findings in one question of the codes (23 December 2026)
 
 
 PHENOTYPIC_ABNORMALITY = "HP:0000118"
@@ -224,7 +225,26 @@ def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: The
                 options.append((term, term, f"{name} ({term})"))
         if options or propose:
             pending.append((n, options[:CANDIDATES]))
-    if pending and ask is not None:
+    # (23 December 2026) at most ITEMS findings in one question: a GeneReviews chapter's 80 findings in one
+    # question ran out of room ("length") with their reasoning
+    for start in range(0, len(pending) if ask is not None else 0, ITEMS):
+        _choose(pending[start:start + ITEMS], cards, context, hpo, thesaurus, ask, readers, evidence, asked,
+                propose, write, out)
+    for n, card in enumerate(cards):
+        if out[n] is None:
+            if write:
+                concept = thesaurus.new(card)
+                _add(thesaurus, concept, card, {**(evidence or {}), "quote": card.get("quote", ""),
+                                                "readers": readers, "how": "new"})
+                out[n] = {"concept": concept.id, "code": "", "how": "new"}
+            else:
+                out[n] = {"concept": "", "code": "", "how": "none"}
+    return out  # type: ignore[return-value]
+
+
+def _choose(pending, cards, context, hpo, thesaurus, ask, readers, evidence, asked, propose, write, out) -> None:
+    """One question per interpreter for some findings of a text; each chosen (or proposed) code into ``out``."""
+    if pending:
         prompt = choice_prompt(context, [(cards[n], [o[2] for o in opts]) for n, opts in pending], propose)
         sizes = [len(opts) for _, opts in pending]
         raw = {r: ask(r, prompt) for r in readers}
@@ -259,16 +279,6 @@ def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: The
                                                         "answers": {r: answers[r].get(k) for r in readers}})
                 out[n] = {"concept": concept.id, "code": code,
                           "how": "chosen_in_context" if write else "kind_of_in_context"}
-    for n, card in enumerate(cards):
-        if out[n] is None:
-            if write:
-                concept = thesaurus.new(card)
-                _add(thesaurus, concept, card, {**(evidence or {}), "quote": card.get("quote", ""),
-                                                "readers": readers, "how": "new"})
-                out[n] = {"concept": concept.id, "code": "", "how": "new"}
-            else:
-                out[n] = {"concept": "", "code": "", "how": "none"}
-    return out  # type: ignore[return-value]
 
 
 def normalize(card: dict, context: str, hpo: HpoIndex, thesaurus: Thesaurus,

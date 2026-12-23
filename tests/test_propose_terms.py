@@ -85,3 +85,15 @@ def test_the_bench_reads_the_corpora_and_scores_against_the_curators(tmp_path):
     assert bench.score("HP:0001945", "HP:0002094", terms.ancestors) == "wrong"
     rows = [{"with": "correct", "without": "none"}, {"with": "wrong", "without": "none"}]
     assert bench.tally(rows, "with")["given"] == 2 and bench.tally(rows, "without")["given"] == 0
+
+
+def test_many_findings_go_in_several_questions():
+    asked = []
+
+    def ask(reader, prompt):
+        asked.append(reader)
+        return "[]"
+
+    cards = [{"name": f"finding {i}", "what": f"finding {i}", "quote": "x"} for i in range(45)]
+    normalize_all(cards, "case", _hpo(), Thesaurus(), ask, ["a", "b"], propose=True)
+    assert len(asked) == 6          # 20 + 20 + 5 findings, two interpreters

@@ -586,6 +586,9 @@ malattie sono scritti in codici.
 - **La misura**: `coding-bench` su ID-68 e GeneReviews, menzioni annotate dai curatori e non viste; ogni menzione
   con la sua frase è un reperto, codificato come quello di un caso (il termine che è o il più specifico di cui è un
   tipo). Corretto: il termine del gold o uno sopra; errato: qualunque altro.
+- **Primo run (23 dicembre 2026)**: fermato al quarto documento (un capitolo di GeneReviews: i suoi reperti in una
+  sola domanda hanno esaurito lo spazio, «length»), 0,15 USD; 57 menzioni: 47 corrette con la direttiva, 46 senza,
+  nessuna errata. Corretto per ogni lettura: al massimo 20 reperti in una domanda dei codici (`ITEMS`).
 - **Criterio**: con la direttiva, il limite superiore al 95% dei codici errati tra tutti i codici dati sotto il 2%,
   e più codici corretti che senza (le scelte tra i candidati, lette nelle stesse risposte). Allora `PROPOSE_TERMS`
   si accende.

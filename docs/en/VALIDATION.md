@@ -554,6 +554,9 @@ treatment), but every problem of the patient does: the profiles of the diseases 
 - **The measure**: `coding-bench` on ID-68 and GeneReviews, mentions annotated by curators and not seen; each
   mention with its sentence is a finding, coded as a case's finding (the term it is or the most specific it is a
   kind of). Correct: the gold term or one above it; wrong: any other.
+- **First run (23 December 2026)**: stopped at the fourth document (a GeneReviews chapter: its findings in one
+  question ran out of room, "length"), 0.15 USD; 57 mentions: 47 correct with the directive, 46 without, none
+  wrong. Corrected for every reading: at most 20 findings in one question of the codes (`ITEMS`).
 - **Criterion**: with the directive, the 95% upper bound of the wrong codes among all codes given under 2%, and more
   correct codes than without it (the choices among candidates, read in the same answers). Then `PROPOSE_TERMS` is
   switched on.
