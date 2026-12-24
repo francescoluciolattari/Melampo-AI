@@ -97,3 +97,31 @@ def test_many_findings_go_in_several_questions():
     cards = [{"name": f"finding {i}", "what": f"finding {i}", "quote": "x"} for i in range(45)]
     normalize_all(cards, "case", _hpo(), Thesaurus(), ask, ["a", "b"], propose=True)
     assert len(asked) == 6          # 20 + 20 + 5 findings, two interpreters
+
+
+def test_a_question_out_of_room_is_asked_again_in_halves():
+    sizes = []
+
+    def ask(reader, prompt):
+        n = prompt.count('"item"') or prompt.count("\n- ")
+        sizes.append(prompt)
+        if len(sizes) == 1:
+            raise RuntimeError(f"{reader}: length")
+        return "[]"
+
+    cards = [{"name": f"finding {i}", "what": f"finding {i}", "quote": "x"} for i in range(10)]
+    asked = []
+    got = normalize_all(cards, "case", _hpo(), Thesaurus(), ask, ["a", "b"], asked=asked, propose=True)
+    assert len(got) == 10
+    assert [a["choices"] for a in asked] == [5, 5]
+
+
+def test_a_single_finding_out_of_room_keeps_its_words():
+    def ask(reader, prompt):
+        raise RuntimeError(f"{reader}: length")
+
+    asked = []
+    got = normalize_all([{"name": "odd", "what": "odd", "quote": "x"}], "case", _hpo(), Thesaurus(), ask, ["a"],
+                        asked=asked, propose=True)
+    assert got == [{"concept": "", "code": "", "how": "none"}]
+    assert asked == [{"choices": 1, "out_of_room": True}]

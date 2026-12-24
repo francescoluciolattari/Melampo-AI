@@ -589,6 +589,10 @@ malattie sono scritti in codici.
 - **Primo run (23 dicembre 2026)**: fermato al quarto documento (un capitolo di GeneReviews: i suoi reperti in una
   sola domanda hanno esaurito lo spazio, «length»), 0,15 USD; 57 menzioni: 47 corrette con la direttiva, 46 senza,
   nessuna errata. Corretto per ogni lettura: al massimo 20 reperti in una domanda dei codici (`ITEMS`).
+- **Secondo run (24 dicembre 2026)**: fermato di nuovo allo stesso capitolo, con 20 reperti per domanda (0,16 USD; 57
+  menzioni: 48 corrette con la direttiva, 47 senza, nessuna errata). Corretto per ogni lettura: una domanda senza
+  spazio è posta di nuovo in due metà; un solo reperto ancora senza spazio resta in parole ed è contato. Nel banco,
+  un documento non letto non ferma più il run (tre di fila sì).
 - **Criterio**: con la direttiva, il limite superiore al 95% dei codici errati tra tutti i codici dati sotto il 2%,
   e più codici corretti che senza (le scelte tra i candidati, lette nelle stesse risposte). Allora `PROPOSE_TERMS`
   si accende.

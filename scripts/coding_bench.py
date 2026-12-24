@@ -138,6 +138,8 @@ def main(argv: list[str]) -> int:
         k = hashlib.sha1((names[reader] + "\n" + prompt).encode()).hexdigest()
         if k not in kept:
             answer, finish = router.chat(names[reader], prompt, reasoning=True, max_tokens=sr.QUESTION_ROOM)
+            if finish == "error":       # the provider broke off: asked once more, as in sample_reading
+                answer, finish = router.chat(names[reader], prompt, reasoning=True, max_tokens=sr.QUESTION_ROOM)
             if finish != "stop":
                 raise RuntimeError(f"{reader}: {finish or 'no answer'}")
             kept[k] = answer
@@ -149,18 +151,26 @@ def main(argv: list[str]) -> int:
         except Exception as error:  # noqa: BLE001
             print(json.dumps({"stopped": f"{reader} ({names[reader]}) does not answer: {error}"}))
             return 1
-    rows, stopped = [], ""
+    rows, stopped, not_read, in_a_row, out_of_room = [], "", [], 0, 0
     from melampo.models.openrouter import OverBudget
 
     for doc in docs:
+        asked: list[dict] = []
         try:
-            got = normalize_all(cards_of(doc), "case", hpo, Thesaurus(), ask, list(names), propose=True)
+            got = normalize_all(cards_of(doc), "case", hpo, Thesaurus(), ask, list(names), propose=True,
+                                asked=asked)
         except OverBudget:
             stopped = "budget"
             break
-        except Exception as error:  # noqa: BLE001
-            stopped = f"{doc['id']}: {error}"[:200]
-            break
+        except Exception as error:  # noqa: BLE001  (24 December 2026) one document not read does not stop the run
+            not_read.append(f"{doc['id']}: {error}"[:200])
+            in_a_row += 1
+            if in_a_row == 3:
+                stopped = "3 documents in a row not read"
+                break
+            continue
+        in_a_row = 0
+        out_of_room += sum(1 for a in asked if a.get("out_of_room"))
         for m, g in zip(doc["mentions"], got):
             new = g.get("code", "")
             current = new if g.get("how") in CURRENT else ""
@@ -175,6 +185,7 @@ def main(argv: list[str]) -> int:
     summary = {"documents_done": len({(r["corpus"], r["document"]) for r in rows}), "mentions": len(rows),
                "with_the_directive": with_, "without_it": without,
                "passes": bool(rows) and with_["wrong_upper_95"] < 0.02 and with_["correct"] > without["correct"],
+               "not_read": not_read, "findings_out_of_room": out_of_room,
                "stopped": stopped, "spent": round(getattr(router, "cost", 0.0), 4)}
     (args.out / "summary.json").write_text(json.dumps(summary, indent=1), "utf-8")
     print(json.dumps(summary, indent=1))

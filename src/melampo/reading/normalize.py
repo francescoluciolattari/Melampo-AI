@@ -247,7 +247,21 @@ def _choose(pending, cards, context, hpo, thesaurus, ask, readers, evidence, ask
     if pending:
         prompt = choice_prompt(context, [(cards[n], [o[2] for o in opts]) for n, opts in pending], propose)
         sizes = [len(opts) for _, opts in pending]
-        raw = {r: ask(r, prompt) for r in readers}
+        try:
+            raw = {r: ask(r, prompt) for r in readers}
+        except RuntimeError as error:
+            # (24 December 2026) a question out of room ("length") is asked again in two halves; a single finding
+            # still out of room keeps its words, and is counted
+            if "length" not in str(error):
+                raise
+            if len(pending) == 1:
+                if asked is not None:
+                    asked.append({"choices": 1, "out_of_room": True})
+                return
+            half = len(pending) // 2
+            for part in (pending[:half], pending[half:]):
+                _choose(part, cards, context, hpo, thesaurus, ask, readers, evidence, asked, propose, write, out)
+            return
         answers = {r: read_choices(raw[r], sizes) for r in readers}
         terms = {r: read_terms(raw[r], len(pending)) if propose else {} for r in readers}
         if asked is not None:

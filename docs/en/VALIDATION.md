@@ -557,6 +557,10 @@ treatment), but every problem of the patient does: the profiles of the diseases 
 - **First run (23 December 2026)**: stopped at the fourth document (a GeneReviews chapter: its findings in one
   question ran out of room, "length"), 0.15 USD; 57 mentions: 47 correct with the directive, 46 without, none
   wrong. Corrected for every reading: at most 20 findings in one question of the codes (`ITEMS`).
+- **Second run (24 December 2026)**: stopped again at the same chapter, with 20 findings per question (0.16 USD; 57
+  mentions: 48 correct with the directive, 47 without, none wrong). Corrected for every reading: a question out of
+  room is asked again in two halves; a single finding still out of room keeps its words and is counted. In the
+  bench, a document not read no longer stops the run (three in a row do).
 - **Criterion**: with the directive, the 95% upper bound of the wrong codes among all codes given under 2%, and more
   correct codes than without it (the choices among candidates, read in the same answers). Then `PROPOSE_TERMS` is
   switched on.
