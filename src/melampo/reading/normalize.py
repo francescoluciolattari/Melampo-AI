@@ -79,21 +79,13 @@ class HpoIndex:
         return [(t, self.terms.names[t]) for t in best]
 
 
-# (22 December 2026) the interpreters choose among the terms of HPO, not only among the candidates sharing words:
-# when none of the candidates is right, each names the term it knows; Melampo only checks that the term exists in
-# HPO and is a phenotypic abnormality, and the code stands when every interpreter gives the same term. Without a
-# term the finding keeps its words. Off until measured (VALIDATION, "The interpreters choose the term").
-PROPOSE_TERMS = False
-
-
-def choice_prompt(context: str, items: list[tuple[dict, list[str]]], propose: bool = False) -> str:
+def choice_prompt(context: str, items: list[tuple[dict, list[str]]]) -> str:
     """One question for a whole text: every agreed finding still without a code, with its sentence and its
-    candidates (25 November 2026, declared after the sixth run: one question per finding took 148 questions);
-    with ``propose``, also the term the interpreter knows when no candidate is right."""
+    candidates (25 November 2026, declared after the sixth run: one question per finding took 148 questions)."""
     where = "a document of one patient" if context == "case" else "a medical publication"
     blocks = []
     for i, (card, options) in enumerate(items, 1):
-        lines = "\n".join(f"   {k}. {o}" for k, o in enumerate(options, 1)) or "   (no candidates)"
+        lines = "\n".join(f"   {k}. {o}" for k, o in enumerate(options, 1))
         blocks.append(f"{i}. Sentence: \"{card.get('quote', '')}\"\n   Finding: "
                       f"{json.dumps(described(card, context), ensure_ascii=False)}\n{lines}")
     if context == "case":
@@ -111,55 +103,9 @@ def choice_prompt(context: str, items: list[tuple[dict, list[str]]], propose: bo
     else:
         ask = ("which of its candidates is the same finding, the same thing with the same meaning (not a broader, "
                "narrower or related one)?")
-    if not propose:
-        return (f"Findings agreed by two readers in sentences of {where}. For each, {ask}\n\n"
-                + "\n\n".join(blocks) + "\n\n"
-                "Answer only JSON: [{\"item\": 1, \"same\": the number of the candidate, or null when none is}, ...]")
-    kind = ("the term that is this finding, or the most specific term it is a kind of" if context == "case"
-            else "the term that is the same finding, with the same meaning")
-    return (f"Findings agreed by two readers in sentences of {where}. For each, {ask} When none of the candidates "
-            f"is right, give {kind}, from the \"Phenotypic abnormality\" branch of the Human Phenotype Ontology, as "
-            "you know it, with its identifier and its name; give none when you do not know one for certain.\n\n"
+    return (f"Findings agreed by two readers in sentences of {where}. For each, {ask}\n\n"
             + "\n\n".join(blocks) + "\n\n"
-            "Answer only JSON: [{\"item\": 1, \"same\": the number of the candidate, or null, \"term\": "
-            "\"HP:0000000 Name\" only when \"same\" is null and you know the term, else null}, ...]")
-
-
-def read_terms(answer: str, size: int) -> dict[int, str]:
-    """Each item's proposed term as written (``"term"``), when the item chose no candidate."""
-    text = re.sub(r"<think>.*?</think>", "", answer or "", flags=re.S)
-    m = re.search(r"\[.*\]", text, re.S)
-    try:
-        rows = json.loads(m.group(0)) if m else []
-    except json.JSONDecodeError:
-        rows = []
-    out: dict[int, str] = {}
-    for row in rows if isinstance(rows, list) else []:
-        if not isinstance(row, dict):
-            continue
-        try:
-            i = int(row.get("item")) - 1
-        except (TypeError, ValueError):
-            continue
-        if 0 <= i < size and i not in out and isinstance(row.get("term"), str) and row["term"].strip():
-            out[i] = row["term"].strip()
-    return out
-
-
-def verified(hpo: "HpoIndex", term: str) -> str:
-    """The HPO identifier of a proposed term when it exists and is a phenotypic abnormality: by its identifier,
-    whose name the proposal must carry (an identifier with another name is refused), else by its exact name."""
-    if hpo is None or hpo.terms is None or not term:
-        return ""
-    m = re.search(r"HP[:_](\d{7})", term)
-    if m:
-        code = f"HP:{m.group(1)}"
-        if code not in hpo.terms.names or not hpo._phenotype(code):
-            return ""
-        name = letters(term[m.end():]).strip()
-        known = {letters(x).strip() for x in [hpo.terms.names[code]] + list(hpo.terms.synonyms.get(code, []))}
-        return code if not name or name in known else ""
-    return hpo.find(term)
+            "Answer only JSON: [{\"item\": 1, \"same\": the number of the candidate, or null when none is}, ...]")
 
 
 def read_choices(answer: str, sizes: list[int], key: str = "same") -> dict[int, int | None]:
@@ -196,12 +142,11 @@ def _add(thesaurus: Thesaurus, concept: Concept, card: dict, evidence: dict) -> 
 
 def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: Thesaurus,
                   ask: Callable[[str, str], str] | None, readers: list[str], evidence: dict | None = None,
-                  asked: list | None = None, propose: bool | None = None) -> list[dict]:
+                  asked: list | None = None) -> list[dict]:
     """The concept of each agreed card of one text: ``{"concept": id or "", "code": HPO id or "", "how": ...}``.
     The thesaurus and HPO's exact names first; the rest in one question per interpreter for the whole text. Only
     a publication's reading (``context == "publication"``) writes to the thesaurus."""
     write = context == "publication"
-    propose = PROPOSE_TERMS if propose is None else propose
     out: list[dict | None] = [None] * len(cards)
     pending: list[tuple[int, list[tuple[str, str, str]]]] = []
     for n, card in enumerate(cards):
@@ -223,13 +168,12 @@ def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: The
         for term, name in hpo.candidates(card):
             if not any(o[1] == term for o in options):
                 options.append((term, term, f"{name} ({term})"))
-        if options or propose:
+        if options:
             pending.append((n, options[:CANDIDATES]))
     # (23 December 2026) at most ITEMS findings in one question: a GeneReviews chapter's 80 findings in one
     # question ran out of room ("length") with their reasoning
     for start in range(0, len(pending) if ask is not None else 0, ITEMS):
-        _choose(pending[start:start + ITEMS], cards, context, hpo, thesaurus, ask, readers, evidence, asked,
-                propose, write, out)
+        _choose(pending[start:start + ITEMS], cards, context, thesaurus, ask, readers, evidence, asked, write, out)
     for n, card in enumerate(cards):
         if out[n] is None:
             if write:
@@ -242,57 +186,41 @@ def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: The
     return out  # type: ignore[return-value]
 
 
-def _choose(pending, cards, context, hpo, thesaurus, ask, readers, evidence, asked, propose, write, out) -> None:
-    """One question per interpreter for some findings of a text; each chosen (or proposed) code into ``out``."""
-    if pending:
-        prompt = choice_prompt(context, [(cards[n], [o[2] for o in opts]) for n, opts in pending], propose)
-        sizes = [len(opts) for _, opts in pending]
-        try:
-            raw = {r: ask(r, prompt) for r in readers}
-        except RuntimeError as error:
-            # (24 December 2026) a question out of room ("length") is asked again in two halves; a single finding
-            # still out of room keeps its words, and is counted
-            if "length" not in str(error):
-                raise
-            if len(pending) == 1:
-                if asked is not None:
-                    asked.append({"choices": 1, "out_of_room": True})
-                return
-            half = len(pending) // 2
-            for part in (pending[:half], pending[half:]):
-                _choose(part, cards, context, hpo, thesaurus, ask, readers, evidence, asked, propose, write, out)
+def _choose(pending, cards, context, thesaurus, ask, readers, evidence, asked, write, out) -> None:
+    """One question per interpreter for some findings of a text; each chosen code into ``out``."""
+    if not pending:
+        return
+    prompt = choice_prompt(context, [(cards[n], [o[2] for o in opts]) for n, opts in pending])
+    sizes = [len(opts) for _, opts in pending]
+    try:
+        raw = {r: ask(r, prompt) for r in readers}
+    except RuntimeError as error:
+        # (24 December 2026) a question out of room ("length") is asked again in two halves; a single finding
+        # still out of room keeps its words, and is counted
+        if "length" not in str(error):
+            raise
+        if len(pending) == 1:
+            if asked is not None:
+                asked.append({"choices": 1, "out_of_room": True})
             return
-        answers = {r: read_choices(raw[r], sizes) for r in readers}
-        terms = {r: read_terms(raw[r], len(pending)) if propose else {} for r in readers}
-        if asked is not None:
-            asked.append({"choices": len(pending), "answers": {r: len(a) for r, a in answers.items()}})
-        for k, (n, opts) in enumerate(pending):
-            chosen = {answers[r].get(k) for r in readers}
-            if propose and not (len(chosen) == 1 and None not in chosen):
-                # each interpreter's code: its candidate's, or the term it named, checked in HPO; the same code
-                # from every interpreter stands
-                codes = set()
-                for r in readers:
-                    c = answers[r].get(k)
-                    codes.add(opts[c - 1][1] if c else verified(hpo, terms[r].get(k, "")))
-                if len(codes) == 1 and "" not in codes:
-                    code = codes.pop()
-                    concept = thesaurus.by_code(code) or Concept(code, hpo.terms.names.get(code, code), code)
-                    if write:
-                        _add(thesaurus, concept, cards[n], {**(evidence or {}), "quote": cards[n].get("quote", ""),
-                                                            "readers": readers, "how": "proposed_in_context",
-                                                            "terms": {r: terms[r].get(k) for r in readers}})
-                    out[n] = {"concept": concept.id, "code": code, "how": "proposed_in_context"}
-                continue
-            if len(chosen) == 1 and None not in chosen:
-                cid, code, shown = opts[chosen.pop() - 1]
-                concept = thesaurus.concepts.get(cid) or Concept(cid, shown.rsplit(" (", 1)[0], code)
-                if write:
-                    _add(thesaurus, concept, cards[n], {**(evidence or {}), "quote": cards[n].get("quote", ""),
-                                                        "readers": readers, "how": "chosen_in_context",
-                                                        "answers": {r: answers[r].get(k) for r in readers}})
-                out[n] = {"concept": concept.id, "code": code,
-                          "how": "chosen_in_context" if write else "kind_of_in_context"}
+        half = len(pending) // 2
+        for part in (pending[:half], pending[half:]):
+            _choose(part, cards, context, thesaurus, ask, readers, evidence, asked, write, out)
+        return
+    answers = {r: read_choices(raw[r], sizes) for r in readers}
+    if asked is not None:
+        asked.append({"choices": len(pending), "answers": {r: len(a) for r, a in answers.items()}})
+    for k, (n, opts) in enumerate(pending):
+        chosen = {answers[r].get(k) for r in readers}
+        if len(chosen) == 1 and None not in chosen:
+            cid, code, shown = opts[chosen.pop() - 1]
+            concept = thesaurus.concepts.get(cid) or Concept(cid, shown.rsplit(" (", 1)[0], code)
+            if write:
+                _add(thesaurus, concept, cards[n], {**(evidence or {}), "quote": cards[n].get("quote", ""),
+                                                    "readers": readers, "how": "chosen_in_context",
+                                                    "answers": {r: answers[r].get(k) for r in readers}})
+            out[n] = {"concept": concept.id, "code": code,
+                      "how": "chosen_in_context" if write else "kind_of_in_context"}
 
 
 def normalize(card: dict, context: str, hpo: HpoIndex, thesaurus: Thesaurus,
@@ -302,5 +230,4 @@ def normalize(card: dict, context: str, hpo: HpoIndex, thesaurus: Thesaurus,
     return normalize_all([card], context, hpo, thesaurus, ask, readers, evidence, asked)[0]
 
 
-__all__ = ["HpoIndex", "PROPOSE_TERMS", "choice_prompt", "normalize", "normalize_all", "read_choices", "read_terms",
-           "verified"]
+__all__ = ["HpoIndex", "choice_prompt", "normalize", "normalize_all", "read_choices"]

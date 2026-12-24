@@ -111,6 +111,7 @@ Newest first. Detail of each run: the document named in the last column, in the 
 
 | Date | Question | Result | Decision | Detail |
 |---|---|---|---|---|
+| 2026-12-24 | The interpreters choose the term (`PROPOSE_TERMS`), coding-bench on ID-68 and GeneReviews (criterion fixed before: wrong codes under 2%, more correct than without) | 1,218 mentions, 3.61 USD: with 983 correct, 55 wrong (bound 6.6%); without 966, 51 (6.3%); the 21 named terms 17 correct, 4 wrong | **Not adopted**, code removed (patch in the notes); the coding in place does not pass 2% against this gold either: discordances to a person's review | `scripts/coding_bench.py` |
 | 2026-12-20 | The opposite direction of the case's labels, on corpora not seen (criterion fixed before: 500 codes, under 2%) | 500 codes: 2 wrong or false in 826 codes, bound 0.76%; coverage 66% | **Adopted** (`CASE_LABELS_FINDINGS`) | `reasoning/case_diagnosis.py`, `scripts/case_label_bench.py` |
 | 2026-12-20 | published-cases: coverage, without circularity | 837 cases, 60 rejected (the presentation states the diagnosis), 191 with a profile; the 837 articles' PubMed ids cited by no HPO annotation (0 lines removed) | Estimate before any paid run | `scripts/published_cases.py` |
 | 2026-12-19 | The case's own labels on corpora not seen (criterion fixed before: wrong and false matches under 2%, 95% bound) | ID-68 (866 mentions, 68 notes) and GeneReviews (352 mentions, 10 chapters): 1 wrong in 866 codes (a gold error: developmental dysplasia of the hip annotated as global developmental delay), no false match, bound 0.55%; coverage with the right term present 65%. GSC+ (seen) 0 in 1,350 | **Adopted** (`CASE_LABELS`). No bench changes: every manifestation of the curated library has a code; it acts on what texts add | `reasoning/case_diagnosis.py`, `scripts/case_label_bench.py` |
@@ -545,7 +546,7 @@ with "Dyspnea" or its synonyms ("Shortness of breath", "Difficulty breathing"), 
 a finding with no candidate is not even asked. Not every finding needs a code (a normal finding, the history, a
 treatment), but every problem of the patient does: the profiles of the diseases are written in codes.
 
-- **The directive** (`reading/normalize.py`, `PROPOSE_TERMS`, off until measured): the interpreters read the
+- **The directive** (`reading/normalize.py`, `PROPOSE_TERMS`; removed 24 December 2026, below): the interpreters read the
   finding in its sentence as before and choose among the candidates; when none is right, each names the term it
   knows, with its identifier and name, from HPO's phenotypic abnormalities. Melampo only checks that the term exists
   and is a phenotypic abnormality (an identifier carrying another term's name is refused); the code stands when
@@ -562,11 +563,27 @@ treatment), but every problem of the patient does: the profiles of the diseases 
   room is asked again in two halves; a single finding still out of room keeps its words and is counted. In the
   bench, a document not read no longer stops the run (three in a row do).
 - **Criterion**: with the directive, the 95% upper bound of the wrong codes among all codes given under 2%, and more
-  correct codes than without it (the choices among candidates, read in the same answers). Then `PROPOSE_TERMS` is
-  switched on.
+  correct codes than without it (the choices among candidates, read in the same answers).
+- **Third run (24 December 2026), all 78 documents, 1,218 mentions, 3.61 USD**: with the directive 983 correct, 55
+  wrong, 180 without a code (bound 6.6%); without it 966 correct, 51 wrong, 201 without (bound 6.3%). The 21 terms
+  named by the interpreters: 17 correct, 4 wrong (bound 38%). Scored with HPO's `replaced_by` (24 December 2026,
+  for every run: three gold terms are obsolete, replaced by the very codes Melampo gave). **Not passed; the
+  directive was removed** (code kept as a patch in the notes). The general corrections stay: at most 20 findings
+  per question, a question out of room asked again in halves.
+- **What the run shows of the coding in place** (a limit, section 6): by step, HPO's exact names 11 wrong in 751
+  (bound 2.4%), the choice among candidates 40 wrong in 266 (bound 19%). Many of the 51 discordances with the gold
+  are not Melampo's errors: the gold's own errors (developmental dysplasia of the hip annotated as global
+  developmental delay, placenta previa as placental abruption, downslanting eyes as strabismus, a thick corpus
+  callosum as its hypoplasia) and codes more specific than the gold's (Chiari type I malformation, epicanthus
+  inversus, miosis); others are, or may be (weakness coded as asthenia where the gold says muscle weakness, sandal
+  gap for a second toe). Who decides is a person: the discordances (`discordances.jsonl` of the run, the corpus's
+  words, never committed) go to two people, the second blind, a third deciding; then the bound is computed again.
 
 ## 6. Known limits
 
+- The code of a finding, measured on corpora not seen (coding-bench, 24 December 2026): 51 codes in 1,017
+  differ from the curators' (bound 6.3%), 40 of them from the choice among candidates (bound 19%); many are the
+  gold's errors or codes more specific than the gold's. A person's review of the discordances decides.
 - The one procedure of reading reads the reports by default and is not measured by people yet (R18): its first run on
   60 Radiopaedia reports was analysed as development (no finding invented; 3 errors agreed by both interpreters;
   duplicates in 20 reports), and its corrections and the Kintsch reader's knowledge wait for the next run. The image side of a

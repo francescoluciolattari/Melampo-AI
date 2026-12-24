@@ -1,10 +1,10 @@
 name: coding-bench
 
-# The interpreters choose the term (22 December 2026): the code of a finding, with and without the directive
-# PROPOSE_TERMS of reading/normalize.py, on ID-68 and GeneReviews (mention-level HPO annotations by curators, not
-# seen by Melampo). Only the annotations and each mention's sentence are used; never committed. Criterion fixed
-# before the run in VALIDATION ("The interpreters choose the term"). Estimate first (no key, no cost); the run stops
-# before `budget`.
+# The code of a finding (22 December 2026) on ID-68 and GeneReviews (mention-level HPO annotations by curators, not
+# seen by Melampo): built for the directive PROPOSE_TERMS, removed after its run of 24 December 2026 (VALIDATION,
+# "The interpreters choose the term"); it measures the coding in place and writes the discordances for a person's
+# review. Only the annotations and each mention's sentence are used; never committed. Estimate first (no key, no
+# cost); the run stops before `budget`.
 
 on:
   workflow_dispatch:

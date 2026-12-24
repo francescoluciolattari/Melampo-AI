@@ -112,6 +112,7 @@ Dal più recente. Il dettaglio di ogni run è nel documento indicato nell'ultima
 
 | Data | Domanda | Risultato | Decisione | Dettaglio |
 |---|---|---|---|---|
+| 2026-12-24 | Gli interpreti scelgono il termine (`PROPOSE_TERMS`), coding-bench su ID-68 e GeneReviews (criterio fissato prima: codici errati sotto il 2%, più corretti che senza) | 1.218 menzioni, 3,61 USD: con 983 corretti, 55 errati (limite 6,6%); senza 966, 51 (6,3%); i 21 termini indicati 17 corretti, 4 errati | **Non adottata**, codice tolto (patch nelle note); nemmeno la codifica in uso supera il 2% contro questo gold: discordanze alla revisione di una persona | `scripts/coding_bench.py` |
 | 2026-12-20 | La direzione opposta delle etichette del caso, su corpora non visti (criterio fissato prima: 500 codici, sotto il 2%) | 500 codici: 2 errati o falsi su 826 codici, limite 0,76%; copertura 66% | **Adottata** (`CASE_LABELS_FINDINGS`) | `reasoning/case_diagnosis.py`, `scripts/case_label_bench.py` |
 | 2026-12-20 | published-cases: copertura, senza circolarità | 837 casi, 60 scartati (la presentazione dice la diagnosi), 191 con un profilo; i PubMed id dei 837 articoli non sono citati da nessuna annotazione HPO (0 righe tolte) | Stima prima di ogni run a pagamento | `scripts/published_cases.py` |
 | 2026-12-19 | Le etichette del caso su corpora non visti (criterio fissato prima: collegamenti errati e falsi sotto il 2%, limite al 95%) | ID-68 (866 menzioni, 68 note) e GeneReviews (352 menzioni, 10 capitoli): 1 errore su 866 codici (del gold: displasia evolutiva dell'anca annotata come ritardo globale dello sviluppo), nessun falso collegamento, limite 0,55%; copertura con il termine giusto presente 65%. GSC+ (visto) 0 su 1.350 | **Adottata** (`CASE_LABELS`). I banchi non cambiano: ogni manifestazione della libreria curata ha un codice; agisce su ciò che aggiungono i testi | `reasoning/case_diagnosis.py`, `scripts/case_label_bench.py` |
@@ -577,7 +578,7 @@ il termine giusto non viene mai mostrato; un reperto senza candidati non viene n
 bisogno di un codice (un reperto normale, la storia, una terapia), ma ogni problema del paziente sì: i profili delle
 malattie sono scritti in codici.
 
-- **La direttiva** (`reading/normalize.py`, `PROPOSE_TERMS`, spenta finché non è misurata): gli interpreti leggono
+- **La direttiva** (`reading/normalize.py`, `PROPOSE_TERMS`; tolta il 24 dicembre 2026, sotto): gli interpreti leggono
   il reperto nella sua frase come prima e scelgono tra i candidati; quando nessuno va bene, ciascuno indica il
   termine che conosce, con identificativo e nome, tra le anomalie fenotipiche di HPO. Melampo controlla solo che il
   termine esista e sia un'anomalia fenotipica (un identificativo con il nome di un altro termine è rifiutato); il
@@ -594,11 +595,28 @@ malattie sono scritti in codici.
   spazio è posta di nuovo in due metà; un solo reperto ancora senza spazio resta in parole ed è contato. Nel banco,
   un documento non letto non ferma più il run (tre di fila sì).
 - **Criterio**: con la direttiva, il limite superiore al 95% dei codici errati tra tutti i codici dati sotto il 2%,
-  e più codici corretti che senza (le scelte tra i candidati, lette nelle stesse risposte). Allora `PROPOSE_TERMS`
-  si accende.
+  e più codici corretti che senza (le scelte tra i candidati, lette nelle stesse risposte).
+- **Terzo run (24 dicembre 2026), tutti i 78 documenti, 1.218 menzioni, 3,61 USD**: con la direttiva 983 corretti,
+  55 errati, 180 senza codice (limite 6,6%); senza 966 corretti, 51 errati, 201 senza (limite 6,3%). I 21 termini
+  indicati dagli interpreti: 17 corretti, 4 errati (limite 38%). Valutato con il `replaced_by` di HPO (24 dicembre
+  2026, per ogni run: tre termini del gold sono obsoleti, sostituiti proprio dai codici che Melampo ha dato). **Non
+  superato; la direttiva è stata tolta** (codice conservato come patch nelle note). Restano le correzioni generali:
+  al massimo 20 reperti per domanda, una domanda senza spazio rifatta in due metà.
+- **Che cosa mostra il run della codifica in uso** (un limite, sezione 6): per passo, i nomi esatti di HPO 11 errati
+  su 751 (limite 2,4%), la scelta tra i candidati 40 errati su 266 (limite 19%). Molte delle 51 discordanze con il
+  gold non sono errori di Melampo: errori del gold stesso (displasia evolutiva dell'anca annotata come ritardo
+  globale dello sviluppo, placenta previa come distacco di placenta, occhi rivolti in basso come strabismo, corpo
+  calloso spesso come sua ipoplasia) e codici più specifici di quelli del gold (malformazione di Chiari tipo I,
+  epicanto inverso, miosi); altre lo sono, o possono esserlo (debolezza codificata come astenia dove il gold dice
+  debolezza muscolare, sandal gap per un secondo dito). Chi decide è una persona: le discordanze
+  (`discordances.jsonl` del run, parole del corpus, mai committate) vanno a due persone, la seconda alla cieca, una
+  terza decide; poi il limite si ricalcola.
 
 ## 6. Limiti noti
 
+- Il codice di un reperto, misurato su corpora non visti (coding-bench, 24 dicembre 2026): 51 codici su 1.017
+  diversi da quelli dei curatori (limite 6,3%), 40 dalla scelta tra i candidati (limite 19%); molti sono errori del
+  gold o codici più specifici dei suoi. Decide la revisione delle discordanze da parte di una persona.
 - La procedura unica di lettura legge i referti di default e non è ancora misurata da persone (R18): il suo primo run
   su 60 referti di Radiopaedia è stato analizzato come sviluppo (nessun reperto inventato; 3 errori concordati da
   entrambi gli interpreti; doppioni in 20 referti), e le sue correzioni e la conoscenza del lettore di Kintsch
