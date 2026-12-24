@@ -3,6 +3,7 @@
     python3 scripts/coding_bench.py estimate --hpo hp.obo --corpora corpora/ --out out/
     python3 scripts/coding_bench.py run --hpo hp.obo --corpora corpora/ --out out/ --budget 5 [--free]
     python3 scripts/coding_bench.py rescore --hpo hp.obo --out out/      # a run's codes scored again
+    python3 scripts/coding_bench.py judge-estimate|judge --hpo hp.obo --corpora corpora/ --out out/ --budget 1
 
 The code of an agreed finding (``reading/normalize.py``) comes from HPO's exact names (``hpo_name``) or from the
 interpreters' choice among up to 8 candidates sharing words with it (``kind_of_in_context``). Built to measure the
@@ -15,6 +16,15 @@ notes, Feng et al. 2022) and GeneReviews (10 chapters), each mention annotated w
 mention is a finding (its words, its sentence), coded as a case's finding is: the term it is, or the most specific
 term it is a kind of. Correct: the gold term (or the term HPO puts in place of an obsolete one) or a term above it;
 wrong: any other; none: no code. Criterion: the 95% upper bound of the wrong codes among the codes given under 2%.
+
+The judges (24 December 2026, no two people available): the gold has its own errors, so each discordance goes to
+the two judges of Melampo (``reference_sources.JUDGES``, of other families than the interpreters), blind: the
+sentence, the words and the two terms (the gold's and Melampo's, with HPO's definitions) in an order drawn by the
+item's digest, never saying whose; answer A, B, both or neither. Hidden among them, controls with a known answer:
+mentions where the gold and Melampo give the same code, against the nearest candidate of HPO that is neither that
+term nor above nor below it. A verdict counts when the two judges give the same; the judges count when, on the
+controls they agree on, the 95% upper bound of their wrong verdicts is under 2%. A measured judgment, not a
+confirmation: a person's review stays to be done.
 """
 
 from __future__ import annotations
@@ -109,7 +119,7 @@ def tally(rows: list[dict], which: str) -> dict:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("estimate", "run", "rescore"))
+    ap.add_argument("cmd", choices=("estimate", "run", "rescore", "judge-estimate", "judge"))
     ap.add_argument("--hpo", type=Path, required=True)
     ap.add_argument("--corpora", type=Path, help="the corpora (not for rescore)")
     ap.add_argument("--out", type=Path, required=True)
@@ -135,6 +145,9 @@ def main(argv: list[str]) -> int:
         raise SystemExit(f"no annotated document under {args.corpora}")
     import reference_sources as rs
     import sample_reading as sr
+
+    if args.cmd in ("judge-estimate", "judge"):
+        return judge_main(args, docs, lines, terms, instead, hpo, rs)
 
     names = rs.free_readers(rs.READERS) if args.free else rs.READERS
     router = rs.Router(os.environ.get("OPENROUTER_API_KEY", ""), args.budget)
@@ -225,6 +238,213 @@ def _write(out: Path, rows: list[dict], terms, instead: dict[str, str], more: di
                                     "code": r["code"], "code_name": terms.names.get(r["code"], "")},
                                    ensure_ascii=False) + "\n")
     print(json.dumps(summary, indent=1))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# the judges (24 December 2026)
+
+CONTROLS = 300          # controls with a known answer: 0 wrong in 300 gives a bound of 1.0%
+PER_QUESTION = 20       # items in one question to a judge
+ANSWERS = ("A", "B", "both", "neither")
+
+
+def definitions(lines: list[str]) -> dict[str, str]:
+    """HPO's definition of each term (``def: "..."``)."""
+    out, current = {}, ""
+    for line in lines:
+        if line.startswith("id: "):
+            current = line[4:].strip()
+        elif line.startswith("def: ") and current:
+            text = line[5:].strip()
+            out[current] = text[1:text.find('"', 1)] if text.startswith('"') else text
+    return out
+
+
+def digest(*parts: str) -> str:
+    return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()
+
+
+def join_sentences(rows: list[dict], docs: list[dict]) -> list[dict]:
+    """Each row of codes.jsonl with its mention's sentence: rows are written document by document, mention by
+    mention (a document not read has no rows)."""
+    queue = {(d["corpus"], d["id"]): list(d["mentions"]) for d in docs}
+    out = []
+    for r in rows:
+        mentions = queue.get((r["corpus"], r["document"])) or []
+        while mentions and (mentions[0]["words"], mentions[0]["gold"]) != (r["words"], r["gold"]):
+            mentions.pop(0)
+        out.append({**r, "sentence": mentions.pop(0)["sentence"] if mentions else r["words"]})
+    return out
+
+
+def other_term(card: dict, gold: str, hpo, ancestors) -> str:
+    """The nearest candidate of HPO that is neither ``gold`` nor above nor below it, nor its name with words added
+    or taken away ("Neonatal respiratory distress" for "Respiratory distress" may be right too: not a control)."""
+    from melampo.reading.normalize import letters
+
+    mine = set(letters(hpo.terms.names.get(gold, "")).split())
+    for code, name in hpo.candidates(card, limit=20):
+        theirs = set(letters(name).split())
+        if code != gold and code not in ancestors(gold) and gold not in ancestors(code) \
+                and not (mine <= theirs or theirs <= mine):
+            return code
+    return ""
+
+
+def judge_items(rows: list[dict], terms, instead: dict[str, str], hpo) -> list[dict]:
+    """The discordances and the controls, in one order drawn by their digests; A and B drawn the same way."""
+    items = []
+    for r in rows:
+        gold = instead.get(r["gold"], r["gold"])
+        kind, second = "", ""
+        if r.get("code") and score(r["code"], r["gold"], terms.ancestors, instead) == "wrong":
+            kind, second = "discordance", r["code"]
+        elif r.get("code") == gold and gold in terms.names:
+            kind = "control"
+            second = other_term({"name": r["words"], "what": r["words"]}, gold, hpo, terms.ancestors)
+        if kind and second and gold in terms.names and second in terms.names:
+            key = digest(r["corpus"], r["document"], r["words"], gold, second)
+            items.append({"kind": kind, "key": key, "corpus": r["corpus"], "document": r["document"],
+                          "words": r["words"], "sentence": r.get("sentence", r["words"]), "how": r.get("how", ""),
+                          "gold": gold, "second": second, "gold_is_a": int(key[-1], 16) % 2 == 0})
+    controls = sorted((i for i in items if i["kind"] == "control"), key=lambda i: i["key"])[:CONTROLS]
+    return sorted([i for i in items if i["kind"] == "discordance"] + controls, key=lambda i: i["key"])
+
+
+def judge_prompt(batch: list[dict], terms, defs: dict[str, str]) -> str:
+    def term(code: str) -> str:
+        meaning = defs.get(code, "")
+        return f"{terms.names[code]}" + (f" -- {meaning[:240]}" if meaning else "")
+
+    lines = ["Each item gives a sentence from a clinical text, the words of a finding in it, and two terms of the "
+             "Human Phenotype Ontology with their definitions. Say which term names what the words describe in "
+             "that sentence: A, B, both (each names it equally well) or neither.",
+             'Answer with JSON only: [{"item": 1, "answer": "A"}, ...], one object per item.', ""]
+    for n, item in enumerate(batch, start=1):
+        a, b = (item["gold"], item["second"]) if item["gold_is_a"] else (item["second"], item["gold"])
+        lines += [f"Item {n}", f"Sentence: {item['sentence']}", f"Words: {item['words']}",
+                  f"A: {term(a)}", f"B: {term(b)}", ""]
+    return "\n".join(lines)
+
+
+def read_answers(answer: str, size: int) -> dict[int, str]:
+    start, end = answer.find("["), answer.rfind("]")
+    try:
+        data = json.loads(answer[start:end + 1]) if start >= 0 < end else []
+    except ValueError:
+        return {}
+    out = {}
+    for x in data if isinstance(data, list) else []:
+        if isinstance(x, dict) and isinstance(x.get("item"), int) and 1 <= x["item"] <= size:
+            got = str(x.get("answer", "")).strip()
+            got = next((a for a in ANSWERS if a.lower() == got.lower()), "")
+            if got:
+                out[x["item"]] = got
+    return out
+
+
+def verdict(item: dict, answer: str) -> str:
+    """gold, melampo (the second term: Melampo's code or, for a control, the other term), both, neither."""
+    if answer in ("both", "neither") or not answer:
+        return answer
+    return "gold" if (answer == "A") == item["gold_is_a"] else "melampo"
+
+
+def judged_summary(items: list[dict], judges: list[str], rows: list[dict], terms, instead) -> dict:
+    controls = [i for i in items if i["kind"] == "control"]
+    out: dict = {"controls": len(controls), "discordances": sum(1 for i in items if i["kind"] == "discordance")}
+    for j in judges:
+        answered = [i for i in controls if i["verdicts"].get(j)]
+        wrong = sum(1 for i in answered if i["verdicts"][j] != "gold")
+        out[j] = {"controls_answered": len(answered), "controls_wrong": wrong,
+                  "wrong_upper_95": round(upper_error_bound(wrong, len(answered)), 4) if answered else 1.0}
+    agreed = lambda i: (len({i["verdicts"].get(j) for j in judges}) == 1  # noqa: E731
+                        and i["verdicts"].get(judges[0]) or "")
+    pair = [i for i in controls if agreed(i)]
+    wrong = sum(1 for i in pair if agreed(i) != "gold")
+    reliable = bool(pair) and upper_error_bound(wrong, len(pair)) < 0.02
+    out["pair"] = {"controls_agreed": len(pair), "controls_agreed_wrong": wrong,
+                   "wrong_upper_95": round(upper_error_bound(wrong, len(pair)), 4) if pair else 1.0,
+                   "reliable": reliable}
+    verdicts = {"melampo": 0, "gold": 0, "both": 0, "neither": 0, "doubt": 0}
+    for i in items:
+        if i["kind"] == "discordance":
+            verdicts[agreed(i) or "doubt"] += 1
+    out["discordances_by_verdict"] = verdicts
+    if reliable:    # the codes scored again: a discordance the judges agree is Melampo's (or both) is correct;
+        # one in doubt stays wrong
+        right = {(i["corpus"], i["document"], i["words"], i["second"]) for i in items
+                 if i["kind"] == "discordance" and agreed(i) in ("melampo", "both")}
+        counts = {"correct": 0, "wrong": 0}
+        by_step: dict[str, dict] = {}
+        for r in rows:
+            if not r.get("code"):
+                continue
+            got = score(r["code"], r["gold"], terms.ancestors, instead)
+            if got == "wrong" and (r["corpus"], r["document"], r["words"], r["code"]) in right:
+                got = "correct"
+            counts[got] += 1
+            step = by_step.setdefault(r.get("how", ""), {"correct": 0, "wrong": 0})
+            step[got] += 1
+        for c in [counts, *by_step.values()]:
+            c["wrong_upper_95"] = round(upper_error_bound(c["wrong"], c["correct"] + c["wrong"]), 4)
+        out["codes_after_the_judges"] = {**counts, "by_step": by_step, "passes": counts["wrong_upper_95"] < 0.02}
+    return out
+
+
+def judge_main(args, docs, lines, terms, instead, hpo, rs) -> int:
+    path = args.out / "codes.jsonl"
+    if not path.exists():
+        raise SystemExit(f"{path}: the codes of a run are needed")
+    rows = [json.loads(x) for x in path.read_text("utf-8").splitlines() if x.strip()]
+    for r in rows:                  # a code of a step no longer in place (the directive, removed) is no code
+        if r.get("how") not in CURRENT:
+            r["code"], r["how"] = "", "none"
+    rows = join_sentences(rows, docs)
+    items = judge_items(rows, terms, instead, hpo)
+    defs = definitions(lines)
+    batches = [items[k:k + PER_QUESTION] for k in range(0, len(items), PER_QUESTION)]
+    judges = dict(rs.JUDGES)
+    router = rs.Router(os.environ.get("OPENROUTER_API_KEY", ""), args.budget)
+    room = 60 * PER_QUESTION
+    if args.cmd == "judge-estimate":
+        usd = sum(router.most(m, judge_prompt(b, terms, defs), router.room(m, judge_prompt(b, terms, defs), room))
+                  for b in batches for m in judges.values())
+        got = {"items": len(items), "controls": sum(1 for i in items if i["kind"] == "control"),
+               "questions": len(batches) * len(judges), "usd_at_most": round(usd, 2)}
+        (args.out / "judge_estimate.json").write_text(json.dumps(got), "utf-8")
+        print(json.dumps(got))
+        return 0
+    if not router.key:
+        print("OPENROUTER_API_KEY is not set", file=sys.stderr)
+        return 1
+    from melampo.models.openrouter import OverBudget
+
+    stopped = ""
+    for item in items:
+        item["verdicts"] = {}
+    for batch in batches:
+        prompt = judge_prompt(batch, terms, defs)
+        try:
+            for name, model in judges.items():
+                answer, finish = router.chat(model, prompt, reasoning=False, max_tokens=room)
+                got = read_answers(answer, len(batch)) if finish == "stop" else {}
+                for n, item in enumerate(batch, start=1):
+                    if n in got:
+                        item["verdicts"][name] = verdict(item, got[n])
+        except OverBudget:
+            stopped = "budget"
+            break
+    done = [i for i in items if i["verdicts"]]
+    summary = {**judged_summary(done, list(judges), rows, terms, instead), "stopped": stopped,
+               "spent": round(getattr(router, "cost", 0.0), 4)}
+    with (args.out / "judged.jsonl").open("w", encoding="utf-8") as f:      # the corpus's words: never committed
+        for i in done:
+            f.write(json.dumps({**i, "gold_name": terms.names.get(i["gold"], ""),
+                                "second_name": terms.names.get(i["second"], "")}, ensure_ascii=False) + "\n")
+    (args.out / "judges.json").write_text(json.dumps(summary, indent=1), "utf-8")
+    print(json.dumps(summary, indent=1))
+    return 0
 
 
 if __name__ == "__main__":

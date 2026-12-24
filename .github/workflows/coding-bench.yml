@@ -3,16 +3,17 @@ name: coding-bench
 # The code of a finding (22 December 2026) on ID-68 and GeneReviews (mention-level HPO annotations by curators, not
 # seen by Melampo): built for the directive PROPOSE_TERMS, removed after its run of 24 December 2026 (VALIDATION,
 # "The interpreters choose the term"); it measures the coding in place and writes the discordances for a person's
-# review. Only the annotations and each mention's sentence are used; never committed. Estimate first (no key, no
-# cost); the run stops before `budget`.
+# review. judge (24 December 2026): the discordances of the last complete run to Melampo's two judges, blind, with
+# hidden controls of known answer (no two people available). Only the annotations and each mention's sentence are
+# used; never committed. Estimate first (no key, no cost); the run stops before `budget`.
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "estimate (no cost) or run"
+        description: "estimate (no cost), run, judge-estimate (no cost) or judge (the judges on a run's codes)"
         type: choice
-        options: [estimate, run]
+        options: [estimate, run, judge-estimate, judge]
         default: estimate
       budget:
         description: "USD this run may spend (at most 5)"
@@ -24,6 +25,7 @@ on:
 
 permissions:
   contents: read
+  actions: read         # judge: the codes of the last complete run (its artifact)
 
 jobs:
   bench:
@@ -44,6 +46,22 @@ jobs:
               "https://huggingface.co/datasets/yourui/hpo_anno/resolve/main/data/$c.json"
           done
           sha256sum hp.obo corpora/*/*.json | tee sources.sha256
+      - name: The codes of the last complete run (judge)
+        if: startsWith(github.event.inputs.mode, 'judge')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p out prev
+          for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow coding-bench.yml --status success --limit 30 \
+                        --json databaseId -q '.[].databaseId'); do
+            rm -rf "prev/$id"
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -n coding-bench -D "prev/$id" || continue
+            if [ -s "prev/$id/codes.jsonl" ] && [ "$(wc -l < "prev/$id/codes.jsonl")" -ge 1000 ]; then
+              cp "prev/$id/codes.jsonl" out/ && echo "codes of run $id" | tee out/codes_from.txt && break
+            fi
+          done
+          [ -s out/codes.jsonl ] || { echo "no complete run with its codes"; exit 1; }
       - name: Measure
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

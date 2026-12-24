@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -858,6 +859,10 @@ class ClinicalInferencePipeline:
             if self._profile_library is None:
                 return {"status": "no_profiles_configured"}
             graph = CaseGraph.from_dict(data)
+            # what was read, before the path completes it, and the proposals (24 December 2026): an evaluation
+            # diagnoses it again with a step of the codes left out (published-cases)
+            proposals = list(proposals)
+            self.last_case_graph_read, self.last_proposals = copy.deepcopy(data), proposals
             result = diagnose(graph, self._profile_library, proposals=proposals, below=self._hpo_below,
                               case_base=getattr(self, "_case_base", None))
             case.provenance["case_graph"] = graph.as_dict()

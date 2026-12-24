@@ -612,11 +612,34 @@ malattie sono scritti in codici.
   (`discordances.jsonl` del run, parole del corpus, mai committate) vanno a due persone, la seconda alla cieca, una
   terza decide; poi il limite si ricalcola.
 
+**Senza due persone (24 dicembre 2026)**: per ora non ci sono due persone per la revisione; due misure che non
+richiedono il giudizio di nessuno, criteri fissati prima dei loro run.
+
+- **I giudici, misurati** (`coding-bench`, modo `judge`): ognuna delle 51 discordanze va ai due giudici di Melampo
+  (`reference_sources.JUDGES`, Claude Sonnet 5 e Gemma 4, di famiglie diverse da quelle degli interpreti), alla
+  cieca: la frase, le parole e i due termini con le definizioni di HPO, in un ordine estratto dall'impronta
+  dell'elemento, senza mai dire di chi è ciascuno; risposta A, B, entrambi o nessuno. Nessun esempio, nessuna nostra
+  lettura. Nascosti tra loro, 300 controlli con risposta nota: menzioni in cui il gold e Melampo danno lo stesso
+  codice, contro il termine di HPO più vicino che non è quello, né sopra né sotto, né il suo nome con parole
+  aggiunte o tolte. **Criterio**: un verdetto vale quando i due giudici danno lo stesso; i giudici valgono quando,
+  sui controlli su cui concordano, il limite superiore al 95% dei loro verdetti errati è sotto il 2%. Allora i codici
+  si rivalutano (una discordanza che i giudici danno a Melampo, o a entrambi, è corretta; una in dubbio resta errata)
+  e la codifica passa se il suo limite è sotto il 2%. Limite noto: i controlli sono più facili delle discordanze.
+  Un giudizio misurato, non una conferma: la revisione di una persona resta da fare.
+- **La diagnosi** (`published-cases`, ogni run): ogni caso è diagnosticato una seconda volta, su ciò che è stato
+  letto e senza chiedere nulla agli interpreti, con i codici della scelta tra i candidati (`kind_of_in_context`)
+  lasciati in parole (`rank_without_the_step`; `codes_step_effect` nel riepilogo). La diagnosi documentata è una
+  fonte certa. **Criterio**: sui casi in cui il passo dà codici, se la malattia documentata sta più in basso con
+  quei codici in più casi che più in alto, i codici del passo escono dalla diagnosi (restano sulla scheda, accanto
+  alle parole); altrimenti restano, e i casi in cui spingono la malattia fuori dai primi 10 o 20 si leggono uno per
+  uno.
+
 ## 6. Limiti noti
 
 - Il codice di un reperto, misurato su corpora non visti (coding-bench, 24 dicembre 2026): 51 codici su 1.017
   diversi da quelli dei curatori (limite 6,3%), 40 dalla scelta tra i candidati (limite 19%); molti sono errori del
-  gold o codici più specifici dei suoi. Decide la revisione delle discordanze da parte di una persona.
+  gold o codici più specifici dei suoi. Misurato senza due persone (giudici con controlli nascosti; l'effetto
+  sulla diagnosi), la revisione di una persona resta da fare.
 - La procedura unica di lettura legge i referti di default e non è ancora misurata da persone (R18): il suo primo run
   su 60 referti di Radiopaedia è stato analizzato come sviluppo (nessun reperto inventato; 3 errori concordati da
   entrambi gli interpreti; doppioni in 20 referti), e le sue correzioni e la conoscenza del lettore di Kintsch

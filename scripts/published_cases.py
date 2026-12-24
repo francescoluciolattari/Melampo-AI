@@ -25,6 +25,7 @@ path, the budget never passed, resumable). The texts stay in the run's artifact;
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import importlib.util
 import json
@@ -237,6 +238,58 @@ def _pipeline(readers):
     return pipeline
 
 
+STEP_MEASURED = "kind_of_in_context"     # the step of the codes measured on the diagnosis (24 December 2026)
+
+
+def rank_without(pipeline, how: str, disease_id: str, library) -> dict[str, Any]:
+    """The case diagnosed again, on what was read, with the codes given by the step ``how`` left as words (24 December
+    2026: coding-bench found 40 of that step's 266 codes different from the curators'; the documented diagnosis, a
+    certain source, says whether they help or harm). No interpreter is asked again."""
+    from melampo.clinical.case_graph import CaseGraph
+    from melampo.reasoning.case_diagnosis import diagnose
+
+    data = getattr(pipeline, "last_case_graph_read", None)
+    if not data or getattr(pipeline, "_profile_library", None) is None:
+        return {"codes_of_the_step": 0, "rank_without_the_step": None}
+    graph = CaseGraph.from_dict(copy.deepcopy(data))
+    left = 0
+    for f in graph.findings:
+        if f.concept is not None and (f.details or {}).get("coded_how") == how:
+            f.concept, left = None, left + 1
+    if not left:
+        return {"codes_of_the_step": 0, "rank_without_the_step": None}
+    try:
+        got = diagnose(graph, pipeline._profile_library, proposals=list(getattr(pipeline, "last_proposals", [])),
+                       below=getattr(pipeline, "_hpo_below", None), case_base=getattr(pipeline, "_case_base", None))
+    except Exception as error:  # noqa: BLE001
+        return {"codes_of_the_step": left, "rank_without_the_step": None,
+                "without_the_step_failed": f"{type(error).__name__}: {error}"[:200]}
+    return {"codes_of_the_step": left,
+            "rank_without_the_step": ranking_position(got.get("ranking", []) or [], disease_id, library)}
+
+
+def step_effect(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """With the step's codes against without them, on the cases where the step gave codes: the documented disease
+    higher, lower, at the same place; in the first 10 and 20 only with them or only without (exact McNemar)."""
+    pairs = [r for r in rows if r.get("status") == "evaluated" and r.get("codes_of_the_step")]
+    big = 10 ** 9
+    rank = lambda r, k: r.get(k) or big  # noqa: E731
+    out: dict[str, Any] = {"step": STEP_MEASURED, "cases_with_its_codes": len(pairs),
+                           "higher_with_it": sum(1 for r in pairs if rank(r, "rank_case_diagnosis")
+                                                 < rank(r, "rank_without_the_step")),
+                           "lower_with_it": sum(1 for r in pairs if rank(r, "rank_case_diagnosis")
+                                                > rank(r, "rank_without_the_step")),
+                           }
+    out["same"] = len(pairs) - out["higher_with_it"] - out["lower_with_it"]
+    out["sign_p"] = round(mcnemar_exact(out["higher_with_it"], out["lower_with_it"]), 4)
+    for k in (10, 20):
+        hit = lambda r, key: rank(r, key) <= k  # noqa: E731
+        only_with = sum(1 for r in pairs if hit(r, "rank_case_diagnosis") and not hit(r, "rank_without_the_step"))
+        only_without = sum(1 for r in pairs if hit(r, "rank_without_the_step") and not hit(r, "rank_case_diagnosis"))
+        out[f"top{k}"] = {"only_with_it": only_with, "only_without_it": only_without}
+    return out
+
+
 def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
     result = pipeline.run({"case_id": f"published-{case.case_id}", "report_text": case.presentation,
                            "data_class": "public"})
@@ -255,7 +308,8 @@ def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
             "ranked": len(ranking), "exams_to_propose": len(cd.get("exams_to_propose", []) or []),
             "result_label": final.get("result_label", ""),
             **{k: detail[k] for k in ("findings", "findings_coded", "documented_manifestations",
-                                      "documented_met")}, "detail": detail}
+                                      "documented_met")}, "detail": detail,
+            **rank_without(pipeline, STEP_MEASURED, disease_id, library)}
 
 
 def case_detail(graph: dict, disease_id: str, library, ranking: list, ancestors=None) -> dict[str, Any]:
@@ -327,7 +381,7 @@ def main(argv: list[str]) -> int:
         print(json.dumps(sr.estimate([{"text": c.presentation, "lines": [0]} for c, _ in todo], args.free)))
         return 0
     if args.cmd == "summary":
-        print(json.dumps(summary(rows)))
+        print(json.dumps({**summary(rows), "codes_step_effect": step_effect(rows)}))
         return 0
     key = os.environ.get("OPENROUTER_API_KEY", "")
     if not key:
@@ -387,7 +441,7 @@ def main(argv: list[str]) -> int:
             stopped_unread = True
             print(json.dumps({"stopped": "three cases in a row not read"}))
             break
-    got = {**summary(rows), "stopped_by_budget": stopped, "stopped_not_read": stopped_unread,
+    got = {**summary(rows), "codes_step_effect": step_effect(rows), "stopped_by_budget": stopped, "stopped_not_read": stopped_unread,
            "spent": round(getattr(router, "cost", 0.0), 4),
            "knowledge": getattr(library, "version", "")}
     (args.out / "summary.json").write_text(json.dumps(got, indent=1) + "\n", "utf-8")

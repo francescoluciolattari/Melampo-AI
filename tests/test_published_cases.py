@@ -65,3 +65,42 @@ def test_the_documented_disease_is_found_as_the_paths_candidate_or_by_its_name(t
                                "MONDO:0004974", lib) == 2
     assert pc.ranking_position([{"disease": "named:1", "words": "Acute appendicitis"}], "MONDO:0004974", lib) == 1
     assert pc.ranking_position([{"disease": "x", "words": "y"}], "MONDO:0004974", lib) is None
+
+
+def test_the_case_is_diagnosed_again_without_the_codes_of_a_step(tmp_path):
+    """24 December 2026: the codes given by the choice among candidates are left as words, on what was read."""
+    from types import SimpleNamespace
+
+    fever = cg.Disease("MONDO:0000001", cg.HYPOTHESIZED_DISEASES, "fever disease", "profile",
+                       manifestations=[cg.Manifestation("m1", "fever", cg.Concept("HPO", "HP:0001945"),
+                                                        frequency=0.9)])
+    path = tmp_path / "profiles.json"
+    path.write_text(json.dumps({"profiles": [fever.as_dict()]}))
+    lib = pc.library_from(str(path), keep=True)
+    graph = cg.CaseGraph("published-1", documents=[cg.Document("d1", "note")], findings=[
+        cg.Finding("d1#1", "d1", "pyrexia", cg.Provenance("d1", "pyrexia"), concept=cg.Concept("HPO", "HP:0001945"),
+                   details={"coded_how": "kind_of_in_context"})])
+    pipeline = SimpleNamespace(last_case_graph_read=graph.as_dict(), _profile_library=lib, last_proposals=[],
+                               _hpo_below=None, _case_base=None)
+    got = pc.rank_without(pipeline, "kind_of_in_context", "MONDO:0000001", lib)
+    assert got["codes_of_the_step"] == 1 and "without_the_step_failed" not in got
+    assert pc.rank_without(pipeline, "hpo_name", "MONDO:0000001", lib) == {"codes_of_the_step": 0,
+                                                                            "rank_without_the_step": None}
+    rows = [{"status": "evaluated", "codes_of_the_step": 2, "rank_case_diagnosis": 3, "rank_without_the_step": 30},
+            {"status": "evaluated", "codes_of_the_step": 1, "rank_case_diagnosis": 9, "rank_without_the_step": 4},
+            {"status": "evaluated", "codes_of_the_step": 1, "rank_case_diagnosis": 5, "rank_without_the_step": 5},
+            {"status": "evaluated", "codes_of_the_step": 0, "rank_case_diagnosis": 1}]
+    effect = pc.step_effect(rows)
+    assert (effect["cases_with_its_codes"], effect["higher_with_it"], effect["lower_with_it"], effect["same"]) == \
+        (3, 1, 1, 1)
+    assert effect["top10"] == {"only_with_it": 1, "only_without_it": 0}
+    assert effect["top20"] == {"only_with_it": 1, "only_without_it": 0}
+
+
+def test_the_reading_says_how_each_code_was_given():
+    from melampo.clinical import case_graph_builder as cgb
+
+    graph = cg.CaseGraph("c")
+    cgb.add_cards(graph, "d1", "Pyrexia was noted.", [{"name": "pyrexia", "quote": "Pyrexia was noted.", "category": "manifestation",
+                                                        "concept": {"code": "HP:0001945", "how": "kind_of_in_context"}}])
+    assert graph.findings[0].details["coded_how"] == "kind_of_in_context"

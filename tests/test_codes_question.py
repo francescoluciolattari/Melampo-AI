@@ -96,3 +96,75 @@ def test_a_single_finding_out_of_room_keeps_its_words():
                         asked=asked)
     assert got == [{"concept": "", "code": "", "how": "none"}]
     assert asked == [{"choices": 1, "out_of_room": True}]
+
+
+def _bench():
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("coding_bench", root / "scripts" / "coding_bench.py")
+    bench = importlib.util.module_from_spec(spec)
+    sys.modules["coding_bench"] = bench
+    spec.loader.exec_module(bench)
+    return bench
+
+
+JUDGE_OBO = OBO + """
+[Term]
+id: HP:0001250
+name: Seizure
+def: "A seizure is an intermittent abnormality of nervous system physiology." []
+is_a: HP:0000118
+
+[Term]
+id: HP:0001251
+name: Ataxia
+is_a: HP:0000118
+
+[Term]
+id: HP:0002093
+name: Respiratory insufficiency
+is_a: HP:0000118
+"""
+
+
+def test_the_judges_see_discordances_and_hidden_controls_blind():
+    bench = _bench()
+    terms = dp.Terms.from_obo(JUDGE_OBO.splitlines())
+    hpo = HpoIndex(terms)
+    rows = [{"corpus": "c", "document": "1", "words": "fits", "gold": "HP:0001250", "code": "HP:0001251",
+             "how": "kind_of_in_context", "sentence": "She had fits."},
+            {"corpus": "c", "document": "1", "words": "respiratory dyspnea", "gold": "HP:0002094",
+             "code": "HP:0002094", "how": "hpo_name", "sentence": "Respiratory dyspnea at rest."}]
+    items = bench.judge_items(rows, terms, {}, hpo)
+    assert sorted(i["kind"] for i in items) == ["control", "discordance"]
+    control = next(i for i in items if i["kind"] == "control")
+    assert control["second"] == "HP:0002093"        # the nearest other term, not above nor below
+    prompt = bench.judge_prompt(items, terms, bench.definitions(JUDGE_OBO.splitlines()))
+    assert "gold" not in prompt.lower() and "melampo" not in prompt.lower() and "control" not in prompt.lower()
+    assert "intermittent abnormality" in prompt
+    assert bench.read_answers('x [{"item": 1, "answer": "a"}, {"item": 2, "answer": "Neither"}]', 2) == {
+        1: "A", 2: "neither"}
+    discordance = next(i for i in items if i["kind"] == "discordance")
+    gold_letter = "A" if discordance["gold_is_a"] else "B"
+    assert bench.verdict(discordance, gold_letter) == "gold"
+    assert bench.verdict(discordance, "B" if gold_letter == "A" else "A") == "melampo"
+
+
+def test_the_judges_count_only_when_reliable_on_the_controls():
+    bench = _bench()
+    terms = dp.Terms.from_obo(JUDGE_OBO.splitlines())
+    controls = [{"kind": "control", "verdicts": {"x": "gold", "y": "gold"}} for _ in range(300)]
+    discordance = {"kind": "discordance", "corpus": "c", "document": "1", "words": "fits", "second": "HP:0001251",
+                   "verdicts": {"x": "melampo", "y": "melampo"}}
+    rows = [{"corpus": "c", "document": "1", "words": "fits", "gold": "HP:0001250", "code": "HP:0001251",
+             "how": "kind_of_in_context"}]
+    got = bench.judged_summary(controls + [discordance], ["x", "y"], rows, terms, {})
+    assert got["pair"]["reliable"] and got["discordances_by_verdict"]["melampo"] == 1
+    assert got["codes_after_the_judges"]["wrong"] == 0
+    controls[0]["verdicts"] = {"x": "melampo", "y": "melampo"}
+    controls[1]["verdicts"] = {"x": "melampo", "y": "melampo"}
+    got = bench.judged_summary(controls + [discordance], ["x", "y"], rows, terms, {})
+    assert not got["pair"]["reliable"] and "codes_after_the_judges" not in got

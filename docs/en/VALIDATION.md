@@ -579,11 +579,33 @@ treatment), but every problem of the patient does: the profiles of the diseases 
   gap for a second toe). Who decides is a person: the discordances (`discordances.jsonl` of the run, the corpus's
   words, never committed) go to two people, the second blind, a third deciding; then the bound is computed again.
 
+**Without two people (24 December 2026)**: no two people are available for the review now; two measures that need
+no one's judgment, criteria fixed before their runs.
+
+- **The judges, measured** (`coding-bench`, mode `judge`): each of the 51 discordances goes to Melampo's two judges
+  (`reference_sources.JUDGES`, Claude Sonnet 5 and Gemma 4, of other families than the interpreters), blind: the
+  sentence, the words and the two terms with HPO's definitions, in an order drawn by the item's digest, never
+  saying whose; answer A, B, both or neither. No example, no reading of ours. Hidden among them, 300 controls with
+  a known answer: mentions where the gold and Melampo give the same code, against the nearest term of HPO that is
+  neither that term nor above nor below it, nor its name with words added or taken away. **Criterion**: a verdict
+  counts when the two judges give the same; the judges count when, on the controls they agree on, the 95% upper
+  bound of their wrong verdicts is under 2%. Then the codes are scored again (a discordance the judges give to
+  Melampo, or to both, is correct; one in doubt stays wrong) and the coding passes if its bound is under 2%. Known
+  limit: the controls are easier than the discordances. A measured judgment, not a confirmation: a person's review
+  stays to be done.
+- **The diagnosis** (`published-cases`, every run): each case is diagnosed again, on what was read and with no
+  interpreter asked, with the codes of the choice among candidates (`kind_of_in_context`) left as words
+  (`rank_without_the_step`; `codes_step_effect` in the summary). The documented diagnosis is a certain source.
+  **Criterion**: on the cases where the step gives codes, if the documented disease stands lower with them in more
+  cases than higher, the step's codes leave the diagnosis (they stay on the card, beside the words); otherwise they
+  stay, the cases where they push the disease out of the first 10 or 20 read one by one.
+
 ## 6. Known limits
 
 - The code of a finding, measured on corpora not seen (coding-bench, 24 December 2026): 51 codes in 1,017
   differ from the curators' (bound 6.3%), 40 of them from the choice among candidates (bound 19%); many are the
-  gold's errors or codes more specific than the gold's. A person's review of the discordances decides.
+  gold's errors or codes more specific than the gold's. Measured without two people (judges with hidden controls;
+  the effect on the diagnosis), a person's review still to be done.
 - The one procedure of reading reads the reports by default and is not measured by people yet (R18): its first run on
   60 Radiopaedia reports was analysed as development (no finding invented; 3 errors agreed by both interpreters;
   duplicates in 20 reports), and its corrections and the Kintsch reader's knowledge wait for the next run. The image side of a

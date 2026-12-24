@@ -156,6 +156,8 @@ def add_cards(graph: cg.CaseGraph, document_id: str, text: str, cards: Iterable[
                                         "image", "part", "part_heading", "problem_why") if card.get(k)}
         if doubts:
             details["doubts"] = doubts
+        if code and concept.get("how"):     # how the code was given (24 December 2026): the step of the codes
+            details["coded_how"] = str(concept["how"])      # measured on the diagnosis (published-cases)
         finding = cg.Finding(
             finding_id=f"{document_id}#c{_digest(document_id, start, card.get('name'), card.get('state'))}",
             document=document_id, words=words,
