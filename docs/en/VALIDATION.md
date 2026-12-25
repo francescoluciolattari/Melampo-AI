@@ -609,6 +609,21 @@ no one's judgment, criteria fixed before their runs.
   not pass). Whether the choice's codes help or harm the diagnosis is the next measure (published-cases, criterion
   above).
 
+**The risky synonyms (25 December 2026)**: all six wrong codes of HPO's exact names in coding-bench came through an
+exact synonym whose words HPO also uses for terms outside that term's branch ("weakness", exact synonym of
+Asthenia, is also in Muscle weakness, Facial weakness; 162 such synonyms in all HPO): 64 codes, 6 wrong; the other
+687 exact names and synonyms, none. The directive `RISKY_SYNONYMS` (`reading/normalize.py`, off until measured):
+such a synonym is not taken as certain; its term becomes the first candidate and the interpreters choose reading the
+sentence. The rule comes from HPO itself, for every word. It follows how comprehension works: every meaning of a
+word is first activated, without the context, then the context selects (Swinney 1979; Rayner, Pacht and Duffy
+1994; Kintsch 1998, section 5.1). On BioCreative VIII Track 3 (physical examinations, never seen) the risky synonyms
+are 15 of 2,840 findings, all right: too few to measure. The measure (`coding-bench`, mode `synonyms`): up to 300
+sentences never seen with a risky synonym (MedCaseReasoning's train split; published-cases reads test and val), at
+most 10 for each synonym; where the interpreters' code differs from the synonym's, the two judges settle it, blind,
+among 300 hidden controls of known answer from BioCreative VIII Track 3. **Criterion**: the judges count (agreed
+wrong verdicts on the controls, bound under 2%) and the directive wins more mentions than it loses (a mention left
+without a code, or in doubt, counted as lost), exact sign test p < 0.05.
+
 ## 6. Known limits
 
 - The code of a finding, measured on corpora not seen (coding-bench, 24 December 2026): 51 codes in 1,017

@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "estimate (no cost), run, judge-estimate (no cost) or judge (the judges on a run's codes)"
+        description: "estimate (no cost), run, judge-estimate (no cost), judge (the judges on a run's codes), synonyms-estimate (no cost) or synonyms (the risky synonyms)"
         type: choice
-        options: [estimate, run, judge-estimate, judge]
+        options: [estimate, run, judge-estimate, judge, synonyms-estimate, synonyms]
         default: estimate
       budget:
         description: "USD this run may spend (at most 5)"
@@ -46,6 +46,19 @@ jobs:
               "https://huggingface.co/datasets/yourui/hpo_anno/resolve/main/data/$c.json"
           done
           sha256sum hp.obo corpora/*/*.json | tee sources.sha256
+      - name: Sentences never seen and the controls (synonyms)
+        if: startsWith(github.event.inputs.mode, 'synonyms')
+        run: |
+          set -e
+          # MedCaseReasoning's train split (Wu et al. 2025; open-access case reports; published-cases reads test and
+          # val), its first file; BioCreative VIII Track 3 (physical examinations annotated with HPO by physicians,
+          # public, GPL-3.0), at a fixed commit. Never committed.
+          curl -sSL --fail -o train.parquet \
+            "https://huggingface.co/datasets/zou-lab/MedCaseReasoning/resolve/refs%2Fconvert%2Fparquet/default/train/0000.parquet"
+          uv run --no-project --with pyarrow python -c "import json, pyarrow.parquet as pq; rows = pq.read_table('train.parquet').to_pylist(); open('cases.jsonl', 'w').write(''.join(json.dumps(r, default=str) + '\\n' for r in rows)); print(len(rows), 'cases')"
+          git clone -q https://github.com/Ian-Campbell-Lab/Clinical-Genetics-Training-Data.git exam
+          git -C exam checkout -q ef223df1fd287c216d1e05bc8b0c2fa310ebf37e
+          sha256sum train.parquet exam/Physical-Exam/*.tsv | tee -a sources.sha256
       - name: The codes of the last complete run (judge)
         if: startsWith(github.event.inputs.mode, 'judge')
         env:
@@ -72,6 +85,9 @@ jobs:
           awk -v b="$BUDGET" 'BEGIN{exit !(b+0 <= 5)}' || { echo "budget over 5 USD: refused"; exit 1; }
           FREE=()
           [ "${{ github.event.inputs.free }}" = "true" ] && FREE=(--free)
+          case "${{ github.event.inputs.mode }}" in
+            synonyms*) FREE+=(--cases cases.jsonl --controls exam/Physical-Exam) ;;
+          esac
           uv run --no-sync python scripts/coding_bench.py "${{ github.event.inputs.mode }}" --hpo hp.obo \
             --corpora corpora --out out --budget "$BUDGET" "${FREE[@]}" 2>&1 | tee out/run.log
           cat out/*.json >> "$GITHUB_STEP_SUMMARY" || true

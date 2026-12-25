@@ -643,6 +643,22 @@ richiedono il giudizio di nessuno, criteri fissati prima dei loro run.
   12 su 266 (limite 7,2%, non supera). Se i codici della scelta aiutano o danneggiano la diagnosi è la prossima
   misura (published-cases, criterio sopra).
 
+**I sinonimi a rischio (25 dicembre 2026)**: tutti e sei i codici errati dei nomi esatti di HPO in coding-bench sono
+venuti da un sinonimo esatto le cui parole HPO usa anche per termini fuori dal ramo di quel termine («weakness»,
+sinonimo esatto di Asthenia, è anche in Muscle weakness, Facial weakness; 162 sinonimi così in tutta HPO): 64
+codici, 6 errati; gli altri 687 nomi e sinonimi esatti, nessuno. La direttiva `RISKY_SYNONYMS`
+(`reading/normalize.py`, spenta finché non è misurata): un sinonimo così non è preso come certo; il suo termine
+diventa il primo candidato e gli interpreti scelgono leggendo la frase. La regola viene da HPO stessa, per ogni
+parola. Segue il modo in cui funziona la comprensione: ogni significato di una parola si attiva prima, senza il
+contesto, poi il contesto sceglie (Swinney 1979; Rayner, Pacht e Duffy 1994; Kintsch 1998, sezione 5.1). Su
+BioCreative VIII Track 3 (esami obiettivi, mai visti) i sinonimi a rischio sono 15 reperti su 2.840, tutti giusti:
+troppo pochi per misurare. La misura (`coding-bench`, modo `synonyms`): fino a 300 frasi mai viste con un sinonimo a
+rischio (lo split train di MedCaseReasoning; published-cases legge test e val), al massimo 10 per sinonimo; dove il
+codice degli interpreti differisce da quello del sinonimo, decidono i due giudici, alla cieca, tra 300 controlli
+nascosti a risposta nota presi da BioCreative VIII Track 3. **Criterio**: i giudici valgono (verdetti concordi errati
+sui controlli, limite sotto il 2%) e la direttiva vince più menzioni di quante ne perda (una menzione senza codice, o
+in dubbio, contata come persa), test del segno esatto p < 0,05.
+
 ## 6. Limiti noti
 
 - Il codice di un reperto, misurato su corpora non visti (coding-bench, 24 dicembre 2026): 51 codici su 1.017

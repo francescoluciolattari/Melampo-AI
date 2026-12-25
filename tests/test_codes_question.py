@@ -168,3 +168,105 @@ def test_the_judges_count_only_when_reliable_on_the_controls():
     controls[1]["verdicts"] = {"x": "melampo", "y": "melampo"}
     got = bench.judged_summary(controls + [discordance], ["x", "y"], rows, terms, {})
     assert not got["pair"]["reliable"] and "codes_after_the_judges" not in got
+
+
+RISKY_OBO = OBO + """
+[Term]
+id: HP:0025406
+name: Asthenia
+synonym: "Weakness" EXACT layperson []
+is_a: HP:0000118
+
+[Term]
+id: HP:0001324
+name: Muscle weakness
+is_a: HP:0000118
+
+[Term]
+id: HP:0030319
+name: Facial weakness
+is_a: HP:0000118
+
+[Term]
+id: HP:0001250
+name: Seizure
+synonym: "Fits" EXACT layperson []
+is_a: HP:0000118
+"""
+
+
+def test_an_exact_synonym_whose_words_hpo_uses_elsewhere_is_chosen_in_context():
+    """25 December 2026: "weakness", exact synonym of Asthenia, is also in Muscle weakness and Facial weakness."""
+    terms = dp.Terms.from_obo(RISKY_OBO.splitlines())
+    hpo = HpoIndex(terms)
+    assert hpo.risky("weakness", "HP:0025406") and not hpo.risky("fits", "HP:0001250")
+    assert not hpo.risky("muscle weakness", "HP:0001324")       # a term's own name is never risky
+    card = {"name": "weakness", "what": "weakness", "quote": "Severe hypotonia, weakness and hyporeflexia."}
+    prompts = []
+
+    def ask(reader, prompt):
+        prompts.append(prompt)
+        n = next(line for line in prompt.splitlines() if "Muscle weakness" in line).strip().split(".")[0]
+        return f'[{{"item": 1, "same": {int(n.split()[-1])}}}]'
+
+    got = normalize_all([dict(card)], "case", hpo, Thesaurus(), ask, ["a", "b"], risky=True)
+    assert got[0]["code"] == "HP:0001324" and got[0]["how"] == "kind_of_in_context"
+    assert "Asthenia (HP:0025406)" in prompts[0]                 # the synonym's term, the first candidate
+    off = normalize_all([dict(card)], "case", hpo, Thesaurus(), ask, ["a", "b"], risky=False)
+    assert off[0] == {"concept": "HP:0025406", "code": "HP:0025406", "how": "hpo_name"}
+
+
+def test_the_risky_synonyms_measured_against_the_synonym(tmp_path, monkeypatch):
+    """25 December 2026: sentences never seen, the interpreters choose, the judges settle the differences."""
+    import json
+    import sys
+    import types
+
+    bench = _bench()
+    terms = dp.Terms.from_obo(RISKY_OBO.splitlines())
+    hpo = HpoIndex(terms)
+    cases = [{"pmcid": "PMC1", "case_prompt": "He had severe hypotonia, weakness and areflexia. No fits."}]
+    mentions = bench.risky_mentions(cases, hpo)
+    assert [(m["words"], m["code"]) for m in mentions] == [("weakness", "HP:0025406")]
+    (tmp_path / "cases.jsonl").write_text(json.dumps(cases[0]) + "\n")
+    exam = tmp_path / "exam"
+    exam.mkdir()
+    rows = ["StringID\tParticipantCount\tText\tTerm\tNegated\tSpans"]
+    rows += [f"id{i}\t1\tNEURO: muscle weakness\tHP:0001324\tNA\t7-22" for i in range(3)]
+    (exam / "train.tsv").write_text("\n".join(rows) + "\n")
+    assert bench.exam_controls(exam, terms, {}, hpo)[0]["second"] in terms.names
+
+    class Router:
+        cost, key = 0.0, "k"
+
+        def __init__(self, key, budget):
+            pass
+
+        def chat(self, model, prompt, reasoning=False, max_tokens=0):
+            if prompt.startswith("Answer with the single word"):
+                return "ready", "stop"
+            if model.startswith("judge"):       # the term the words name in the sentence: Muscle weakness
+                items = prompt.split("Item ")[1:]
+                got = [{"item": n, "answer": "A" if "\nA: Muscle weakness" in it else "B"}
+                       for n, it in enumerate(items, 1)]
+                return json.dumps(got), "stop"
+            line = next(x for x in prompt.splitlines() if "Muscle weakness" in x)
+            return f'[{{"item": 1, "same": {int(line.strip().split(".")[0].split()[-1])}}}]', "stop"
+
+        def most(self, *a):
+            return 0.0
+
+        def room(self, *a):
+            return 100
+
+    fake = types.SimpleNamespace(READERS={"a": "reader-a", "b": "reader-b"}, JUDGES=(("x", "judge-x"),
+                                 ("y", "judge-y")), Router=Router, free_readers=lambda r: r)
+    monkeypatch.setitem(sys.modules, "reference_sources", fake)
+    hp = tmp_path / "hp.obo"
+    hp.write_text(RISKY_OBO)
+    out = tmp_path / "out"
+    assert bench.main(["synonyms", "--hpo", str(hp), "--cases", str(tmp_path / "cases.jsonl"), "--controls",
+                       str(exam), "--out", str(out)]) == 0
+    got = json.loads((out / "synonyms.json").read_text())
+    assert got["outcomes"]["won"] == 1 and got["outcomes"]["against_the_directive"] == 0
+    assert got["judges_on_the_controls"]["agreed"] >= 1

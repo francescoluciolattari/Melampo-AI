@@ -42,7 +42,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from melampo.memory import disease_profiles as dp  # noqa: E402
-from melampo.reading.normalize import HpoIndex, choice_prompt, normalize_all  # noqa: E402
+from melampo.reading.normalize import ITEMS, HpoIndex, choice_prompt, normalize_all  # noqa: E402
 from melampo.reading.thesaurus import Thesaurus  # noqa: E402
 from melampo.utils.bounds import upper_error_bound  # noqa: E402
 
@@ -117,9 +117,41 @@ def tally(rows: list[dict], which: str) -> dict:
             "wrong_upper_95": round(upper_error_bound(counts["wrong"], given), 4) if given else 1.0}
 
 
+def asker(names: dict[str, str], router, sr):
+    """The interpreters' answers, each question asked once."""
+    kept: dict[str, str] = {}
+
+    def ask(reader: str, prompt: str) -> str:
+        k = hashlib.sha1((names[reader] + "\n" + prompt).encode()).hexdigest()
+        if k not in kept:
+            answer, finish = router.chat(names[reader], prompt, reasoning=True, max_tokens=sr.QUESTION_ROOM)
+            if finish == "error":       # the provider broke off: asked once more, as in sample_reading
+                answer, finish = router.chat(names[reader], prompt, reasoning=True, max_tokens=sr.QUESTION_ROOM)
+            if finish != "stop":
+                raise RuntimeError(f"{reader}: {finish or 'no answer'}")
+            kept[k] = answer
+        return kept[k]
+
+    return ask
+
+
+def ready(ask, names: dict[str, str]) -> bool:
+    """Each interpreter answers before any question."""
+    for reader in names:
+        try:
+            ask(reader, "Answer with the single word: ready")
+        except Exception as error:  # noqa: BLE001
+            print(json.dumps({"stopped": f"{reader} ({names[reader]}) does not answer: {error}"}))
+            return False
+    return True
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("estimate", "run", "rescore", "judge-estimate", "judge"))
+    ap.add_argument("cmd", choices=("estimate", "run", "rescore", "judge-estimate", "judge", "synonyms-estimate",
+                                    "synonyms"))
+    ap.add_argument("--cases", type=Path, help="synonyms: MedCaseReasoning's cases (jsonl, case_prompt)")
+    ap.add_argument("--controls", type=Path, help="synonyms: BioCreative VIII Track 3's tsv files (the controls)")
     ap.add_argument("--hpo", type=Path, required=True)
     ap.add_argument("--corpora", type=Path, help="the corpora (not for rescore)")
     ap.add_argument("--out", type=Path, required=True)
@@ -138,6 +170,8 @@ def main(argv: list[str]) -> int:
                 r["code"], r["how"] = "", "none"
         _write(args.out, rows, terms, instead, {"rescored": True})
         return 0
+    if args.cmd.startswith("synonyms"):
+        return synonyms_main(args, lines, terms, instead, hpo)
     if args.corpora is None:
         raise SystemExit("--corpora is needed")
     docs = documents(args.corpora)
@@ -165,25 +199,9 @@ def main(argv: list[str]) -> int:
     if not router.key:
         print("OPENROUTER_API_KEY is not set", file=sys.stderr)
         return 1
-    kept: dict[str, str] = {}
-
-    def ask(reader: str, prompt: str) -> str:
-        k = hashlib.sha1((names[reader] + "\n" + prompt).encode()).hexdigest()
-        if k not in kept:
-            answer, finish = router.chat(names[reader], prompt, reasoning=True, max_tokens=sr.QUESTION_ROOM)
-            if finish == "error":       # the provider broke off: asked once more, as in sample_reading
-                answer, finish = router.chat(names[reader], prompt, reasoning=True, max_tokens=sr.QUESTION_ROOM)
-            if finish != "stop":
-                raise RuntimeError(f"{reader}: {finish or 'no answer'}")
-            kept[k] = answer
-        return kept[k]
-
-    for reader in names:            # each interpreter answers before any document
-        try:
-            ask(reader, "Answer with the single word: ready")
-        except Exception as error:  # noqa: BLE001
-            print(json.dumps({"stopped": f"{reader} ({names[reader]}) does not answer: {error}"}))
-            return 1
+    ask = asker(names, router, sr)
+    if not ready(ask, names):
+        return 1
     rows, stopped, not_read, in_a_row, out_of_room = [], "", [], 0, 0
     from melampo.models.openrouter import OverBudget
 
@@ -446,6 +464,195 @@ def judge_main(args, docs, lines, terms, instead, hpo, rs) -> int:
     print(json.dumps(summary, indent=1))
     return 0
 
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# the risky synonyms (25 December 2026)
+
+SYNONYM_MENTIONS = 300  # mentions of a risky synonym, at most PER_SYNONYM of each
+PER_SYNONYM = 10
+
+
+def risky_mentions(cases: list[dict], hpo) -> list[dict]:
+    """Sentences of the cases where a risky synonym (``HpoIndex.risky``) stands as whole words; the cases in the
+    order of their digests, at most PER_SYNONYM mentions of each synonym and SYNONYM_MENTIONS in all."""
+    from melampo.reading.normalize import letters
+
+    hpo.risky("", "x")              # the risky synonyms computed
+    labels = sorted(hpo._risky.items())
+    taken: dict[str, int] = {}
+    out: list[dict] = []
+    for case in sorted(cases, key=lambda c: digest(str(c.get("pmcid") or c.get("case_id") or c.get("id") or ""),
+                                                   str(c.get("case_prompt", ""))[:200])):
+        for sentence in re.split(r"(?<=[.!?])\s+", str(case.get("case_prompt") or "")):
+            plain = f" {letters(sentence)} "
+            found = [(label, code) for label, code in labels if f" {label} " in plain]
+            for label, code in found:       # the longest words only ("generalized weakness", not its "weakness")
+                if any(label != other and f" {label} " in f" {other} " for other, _ in found):
+                    continue
+                if taken.get(label, 0) < PER_SYNONYM:
+                    taken[label] = taken.get(label, 0) + 1
+                    out.append({"case": str(case.get("pmcid") or case.get("case_id") or ""), "words": label,
+                                "code": code, "sentence": sentence.strip()[:600]})
+                    if len(out) >= SYNONYM_MENTIONS:
+                        return out
+    return out
+
+
+def exam_controls(folder: Path, terms, instead: dict[str, str], hpo) -> list[dict]:
+    """Known answers from BioCreative VIII Track 3 (physical examinations annotated with HPO by physicians): a
+    positive finding whose words are the exact name or synonym of its gold term, against the nearest other term."""
+    import csv
+
+    out = []
+    for path in sorted(folder.glob("*.tsv")):
+        with path.open(encoding="utf-8") as f:
+            for row in csv.DictReader(f, delimiter="\t"):
+                if row.get("Negated") == "X" or not (row.get("Term") or "").startswith("HP:"):
+                    continue
+                text = row.get("Text") or ""
+                try:
+                    words = " ".join(text[int(a):int(b)] for a, b in (sp.split("-") for sp in row["Spans"].split(",")))
+                except (KeyError, ValueError):
+                    continue
+                gold = instead.get(row["Term"], row["Term"])
+                if hpo.find(words) != gold or gold not in terms.names:
+                    continue
+                second = other_term({"name": words, "what": words}, gold, hpo, terms.ancestors)
+                if second:
+                    key = digest("exam", row.get("StringID", ""), words, gold, second)
+                    out.append({"kind": "control", "key": key, "words": words, "sentence": text, "gold": gold,
+                                "second": second, "gold_is_a": int(key[-1], 16) % 2 == 0})
+    return sorted(out, key=lambda i: i["key"])[:CONTROLS]
+
+
+def synonym_outcomes(mentions: list[dict], judges: list[str]) -> dict:
+    """Each mention, the directive against the synonym: same code; no code (counted against the directive); a
+    difference the judges settle (agreed "melampo": the directive right and the synonym wrong; "gold": the
+    reverse; "both" or "neither": no change; not agreed: counted against the directive)."""
+    out = {"same": 0, "no_code": 0, "won": 0, "lost": 0, "both": 0, "neither": 0, "doubt": 0}
+    for m in mentions:
+        if not m.get("with"):
+            out["no_code"] += 1
+        elif m["with"] == m["code"]:
+            out["same"] += 1
+        else:
+            got = {m.get("verdicts", {}).get(j) for j in judges}
+            agreed = got.pop() if len(got) == 1 else ""
+            key = {"melampo": "won", "gold": "lost", "both": "both", "neither": "neither"}.get(agreed or "", "doubt")
+            out[key] += 1
+    against = out["lost"] + out["no_code"] + out["doubt"]
+    out["against_the_directive"] = against
+    out["sign_p"] = round(_mcnemar(out["won"], against), 4)
+    return out
+
+
+def _mcnemar(b: int, c: int) -> float:
+    from math import comb
+
+    n = b + c
+    if not n:
+        return 1.0
+    k = min(b, c)
+    return min(1.0, 2 * sum(comb(n, i) for i in range(k + 1)) / 2 ** n)
+
+
+def synonyms_main(args, lines, terms, instead, hpo) -> int:
+    """The directive RISKY_SYNONYMS measured on sentences never seen (MedCaseReasoning's train split): the
+    interpreters choose among the candidates, the risky synonym's term first; where their code differs from the
+    synonym's, the two judges settle it, blind, among 300 hidden controls of known answer (BioCreative VIII Track
+    3). Criterion, fixed before the run: the judges count (agreed wrong verdicts on the controls, bound under 2%)
+    and the directive wins more mentions than it loses (a mention without a code or in doubt counted as lost),
+    exact sign test p < 0.05. The mentions of all cases go in the same questions (each with its sentence)."""
+    import reference_sources as rs
+    import sample_reading as sr
+
+    if args.cases is None or args.controls is None:
+        raise SystemExit("--cases and --controls are needed")
+    cases = [json.loads(x) for x in args.cases.read_text("utf-8").splitlines() if x.strip()]
+    mentions = risky_mentions(cases, hpo)
+    controls = exam_controls(args.controls, terms, instead, hpo)
+    cards = [{"name": m["words"], "what": m["words"], "quote": m["sentence"]} for m in mentions]
+    names = rs.free_readers(rs.READERS) if args.free else rs.READERS
+    judges = dict(rs.JUDGES)
+    router = rs.Router(os.environ.get("OPENROUTER_API_KEY", ""), args.budget)
+    defs = definitions(lines)
+    room = 60 * PER_QUESTION
+    if args.cmd == "synonyms-estimate":     # every question to the interpreters, the whole room; the controls and
+        usd = 0.0                           # as many differences as mentions to the judges
+        for k in range(0, len(cards), ITEMS):
+            prompt = choice_prompt("case", [(c, ["x" * 40] * 8) for c in cards[k:k + ITEMS]])
+            usd += sum(router.most(m, prompt, router.room(m, prompt, sr.QUESTION_ROOM)) for m in names.values())
+        fake = [{**c, "gold": c["gold"], "second": c["second"]} for c in controls]
+        fake += [{"words": m["words"], "sentence": m["sentence"], "gold": m["code"], "second": m["code"],
+                  "gold_is_a": True} for m in mentions]
+        for k in range(0, len(fake), PER_QUESTION):
+            prompt = judge_prompt(fake[k:k + PER_QUESTION], terms, defs)
+            usd += sum(router.most(m, prompt, router.room(m, prompt, room)) for m in judges.values())
+        got = {"mentions": len(mentions), "synonyms": len({m["words"] for m in mentions}), "controls": len(controls),
+               "usd_at_most": round(usd, 2)}
+        (args.out / "synonyms_estimate.json").write_text(json.dumps(got), "utf-8")
+        print(json.dumps(got))
+        return 0
+    if not router.key:
+        print("OPENROUTER_API_KEY is not set", file=sys.stderr)
+        return 1
+    from melampo.models.openrouter import OverBudget
+
+    ask = asker(names, router, sr)
+    if not ready(ask, names):
+        return 1
+    stopped = ""
+    try:
+        got = normalize_all(cards, "case", hpo, Thesaurus(), ask, list(names), risky=True)
+    except OverBudget:
+        got, stopped = [], "budget"
+    for m, g in zip(mentions, got):
+        m["with"], m["how"] = g.get("code", ""), g.get("how", "")
+    items = []
+    for m in mentions:
+        if m.get("with") and m["with"] != m["code"] and m["with"] in terms.names:
+            key = digest(m["case"], m["sentence"], m["words"], m["with"])
+            m["item"] = {"kind": "difference", "key": key, "words": m["words"], "sentence": m["sentence"],
+                         "gold": m["code"], "second": m["with"], "gold_is_a": int(key[-1], 16) % 2 == 0}
+            items.append(m["item"])
+    items = sorted(items + controls, key=lambda i: i["key"])
+    for item in items:
+        item["verdicts"] = {}
+    for k in range(0, len(items) if not stopped else 0, PER_QUESTION):
+        batch = items[k:k + PER_QUESTION]
+        prompt = judge_prompt(batch, terms, defs)
+        try:
+            for name, model in judges.items():
+                answer, finish = router.chat(model, prompt, reasoning=False, max_tokens=room)
+                answers = read_answers(answer, len(batch)) if finish == "stop" else {}
+                for n, item in enumerate(batch, start=1):
+                    if n in answers:
+                        item["verdicts"][name] = verdict(item, answers[n])
+        except OverBudget:
+            stopped = "budget"
+            break
+    for m in mentions:
+        m["verdicts"] = m.get("item", {}).get("verdicts", {})
+    pair = [c for c in controls if len({c["verdicts"].get(j) for j in judges}) == 1 and c["verdicts"]]
+    wrong = sum(1 for c in pair if next(iter(c["verdicts"].values())) != "gold")
+    bound = upper_error_bound(wrong, len(pair)) if pair else 1.0
+    outcomes = synonym_outcomes(mentions, list(judges))
+    summary = {"mentions": len(mentions), "synonyms": len({m["words"] for m in mentions}),
+               "judges_on_the_controls": {"agreed": len(pair), "wrong": wrong, "wrong_upper_95": round(bound, 4),
+                                          "reliable": bound < 0.02},
+               "outcomes": outcomes,
+               "passes": bound < 0.02 and outcomes["won"] > outcomes["against_the_directive"]
+               and outcomes["sign_p"] < 0.05,
+               "stopped": stopped, "spent": round(getattr(router, "cost", 0.0), 4)}
+    with (args.out / "synonyms.jsonl").open("w", encoding="utf-8") as f:     # the cases' words: never committed
+        for m in mentions:
+            f.write(json.dumps({k: v for k, v in m.items() if k != "item"} | {
+                "code_name": terms.names.get(m["code"], ""), "with_name": terms.names.get(m.get("with", ""), "")},
+                ensure_ascii=False) + "\n")
+    (args.out / "synonyms.json").write_text(json.dumps(summary, indent=1), "utf-8")
+    print(json.dumps(summary, indent=1))
+    return 0
 
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv[1:]))

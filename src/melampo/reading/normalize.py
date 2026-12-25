@@ -4,7 +4,8 @@ Only the reading the interpreters agree on is coded, and coding never decides wh
 the same code to three findings in four: codes that differ often mean the same thing). In order:
 
 1. the thesaurus already holds this label with this description: its concept;
-2. the name is HPO's own name or exact synonym of one term: that term;
+2. the name is HPO's own name or exact synonym of one term: that term (with ``RISKY_SYNONYMS``, 25 December 2026,
+   not an exact synonym whose words HPO also uses for terms outside its branch: its term is the first candidate of 3);
 3. otherwise the candidates sharing content words (the thesaurus's concepts and HPO's phenotypic terms) are shown
    to every interpreter, on its own, with the sentence: the reading is that candidate only when every interpreter
    chooses the same one (entity linking: candidates first, then the decision in context). A publication's finding
@@ -28,6 +29,11 @@ from .thesaurus import Concept, Thesaurus
 
 CANDIDATES = 8
 ITEMS = 20          # findings in one question of the codes (23 December 2026)
+# (25 December 2026) off until measured: an exact synonym whose words HPO also uses for terms outside its branch
+# ("weakness", exact synonym of Asthenia, also in Muscle weakness, Facial weakness) is not taken as certain: its term
+# becomes the first candidate and the interpreters choose reading the sentence. As in comprehension: every meaning
+# of a word is first activated, the context then selects (Swinney 1979; Kintsch 1998, 5.1.2)
+RISKY_SYNONYMS = False
 
 
 PHENOTYPIC_ABNORMALITY = "HP:0000118"
@@ -53,6 +59,37 @@ class HpoIndex:
                 for w in letters(label).split():
                     if len(w) > 2:
                         self.words.setdefault(w, set()).add(term)
+
+    def risky(self, name: str, code: str) -> bool:
+        """``name`` is an exact synonym of ``code`` (no term's own name) whose words HPO also uses, whole, in the name
+        of a phenotypic term neither above nor below ``code``: the words alone do not say which term."""
+        if self.terms is None or not code:
+            return False
+        if getattr(self, "_risky", None) is None:
+            self._risky = self._risky_synonyms()
+        return self._risky.get(letters(name)) == code
+
+    def _risky_synonyms(self) -> dict[str, str]:
+        names: dict[str, str] = {}
+        by_word: dict[str, set[str]] = {}
+        for term, name in self.terms.names.items():
+            if term.startswith("HP:") and self._phenotype(term):
+                names[term] = letters(name)
+                for w in set(names[term].split()):
+                    by_word.setdefault(w, set()).add(term)
+        own = set(names.values())
+        out: dict[str, str] = {}
+        for term in names:
+            for synonym in self.terms.synonyms.get(term, []):
+                label = letters(synonym)
+                if not label or label in own:
+                    continue
+                pool = set.intersection(*[by_word.get(w, set()) for w in label.split()])
+                above = set(self.terms.ancestors(term))
+                if any(o != term and o not in above and term not in self.terms.ancestors(o)
+                       and f" {label} " in f" {names[o]} " for o in pool):
+                    out[label] = term
+        return out
 
     def _phenotype(self, term: str) -> bool:
         parents = getattr(self.terms, "parents", None)
@@ -142,7 +179,7 @@ def _add(thesaurus: Thesaurus, concept: Concept, card: dict, evidence: dict) -> 
 
 def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: Thesaurus,
                   ask: Callable[[str, str], str] | None, readers: list[str], evidence: dict | None = None,
-                  asked: list | None = None) -> list[dict]:
+                  asked: list | None = None, risky: bool | None = None) -> list[dict]:
     """The concept of each agreed card of one text: ``{"concept": id or "", "code": HPO id or "", "how": ...}``.
     The thesaurus and HPO's exact names first; the rest in one question per interpreter for the whole text. Only
     a publication's reading (``context == "publication"``) writes to the thesaurus."""
@@ -156,14 +193,19 @@ def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: The
             out[n] = {"concept": found.id, "code": found.code, "how": "thesaurus"}
             continue
         code = hpo.find(card.get("name", ""))
+        first: list[tuple[str, str, str]] = []
+        if code and (RISKY_SYNONYMS if risky is None else risky) and hpo.risky(card.get("name", ""), code):
+            first, code = [(code, code, f"{hpo.terms.names.get(code, code)} ({code})")], ""
         if code:
             concept = thesaurus.by_code(code) or Concept(code, hpo.terms.names.get(code, card.get("name", "")), code)
             if write:
                 _add(thesaurus, concept, card, {**ev, "how": "hpo_name"})
             out[n] = {"concept": concept.id, "code": code, "how": "hpo_name"}
             continue
-        options: list[tuple[str, str, str]] = []
+        options: list[tuple[str, str, str]] = list(first)
         for concept in thesaurus.candidates(card):
+            if any(o[1] and o[1] == concept.code for o in options):
+                continue
             options.append((concept.id, concept.code, concept.name + (f" ({concept.code})" if concept.code else "")))
         for term, name in hpo.candidates(card):
             if not any(o[1] == term for o in options):
