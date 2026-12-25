@@ -288,9 +288,9 @@
 <!-- path&#45;&gt;rr -->
 <g id="edge14" class="edge">
 <title>path&#45;&gt;rr</title>
-<path fill="none" stroke="black" d="M3948.09,-1935.3C4293.25,-1947.65 4955.82,-1952.41 5506,-1844.5 5711.24,-1804.25 5920.21,-1658.31 6011.26,-1588.37"/>
-<polygon fill="black" stroke="black" points="6013.66,-1590.94 6019.43,-1582.05 6009.38,-1585.4 6013.66,-1590.94"/>
-<text text-anchor="middle" x="4746" y="-1937.3" font-family="DejaVu Sans" font-size="9.00">diagnosi e suoi elementi al reperto della diagnosi</text>
+<path fill="none" stroke="black" d="M3948.2,-1938.23C4293.51,-1954.57 4956.26,-1965.84 5506,-1856.5 5714.52,-1815.03 5924.13,-1660.83 6013.55,-1588.46"/>
+<polygon fill="black" stroke="black" points="6015.77,-1591.17 6021.31,-1582.14 6011.35,-1585.74 6015.77,-1591.17"/>
+<text text-anchor="middle" x="4746" y="-1947.3" font-family="DejaVu Sans" font-size="9.00">diagnosi e suoi elementi al reperto della diagnosi</text>
 </g>
 <!-- one -->
 <g id="node10" class="node">
@@ -369,9 +369,9 @@
 <!-- one&#45;&gt;rr -->
 <g id="edge25" class="edge">
 <title>one&#45;&gt;rr</title>
-<path fill="none" stroke="black" d="M4572.8,-1757.02C4820.47,-1812.45 5190.54,-1867.3 5506,-1799.5 5696.96,-1758.46 5901.51,-1645.99 5999.52,-1587.28"/>
-<polygon fill="black" stroke="black" points="6001.34,-1590.27 6008.1,-1582.12 5997.73,-1584.28 6001.34,-1590.27"/>
-<text text-anchor="middle" x="5192" y="-1833.3" font-family="DejaVu Sans" font-size="9.00">schede concordate</text>
+<path fill="none" stroke="black" d="M4551.63,-1757.07C4799.11,-1818.13 5181.65,-1883.01 5506,-1810.5 5699.57,-1767.23 5905.32,-1648.32 6002.05,-1587.46"/>
+<polygon fill="black" stroke="black" points="6003.92,-1590.41 6010.5,-1582.11 6000.18,-1584.5 6003.92,-1590.41"/>
+<text text-anchor="middle" x="5192" y="-1845.3" font-family="DejaVu Sans" font-size="9.00">schede concordate</text>
 </g>
 <!-- img -->
 <g id="node11" class="node">
@@ -395,29 +395,30 @@
 <!-- hpo -->
 <g id="node14" class="node">
 <title>hpo</title>
-<path fill="#c8e6c9" stroke="#1565c0" stroke-width="3" d="M5494,-1790C5494,-1790 4890,-1790 4890,-1790 4884,-1790 4878,-1784 4878,-1778 4878,-1778 4878,-1629 4878,-1629 4878,-1623 4884,-1617 4890,-1617 4890,-1617 5494,-1617 5494,-1617 5500,-1617 5506,-1623 5506,-1629 5506,-1629 5506,-1778 5506,-1778 5506,-1784 5500,-1790 5494,-1790"/>
-<text text-anchor="middle" x="5192" y="-1778" font-family="DejaVu Sans" font-size="10.00">CODICI DOPO L&#39;ACCORDO (reading/normalize.py) — COLLEGATO</text>
-<text text-anchor="middle" x="5192" y="-1767" font-family="DejaVu Sans" font-size="10.00">solo il ramo delle anomalie fenotipiche di HPO; il termine più specifico di cui il reperto È un tipo,</text>
-<text text-anchor="middle" x="5192" y="-1756" font-family="DejaVu Sans" font-size="10.00">mai ciò a cui un segno fa pensare; vale il codice che scelgono tutti e due</text>
-<text text-anchor="middle" x="5192" y="-1745" font-family="DejaVu Sans" font-size="10.00">paziente: nessun concetto nuovo (restano le parole); pubblicazione: concetto nel tesauro</text>
-<text text-anchor="middle" x="5192" y="-1734" font-family="DejaVu Sans" font-size="10.00">CONSOLIDAMENTO (50 referti): 57 schede su 188 con un codice (30%; era 11% nel primo run)</text>
-<text text-anchor="middle" x="5192" y="-1723" font-family="DejaVu Sans" font-size="10.00">LIMITE APERTO: 118 schede senza codice incontrano le manifestazioni solo per parole</text>
-<text text-anchor="middle" x="5192" y="-1712" font-family="DejaVu Sans" font-size="10.00">(19 dic) LINKER SENZA MODELLO su GSC+: nessuno stadio sotto il 2% (exact 3,6%, variant 4,3%, contained 55,6%) → TOLTO</text>
-<text text-anchor="middle" x="5192" y="-1701" font-family="DejaVu Sans" font-size="10.00">(24 dic) DIRETTIVA «gli interpreti indicano il termine HPO»: 21 termini, 4 errati → NON ADOTTATA, tolta</text>
-<text text-anchor="middle" x="5192" y="-1690" font-family="DejaVu Sans" font-size="10.00">(24 dic) CODING&#45;BENCH su corpora mai visti (1.218 menzioni): 51 codici su 1.017 diversi dal gold (limite 6,3%);</text>
-<text text-anchor="middle" x="5192" y="-1679" font-family="DejaVu Sans" font-size="10.00">nomi esatti 2,4%, scelta tra i candidati 19%; molte discordanze sono errori del gold</text>
-<text text-anchor="middle" x="5192" y="-1668" font-family="DejaVu Sans" font-size="10.00">(24 dic) SENZA DUE PERSONE: i due GIUDICI alla cieca con 300 CONTROLLI NASCOSTI (valgono solo se sbagliano &lt; 2%)</text>
-<text text-anchor="middle" x="5192" y="-1657" font-family="DejaVu Sans" font-size="10.00">e la DIAGNOSI rifatta senza i codici della scelta tra candidati (published&#45;cases): IN MISURA</text>
-<text text-anchor="middle" x="5192" y="-1646" font-family="DejaVu Sans" font-size="10.00">al massimo 20 reperti per domanda; domanda senza spazio rifatta in due metà</text>
-<text text-anchor="middle" x="5192" y="-1635" font-family="DejaVu Sans" font-size="10.00">(20 dic) DIREZIONE OPPOSTA: reperto del paziente solo a parole → codice dell&#39;unica manifestazione delle prime 20 ipotesi</text>
-<text text-anchor="middle" x="5192" y="-1624" font-family="DejaVu Sans" font-size="10.00">che nomina (2 su 826 codici, limite 0,76%): ADOTTATA, il percorso gira una volta in più</text>
+<path fill="#c8e6c9" stroke="#1565c0" stroke-width="3" d="M5494,-1801.5C5494,-1801.5 4890,-1801.5 4890,-1801.5 4884,-1801.5 4878,-1795.5 4878,-1789.5 4878,-1789.5 4878,-1629.5 4878,-1629.5 4878,-1623.5 4884,-1617.5 4890,-1617.5 4890,-1617.5 5494,-1617.5 5494,-1617.5 5500,-1617.5 5506,-1623.5 5506,-1629.5 5506,-1629.5 5506,-1789.5 5506,-1789.5 5506,-1795.5 5500,-1801.5 5494,-1801.5"/>
+<text text-anchor="middle" x="5192" y="-1789.5" font-family="DejaVu Sans" font-size="10.00">CODICI DOPO L&#39;ACCORDO (reading/normalize.py) — COLLEGATO</text>
+<text text-anchor="middle" x="5192" y="-1778.5" font-family="DejaVu Sans" font-size="10.00">solo il ramo delle anomalie fenotipiche di HPO; il termine più specifico di cui il reperto È un tipo,</text>
+<text text-anchor="middle" x="5192" y="-1767.5" font-family="DejaVu Sans" font-size="10.00">mai ciò a cui un segno fa pensare; vale il codice che scelgono tutti e due</text>
+<text text-anchor="middle" x="5192" y="-1756.5" font-family="DejaVu Sans" font-size="10.00">paziente: nessun concetto nuovo (restano le parole); pubblicazione: concetto nel tesauro</text>
+<text text-anchor="middle" x="5192" y="-1745.5" font-family="DejaVu Sans" font-size="10.00">CONSOLIDAMENTO (50 referti): 57 schede su 188 con un codice (30%; era 11% nel primo run)</text>
+<text text-anchor="middle" x="5192" y="-1734.5" font-family="DejaVu Sans" font-size="10.00">LIMITE APERTO: 118 schede senza codice incontrano le manifestazioni solo per parole</text>
+<text text-anchor="middle" x="5192" y="-1723.5" font-family="DejaVu Sans" font-size="10.00">(19 dic) LINKER SENZA MODELLO su GSC+: nessuno stadio sotto il 2% (exact 3,6%, variant 4,3%, contained 55,6%) → TOLTO</text>
+<text text-anchor="middle" x="5192" y="-1712.5" font-family="DejaVu Sans" font-size="10.00">(24 dic) DIRETTIVA «gli interpreti indicano il termine HPO»: 21 termini, 4 errati → NON ADOTTATA, tolta</text>
+<text text-anchor="middle" x="5192" y="-1701.5" font-family="DejaVu Sans" font-size="10.00">(24 dic) CODING&#45;BENCH su corpora mai visti (1.218 menzioni): 51 codici su 1.017 diversi dal gold (limite 6,3%);</text>
+<text text-anchor="middle" x="5192" y="-1690.5" font-family="DejaVu Sans" font-size="10.00">nomi esatti 2,4%, scelta tra i candidati 19%; molte discordanze sono errori del gold</text>
+<text text-anchor="middle" x="5192" y="-1679.5" font-family="DejaVu Sans" font-size="10.00">(25 dic) GIUDICI alla cieca con 300 controlli nascosti: VALGONO (1 errore su 298, limite 1,6%)</text>
+<text text-anchor="middle" x="5192" y="-1668.5" font-family="DejaVu Sans" font-size="10.00">51 discordanze: 33 Melampo, 7 gold, 11 dubbio → codici 18 errati su 1.017 (limite 2,6%): nomi esatti 1,6% OK,</text>
+<text text-anchor="middle" x="5192" y="-1657.5" font-family="DejaVu Sans" font-size="10.00">scelta tra candidati 7,2% NON SUPERA → la DIAGNOSI rifatta senza quei codici (published&#45;cases): IN MISURA</text>
+<text text-anchor="middle" x="5192" y="-1646.5" font-family="DejaVu Sans" font-size="10.00">al massimo 20 reperti per domanda; domanda senza spazio rifatta in due metà</text>
+<text text-anchor="middle" x="5192" y="-1635.5" font-family="DejaVu Sans" font-size="10.00">(20 dic) DIREZIONE OPPOSTA: reperto del paziente solo a parole → codice dell&#39;unica manifestazione delle prime 20 ipotesi</text>
+<text text-anchor="middle" x="5192" y="-1624.5" font-family="DejaVu Sans" font-size="10.00">che nomina (2 su 826 codici, limite 0,76%): ADOTTATA, il percorso gira una volta in più</text>
 </g>
 <!-- one&#45;&gt;hpo -->
 <g id="edge27" class="edge">
 <title>one&#45;&gt;hpo</title>
-<path fill="none" stroke="black" d="M4598.27,-1688.98C4685.05,-1691.1 4779.84,-1693.43 4867.66,-1695.58"/>
-<polygon fill="black" stroke="black" points="4867.69,-1699.08 4877.78,-1695.83 4867.87,-1692.08 4867.69,-1699.08"/>
-<text text-anchor="middle" x="4746" y="-1697.3" font-family="DejaVu Sans" font-size="9.00">solo ciò su cui concordano</text>
+<path fill="none" stroke="black" d="M4598.27,-1691.02C4685.05,-1693.72 4779.84,-1696.68 4867.66,-1699.42"/>
+<polygon fill="black" stroke="black" points="4867.67,-1702.92 4877.78,-1699.73 4867.89,-1695.92 4867.67,-1702.92"/>
+<text text-anchor="middle" x="4746" y="-1701.3" font-family="DejaVu Sans" font-size="9.00">solo ciò su cui concordano</text>
 </g>
 <!-- samp -->
 <g id="node25" class="node">
@@ -536,7 +537,7 @@
 <!-- hpo&#45;&gt;mstate -->
 <g id="edge24" class="edge">
 <title>hpo&#45;&gt;mstate</title>
-<path fill="none" stroke="black" d="M5499.34,-1616.75C5501.64,-1614.08 5503.86,-1611.33 5506,-1608.5 5544.65,-1557.4 5482.68,-500.78 5528,-455.5 5597.5,-386.07 5650.77,-452.39 5749,-451.5 5855,-450.54 6618.74,-392.18 6703,-456.5 6730.95,-477.84 6698.59,-509.28 6725,-532.5 6741.05,-546.62 6759.1,-558.04 6778.35,-567.23"/>
+<path fill="none" stroke="black" d="M5499.1,-1617.18C5501.48,-1614.37 5503.79,-1611.48 5506,-1608.5 5544.2,-1557.07 5482.68,-500.78 5528,-455.5 5597.5,-386.07 5650.77,-452.39 5749,-451.5 5855,-450.54 6618.74,-392.18 6703,-456.5 6730.95,-477.84 6698.59,-509.28 6725,-532.5 6741.05,-546.62 6759.1,-558.04 6778.35,-567.23"/>
 <polygon fill="black" stroke="black" points="6777.03,-570.47 6787.58,-571.43 6779.93,-564.1 6777.03,-570.47"/>
 <text text-anchor="middle" x="6059.5" y="-454.3" font-family="DejaVu Sans" font-size="9.00">confronto per concetto: HPO o concetto del tesauro</text>
 </g>
@@ -700,14 +701,14 @@
 <g id="node24" class="node">
 <title>pend</title>
 <path fill="#fff9c4" stroke="#1565c0" stroke-width="3" d="M2585,-1199C2585,-1199 1973,-1199 1973,-1199 1967,-1199 1961,-1193 1961,-1187 1961,-1187 1961,-1060 1961,-1060 1961,-1054 1967,-1048 1973,-1048 1973,-1048 2585,-1048 2585,-1048 2591,-1048 2597,-1054 2597,-1060 2597,-1060 2597,-1187 2597,-1187 2597,-1193 2591,-1199 2585,-1199"/>
-<text text-anchor="middle" x="2279" y="-1187" font-family="DejaVu Sans" font-size="10.00">PROSSIMI PASSI (20 dicembre 2026) — IN CORSO; credito OpenRouter circa 22 USD (da verificare)</text>
+<text text-anchor="middle" x="2279" y="-1187" font-family="DejaVu Sans" font-size="10.00">PROSSIMI PASSI (20 dicembre 2026) — IN CORSO; credito OpenRouter circa 21,8 USD (da verificare)</text>
 <text text-anchor="middle" x="2279" y="-1176" font-family="DejaVu Sans" font-size="10.00">1. LE ALTRE PATOLOGIE: published&#45;cases su MedCaseReasoning — senza circolarità (PMCID → PMID: 0 annotazioni da togliere)</text>
 <text text-anchor="middle" x="2279" y="-1165" font-family="DejaVu Sans" font-size="10.00"> &#160;&#160;copertura e stima FATTE: 191 casi, ≤ 0,16 USD a caso; PRIMO RUN (30 casi): non ha letto nulla (Nemotron gratuito: 400)</text>
 <text text-anchor="middle" x="2279" y="-1154" font-family="DejaVu Sans" font-size="10.00"> &#160;&#160;corretto: caso non letto = non valutato, prova degli interpreti, richiesta entro i limiti del modello</text>
 <text text-anchor="middle" x="2279" y="-1143" font-family="DejaVu Sans" font-size="10.00"> &#160;&#160;(22 dic) 9 casi letti, NESSUNO nei primi 5 (posti 13…1.004); Nemotron gratuito poi 404 → ora ogni caso dice DOVE si perde</text>
 <text text-anchor="middle" x="2279" y="-1132" font-family="DejaVu Sans" font-size="10.00"> &#160;&#160;LACUNA: la conoscenza delle MALATTIE COMUNI (646 casi senza profilo) → fonti da decidere</text>
 <text text-anchor="middle" x="2279" y="-1121" font-family="DejaVu Sans" font-size="10.00">2. LA DIREZIONE OPPOSTA delle etichette: FATTA (20 dic), adottata (2 su 826 codici)</text>
-<text text-anchor="middle" x="2279" y="-1110" font-family="DejaVu Sans" font-size="10.00">2b. (24 dic) CODICI: direttiva non adottata; 51 discordanze col gold → giudici misurati + effetto sulla diagnosi</text>
+<text text-anchor="middle" x="2279" y="-1110" font-family="DejaVu Sans" font-size="10.00">2b. (25 dic) CODICI: giudici misurati, errore 2,6% (scelta tra candidati 7,2%) → effetto sulla diagnosi in misura</text>
 <text text-anchor="middle" x="2279" y="-1099" font-family="DejaVu Sans" font-size="10.00">3. MISURA della lettura: i RADIOLOGI sulla maschera dell&#39;output (30 referti nuovi)</text>
 <text text-anchor="middle" x="2279" y="-1088" font-family="DejaVu Sans" font-size="10.00">4. LIDC/RIDER (GPU Kaggle, gratis) · de&#45;identificazione · farmaci come causa delle candidate</text>
 <text text-anchor="middle" x="2279" y="-1077" font-family="DejaVu Sans" font-size="10.00">misurati e NON adottati, codice tolto (patch nelle note): ramo per famiglia, per ortologo, età di esordio (17/12),</text>
@@ -936,8 +937,8 @@
 <!-- thes&#45;&gt;hpo -->
 <g id="edge48" class="edge">
 <title>thes&#45;&gt;hpo</title>
-<path fill="none" stroke="black" d="M4958.98,-844.62C4929.28,-853.52 4901.2,-867.16 4878,-887.5 4780.73,-972.78 4816.34,-1039.37 4798.5,-1167.5 4771.04,-1364.76 4745.23,-1460.05 4878,-1608.5 4878.32,-1608.86 4878.64,-1609.22 4878.96,-1609.57"/>
-<polygon fill="black" stroke="black" points="4876.49,-1612.04 4885.93,-1616.84 4881.54,-1607.2 4876.49,-1612.04"/>
+<path fill="none" stroke="black" d="M4958.98,-844.62C4929.28,-853.52 4901.2,-867.16 4878,-887.5 4780.73,-972.78 4816.34,-1039.37 4798.5,-1167.5 4771.04,-1364.76 4746.53,-1458.9 4878,-1608.5 4878.41,-1608.97 4878.83,-1609.44 4879.25,-1609.9"/>
+<polygon fill="black" stroke="black" points="4876.79,-1612.4 4886.2,-1617.27 4881.88,-1607.59 4876.79,-1612.4"/>
 <text text-anchor="middle" x="4746" y="-1170.3" font-family="DejaVu Sans" font-size="9.00">candidati</text>
 </g>
 <!-- thes&#45;&gt;know -->

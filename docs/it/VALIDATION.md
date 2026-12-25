@@ -112,6 +112,7 @@ Dal più recente. Il dettaglio di ogni run è nel documento indicato nell'ultima
 
 | Data | Domanda | Risultato | Decisione | Dettaglio |
 |---|---|---|---|---|
+| 2026-12-25 | I giudici sulle discordanze di coding-bench, alla cieca, con 300 controlli nascosti (criterio fissato prima: verdetti concordi errati sui controlli sotto il 2%) | Controlli: 1 errato su 298 concordi (limite 1,6%); discordanze 33 Melampo, 7 gold, 11 dubbio; codici 18 errati su 1.017 (limite 2,6%): nomi esatti 1,6%, scelta tra i candidati 7,2% | **I giudici valgono**; la codifica non supera il 2%: la scelta tra i candidati si misura ora sulla diagnosi | `scripts/coding_bench.py` judge |
 | 2026-12-24 | Gli interpreti scelgono il termine (`PROPOSE_TERMS`), coding-bench su ID-68 e GeneReviews (criterio fissato prima: codici errati sotto il 2%, più corretti che senza) | 1.218 menzioni, 3,61 USD: con 983 corretti, 55 errati (limite 6,6%); senza 966, 51 (6,3%); i 21 termini indicati 17 corretti, 4 errati | **Non adottata**, codice tolto (patch nelle note); nemmeno la codifica in uso supera il 2% contro questo gold: discordanze alla revisione di una persona | `scripts/coding_bench.py` |
 | 2026-12-20 | La direzione opposta delle etichette del caso, su corpora non visti (criterio fissato prima: 500 codici, sotto il 2%) | 500 codici: 2 errati o falsi su 826 codici, limite 0,76%; copertura 66% | **Adottata** (`CASE_LABELS_FINDINGS`) | `reasoning/case_diagnosis.py`, `scripts/case_label_bench.py` |
 | 2026-12-20 | published-cases: copertura, senza circolarità | 837 casi, 60 scartati (la presentazione dice la diagnosi), 191 con un profilo; i PubMed id dei 837 articoli non sono citati da nessuna annotazione HPO (0 righe tolte) | Stima prima di ogni run a pagamento | `scripts/published_cases.py` |
@@ -633,13 +634,22 @@ richiedono il giudizio di nessuno, criteri fissati prima dei loro run.
   quei codici in più casi che più in alto, i codici del passo escono dalla diagnosi (restano sulla scheda, accanto
   alle parole); altrimenti restano, e i casi in cui spingono la malattia fuori dai primi 10 o 20 si leggono uno per
   uno.
+- **Il run dei giudici (25 dicembre 2026, 0,20 USD)**: sui controlli Claude Sonnet 5 sbaglia 3 su 300, Gemma 4 1 su
+  300; concordano su 298, sbagliando 1 (limite 1,6%): **i giudici valgono**. Le 51 discordanze: 33 il codice di
+  Melampo, 7 quello del gold (debolezza codificata come astenia dove la frase parla dei muscoli, 5 volte; contratture
+  di una mano come contratture articolari multiple; fissazione visiva assente come anomalia della vista), 11 in dubbio
+  (i giudici differiscono, per lo più uno risponde «entrambi»). Rivalutati: 18 errati su 1.017 (limite 2,6%): **la
+  codifica non supera il 2%**. Per passo: nomi esatti di HPO 6 su 751 (limite 1,6%, supera); scelta tra i candidati
+  12 su 266 (limite 7,2%, non supera). Se i codici della scelta aiutano o danneggiano la diagnosi è la prossima
+  misura (published-cases, criterio sopra).
 
 ## 6. Limiti noti
 
 - Il codice di un reperto, misurato su corpora non visti (coding-bench, 24 dicembre 2026): 51 codici su 1.017
   diversi da quelli dei curatori (limite 6,3%), 40 dalla scelta tra i candidati (limite 19%); molti sono errori del
-  gold o codici più specifici dei suoi. Misurato senza due persone (giudici con controlli nascosti; l'effetto
-  sulla diagnosi), la revisione di una persona resta da fare.
+  gold o codici più specifici dei suoi. Con i giudici (25 dicembre 2026): 18 errati su 1.017 (limite 2,6%), la
+  scelta tra i candidati 12 su 266 (limite 7,2%); il suo effetto sulla diagnosi è in misura; la revisione di una
+  persona resta da fare.
 - La procedura unica di lettura legge i referti di default e non è ancora misurata da persone (R18): il suo primo run
   su 60 referti di Radiopaedia è stato analizzato come sviluppo (nessun reperto inventato; 3 errori concordati da
   entrambi gli interpreti; doppioni in 20 referti), e le sue correzioni e la conoscenza del lettore di Kintsch

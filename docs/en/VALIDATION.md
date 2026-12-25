@@ -111,6 +111,7 @@ Newest first. Detail of each run: the document named in the last column, in the 
 
 | Date | Question | Result | Decision | Detail |
 |---|---|---|---|---|
+| 2026-12-25 | The judges on coding-bench's discordances, blind, with 300 hidden controls (criterion fixed before: agreed wrong verdicts on the controls under 2%) | Controls: 1 wrong in 298 agreed (bound 1.6%); discordances 33 Melampo, 7 gold, 11 doubt; codes 18 wrong in 1,017 (bound 2.6%): exact names 1.6%, choice among candidates 7.2% | **Judges count**; the coding does not pass 2%: the choice among candidates measured on the diagnosis next | `scripts/coding_bench.py` judge |
 | 2026-12-24 | The interpreters choose the term (`PROPOSE_TERMS`), coding-bench on ID-68 and GeneReviews (criterion fixed before: wrong codes under 2%, more correct than without) | 1,218 mentions, 3.61 USD: with 983 correct, 55 wrong (bound 6.6%); without 966, 51 (6.3%); the 21 named terms 17 correct, 4 wrong | **Not adopted**, code removed (patch in the notes); the coding in place does not pass 2% against this gold either: discordances to a person's review | `scripts/coding_bench.py` |
 | 2026-12-20 | The opposite direction of the case's labels, on corpora not seen (criterion fixed before: 500 codes, under 2%) | 500 codes: 2 wrong or false in 826 codes, bound 0.76%; coverage 66% | **Adopted** (`CASE_LABELS_FINDINGS`) | `reasoning/case_diagnosis.py`, `scripts/case_label_bench.py` |
 | 2026-12-20 | published-cases: coverage, without circularity | 837 cases, 60 rejected (the presentation states the diagnosis), 191 with a profile; the 837 articles' PubMed ids cited by no HPO annotation (0 lines removed) | Estimate before any paid run | `scripts/published_cases.py` |
@@ -599,13 +600,22 @@ no one's judgment, criteria fixed before their runs.
   **Criterion**: on the cases where the step gives codes, if the documented disease stands lower with them in more
   cases than higher, the step's codes leave the diagnosis (they stay on the card, beside the words); otherwise they
   stay, the cases where they push the disease out of the first 10 or 20 read one by one.
+- **The judges' run (25 December 2026, 0.20 USD)**: on the controls Claude Sonnet 5 wrong 3 in 300, Gemma 4 1 in
+  300; agreed on 298, wrong 1 (bound 1.6%): **the judges count**. The 51 discordances: 33 Melampo's code, 7 the
+  gold's (weakness coded as asthenia where the sentence speaks of the muscles, 5 times; a hand's contractures as
+  multiple joint contractures; absent visual fixation as an abnormality of vision), 11 in doubt (the judges differ,
+  mostly one answering "both"). Scored again: 18 wrong in 1,017 (bound 2.6%): **the coding does not pass 2%**. By
+  step: HPO's exact names 6 in 751 (bound 1.6%, passes); the choice among candidates 12 in 266 (bound 7.2%, does
+  not pass). Whether the choice's codes help or harm the diagnosis is the next measure (published-cases, criterion
+  above).
 
 ## 6. Known limits
 
 - The code of a finding, measured on corpora not seen (coding-bench, 24 December 2026): 51 codes in 1,017
   differ from the curators' (bound 6.3%), 40 of them from the choice among candidates (bound 19%); many are the
-  gold's errors or codes more specific than the gold's. Measured without two people (judges with hidden controls;
-  the effect on the diagnosis), a person's review still to be done.
+  gold's errors or codes more specific than the gold's. With the judges (25 December 2026): 18 wrong in 1,017
+  (bound 2.6%), the choice among candidates 12 in 266 (bound 7.2%); its effect on the diagnosis is being measured;
+  a person's review still to be done.
 - The one procedure of reading reads the reports by default and is not measured by people yet (R18): its first run on
   60 Radiopaedia reports was analysed as development (no finding invented; 3 errors agreed by both interpreters;
   duplicates in 20 reports), and its corrections and the Kintsch reader's knowledge wait for the next run. The image side of a
