@@ -659,6 +659,30 @@ nascosti a risposta nota presi da BioCreative VIII Track 3. **Criterio**: i giud
 sui controlli, limite sotto il 2%) e la direttiva vince più menzioni di quante ne perda (una menzione senza codice, o
 in dubbio, contata come persa), test del segno esatto p < 0,05.
 
+**Il primo run della misura, e perché non ha misurato nulla (27 dicembre 2026, 0,95 USD)**: faceva un reperto di
+ogni sinonimo a rischio trovato in una frase, senza leggere la frase: solo le parole, niente stato, soggetto, «what».
+I giudici valevano (0 errati su 296 controlli concordi). Stesso codice 143; codice diverso 25 (15 quello della
+direttiva: ipersensibilità a un farmaco, non emotiva; sistema collettore renale duplicato, non collezionismo;
+sudorazione ridotta, non iperidrosi; 5 quello del sinonimo; 5 in dubbio); nessun codice 132. I 132, letti uno per
+uno: 38 parole dentro un'espressione con un altro significato (elevated lactate *dehydrogenase*, dieci volte; tumor
+*markers*; PCR per varicella-zoster virus; sistema collettore renale; lordosi lombare *ridotta*), 18 reperti negati
+(«She denied weakness»), 20 ipotesi, reperti di un'altra persona o un vaccino, 6 reperti per cui anche il sinonimo è
+sbagliato (debolezza del lato destro); 40 reperti che il sinonimo codificava bene; 10 in dubbio. In 82 gli interpreti
+non hanno dato codice a ragione, e il criterio li contava persi. La misura è rifatta; il suo risultato non è una
+decisione.
+
+**La misura rifatta (27 dicembre 2026)**: come si legge il testo di un paziente. 120 frasi mai viste (split train di
+MedCaseReasoning; esclusi i 254 casi del primo run, `data/reading/synonyms_seen_cases.txt`, solo identificativi), al
+massimo 2 per sinonimo a rischio, ognuna letta con la frase prima e dopo dalla procedura unica (due interpreti, la
+conoscenza del lettore, accordo); le schede concordate nominate da un sinonimo a rischio sono codificate senza la
+direttiva (il termine del sinonimo) e con essa, e la domanda dei codici vede ogni scheda intera (stato, soggetto,
+what, sede). I giudici decidono, alla cieca tra 300 controlli nascosti, ogni codice diverso e ogni scheda rimasta
+senza codice (il termine del sinonimo contro il candidato più vicino). Ogni risposta è conservata; un run fermato dal
+budget riprende. **Criterio**: i giudici valgono; la direttiva vince più di quanto perda -- vinta: un codice diverso
+che i giudici danno alla direttiva, nessun codice dove i giudici dicono che il termine del sinonimo era sbagliato;
+persa: un codice diverso che danno al sinonimo, nessun codice dove il termine del sinonimo era giusto, ogni dubbio --
+test del segno esatto p < 0,05.
+
 ## 6. Limiti noti
 
 - Il codice di un reperto, misurato su corpora non visti (coding-bench, 24 dicembre 2026): 51 codici su 1.017

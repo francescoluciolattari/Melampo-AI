@@ -216,8 +216,9 @@ def test_an_exact_synonym_whose_words_hpo_uses_elsewhere_is_chosen_in_context():
     assert off[0] == {"concept": "HP:0025406", "code": "HP:0025406", "how": "hpo_name"}
 
 
-def test_the_risky_synonyms_measured_against_the_synonym(tmp_path, monkeypatch):
-    """25 December 2026: sentences never seen, the interpreters choose, the judges settle the differences."""
+def test_the_risky_synonyms_measured_on_a_reading(tmp_path, monkeypatch):
+    """27 December 2026: each sentence is read first; the agreed cards named by a risky synonym are coded with the
+    directive and without it, the judges settle the differences and the findings left without a code."""
     import json
     import sys
     import types
@@ -225,33 +226,42 @@ def test_the_risky_synonyms_measured_against_the_synonym(tmp_path, monkeypatch):
     bench = _bench()
     terms = dp.Terms.from_obo(RISKY_OBO.splitlines())
     hpo = HpoIndex(terms)
-    cases = [{"pmcid": "PMC1", "case_prompt": "He had severe hypotonia, weakness and areflexia. No fits."}]
+    sentence = "He had severe hypotonia, weakness and areflexia."
+    cases = [{"pmcid": "PMC1", "case_prompt": f"A boy was seen. {sentence} No fits."}]
     mentions = bench.risky_mentions(cases, hpo)
     assert [(m["words"], m["code"]) for m in mentions] == [("weakness", "HP:0025406")]
+    assert mentions[0]["window"] == f"A boy was seen. {sentence} No fits."
+    assert bench.risky_mentions(cases, hpo, skip={"PMC1"}) == []
     (tmp_path / "cases.jsonl").write_text(json.dumps(cases[0]) + "\n")
     exam = tmp_path / "exam"
     exam.mkdir()
     rows = ["StringID\tParticipantCount\tText\tTerm\tNegated\tSpans"]
     rows += [f"id{i}\t1\tNEURO: muscle weakness\tHP:0001324\tNA\t7-22" for i in range(3)]
     (exam / "train.tsv").write_text("\n".join(rows) + "\n")
-    assert bench.exam_controls(exam, terms, {}, hpo)[0]["second"] in terms.names
+    card = {"words": "weakness", "name": "weakness", "category": "manifestation", "specific": True,
+            "what": "muscle strength", "interpretation": "decreased", "observed_by": "examination", "problem": "yes",
+            "problem_why": "a sign to explain", "part": "findings", "state": "present", "temporality": "current",
+            "subject": "patient", "quote": sentence}
 
     class Router:
-        cost, key = 0.0, "k"
+        cost, key, budget = 0.0, "k", 0.0
 
         def __init__(self, key, budget):
             pass
 
         def chat(self, model, prompt, reasoning=False, max_tokens=0):
-            if prompt.startswith("Answer with the single word"):
-                return "ready", "stop"
+            if prompt.startswith("You read"):
+                return json.dumps([card]), "stop"
             if model.startswith("judge"):       # the term the words name in the sentence: Muscle weakness
                 items = prompt.split("Item ")[1:]
                 got = [{"item": n, "answer": "A" if "\nA: Muscle weakness" in it else "B"}
                        for n, it in enumerate(items, 1)]
                 return json.dumps(got), "stop"
-            line = next(x for x in prompt.splitlines() if "Muscle weakness" in x)
-            return f'[{{"item": 1, "same": {int(line.strip().split(".")[0].split()[-1])}}}]', "stop"
+            if "Muscle weakness" in prompt and "most specific candidate" in prompt:
+                assert "muscle strength" in prompt          # the card whole: what the interpreters read
+                line = next(x for x in prompt.splitlines() if "Muscle weakness" in x)
+                return f'[{{"item": 1, "same": {int(line.strip().split(".")[0].split()[-1])}}}]', "stop"
+            return "[]", "stop"
 
         def most(self, *a):
             return 0.0
@@ -262,11 +272,31 @@ def test_the_risky_synonyms_measured_against_the_synonym(tmp_path, monkeypatch):
     fake = types.SimpleNamespace(READERS={"a": "reader-a", "b": "reader-b"}, JUDGES=(("x", "judge-x"),
                                  ("y", "judge-y")), Router=Router, free_readers=lambda r: r)
     monkeypatch.setitem(sys.modules, "reference_sources", fake)
+    monkeypatch.setattr(bench, "SEEN", tmp_path / "none.txt")
     hp = tmp_path / "hp.obo"
     hp.write_text(RISKY_OBO)
     out = tmp_path / "out"
     assert bench.main(["synonyms", "--hpo", str(hp), "--cases", str(tmp_path / "cases.jsonl"), "--controls",
-                       str(exam), "--out", str(out)]) == 0
+                       str(exam), "--out", str(out), "--budget", "1"]) == 0
     got = json.loads((out / "synonyms.json").read_text())
-    assert got["outcomes"]["won"] == 1 and got["outcomes"]["against_the_directive"] == 0
-    assert got["judges_on_the_controls"]["agreed"] >= 1
+    assert got["findings_named_by_a_risky_synonym"] == 1
+    assert got["outcomes"]["won_different"] == 1 and got["outcomes"]["lost"] == 0
+    assert (out / "questions.jsonl").read_text().count("\n") >= 2         # every answer kept
+    again = tmp_path / "again"                      # resumed: nothing read twice
+    assert bench.main(["synonyms", "--hpo", str(hp), "--cases", str(tmp_path / "cases.jsonl"), "--controls",
+                       str(exam), "--out", str(again), "--budget", "1", "--resume", str(out)]) == 0
+    assert json.loads((again / "synonyms.json").read_text())["read"] == 1
+
+
+def test_a_finding_left_without_a_code_is_lost_only_when_the_synonym_was_right():
+    bench = _bench()
+    judged = lambda kind, v: {"code": "HP:1", "with": "" if kind == "no_code" else "HP:2",  # noqa: E731
+                              "item": {"kind": kind, "verdicts": {"x": v, "y": v}}}
+    findings = [judged("no_code", "gold"), judged("no_code", "melampo"), judged("no_code", "neither"),
+                judged("difference", "melampo"), judged("difference", "both"),
+                {"code": "HP:1", "with": "HP:1"}, {"code": "HP:1", "with": "", "item": {"kind": "no_code",
+                                                                                     "verdicts": {"x": "gold"}}}]
+    got = bench.synonym_outcomes(findings, ["x", "y"])
+    assert (got["same"], got["won_no_code"], got["lost_no_code"], got["won_different"], got["tie_different"],
+            got["doubt"]) == (1, 2, 1, 1, 1, 1)
+    assert (got["won"], got["lost"]) == (3, 2)

@@ -624,6 +624,28 @@ among 300 hidden controls of known answer from BioCreative VIII Track 3. **Crite
 wrong verdicts on the controls, bound under 2%) and the directive wins more mentions than it loses (a mention left
 without a code, or in doubt, counted as lost), exact sign test p < 0.05.
 
+**The first run of the measure, and why it measured nothing (27 December 2026, 0.95 USD)**: it made a finding of
+every risky synonym found in a sentence, without reading the sentence: only the words, no state, no subject, no
+"what". The judges counted (0 wrong in 296 agreed controls). Same code 143; a different code 25 (15 the directive's:
+drug hypersensitivity, not emotional hypersensitivity; a duplicated renal collecting system, not collectionism;
+decreased sweating, not hyperhidrosis; 5 the synonym's; 5 in doubt); no code 132. The 132, read one by one: 38 words
+inside an expression meaning something else (elevated lactate *dehydrogenase*, ten times; tumor *markers*;
+varicella-zoster virus PCR; renal collecting system; *decreased* lumbar lordosis), 18 findings denied ("She denied
+weakness"), 20 hypotheses, another person's findings or a vaccine, 6 findings whose synonym is wrong too
+(right-sided weakness); 40 findings the synonym coded right; 10 in doubt. In 82 the interpreters rightly gave no code,
+and the criterion counted them lost. The measure is rebuilt; its result is not a decision.
+
+**The measure rebuilt (27 December 2026)**: as a patient's text is read. 120 sentences never seen (MedCaseReasoning's
+train split; the first run's 254 cases left out, `data/reading/synonyms_seen_cases.txt`, identifiers only), at most 2
+for each risky synonym, each read with the sentence before and after it by the one procedure (two interpreters, the
+reader's knowledge, agreement); the agreed cards named by a risky synonym are coded without the directive (the
+synonym's term) and with it, the question of the codes seeing each card whole (state, subject, what, site). The
+judges settle, blind among 300 hidden controls, every different code and every card left without a code (the
+synonym's term against the nearest other candidate). Every answer is kept; a run stopped by the budget is resumed.
+**Criterion**: the judges count; the directive wins more than it loses -- won: a different code the judges give to
+the directive, no code where the judges say the synonym's term was wrong; lost: a different code they give to the
+synonym, no code where the synonym's term was right, any doubt -- exact sign test p < 0.05.
+
 ## 6. Known limits
 
 - The code of a finding, measured on corpora not seen (coding-bench, 24 December 2026): 51 codes in 1,017

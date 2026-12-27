@@ -56,9 +56,24 @@ jobs:
           curl -sSL --fail -o train.parquet \
             "https://huggingface.co/datasets/zou-lab/MedCaseReasoning/resolve/refs%2Fconvert%2Fparquet/default/train/0000.parquet"
           uv run --no-project --with pyarrow python -c "import json, pyarrow.parquet as pq; rows = pq.read_table('train.parquet').to_pylist(); open('cases.jsonl', 'w').write(''.join(json.dumps(r, default=str) + '\\n' for r in rows)); print(len(rows), 'cases')"
+          curl -sSL --fail -o uberon.obo https://github.com/obophenotype/uberon/releases/latest/download/uberon.obo
           git clone -q https://github.com/Ian-Campbell-Lab/Clinical-Genetics-Training-Data.git exam
           git -C exam checkout -q ef223df1fd287c216d1e05bc8b0c2fa310ebf37e
           sha256sum train.parquet exam/Physical-Exam/*.tsv | tee -a sources.sha256
+      - name: The readings of the last synonyms run (synonyms, resumed)
+        if: github.event.inputs.mode == 'synonyms'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p prev-syn
+          for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow coding-bench.yml --status success --limit 30 \
+                        --json databaseId -q '.[].databaseId'); do
+            rm -rf "prev-syn/$id"
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -n coding-bench -D "prev-syn/$id" || continue
+            if [ -s "prev-syn/$id/readings.jsonl" ]; then
+              mv "prev-syn/$id" prev-syn/last && echo "readings of run $id" && break
+            fi
+          done
       - name: The codes of the last complete run (judge)
         if: startsWith(github.event.inputs.mode, 'judge')
         env:
@@ -86,7 +101,8 @@ jobs:
           FREE=()
           [ "${{ github.event.inputs.free }}" = "true" ] && FREE=(--free)
           case "${{ github.event.inputs.mode }}" in
-            synonyms*) FREE+=(--cases cases.jsonl --controls exam/Physical-Exam) ;;
+            synonyms*) FREE+=(--cases cases.jsonl --controls exam/Physical-Exam --uberon uberon.obo)
+                       [ -d prev-syn/last ] && FREE+=(--resume prev-syn/last) ;;
           esac
           uv run --no-sync python scripts/coding_bench.py "${{ github.event.inputs.mode }}" --hpo hp.obo \
             --corpora corpora --out out --budget "$BUDGET" "${FREE[@]}" 2>&1 | tee out/run.log
