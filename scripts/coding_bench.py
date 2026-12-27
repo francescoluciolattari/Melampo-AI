@@ -35,6 +35,8 @@ import json
 import os
 import re
 import sys
+import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -154,6 +156,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--controls", type=Path, help="synonyms: BioCreative VIII Track 3's tsv files (the controls)")
     ap.add_argument("--resume", type=Path, help="synonyms: the readings and answers of the last run")
     ap.add_argument("--uberon", type=Path, help="synonyms: the atlas of the interpreters' knowledge")
+    ap.add_argument("--minutes", type=float, default=200, help="synonyms: reading stops after these minutes")
     ap.add_argument("--hpo", type=Path, required=True)
     ap.add_argument("--corpora", type=Path, help="the corpora (not for rescore)")
     ap.add_argument("--out", type=Path, required=True)
@@ -665,6 +668,8 @@ def synonyms_main(args, lines, terms, instead, hpo) -> int:
     kept = {r["key"]: r["answer"] for r in jsonl(args.out / "questions.jsonl")}
     done = {r["key"]: r for r in jsonl(args.out / "readings.jsonl")}
 
+    saving = threading.Lock()
+
     def chat_of(reader: str):
         def chat(prompt: str) -> str:
             key = hashlib.sha1((names[reader] + "\n" + prompt).encode()).hexdigest()
@@ -677,9 +682,11 @@ def synonyms_main(args, lines, terms, instead, hpo) -> int:
                                                  max_tokens=60000 if big else sr.QUESTION_ROOM)
                 if finish != "stop":
                     raise RuntimeError(f"{reader}: {finish or 'no answer'}")
-                kept[key] = answer
-                with (args.out / "questions.jsonl").open("a", encoding="utf-8") as f:
-                    f.write(json.dumps({"key": key, "reader": reader, "answer": answer}, ensure_ascii=False) + "\n")
+                with saving:
+                    kept[key] = answer
+                    with (args.out / "questions.jsonl").open("a", encoding="utf-8") as f:
+                        f.write(json.dumps({"key": key, "reader": reader, "answer": answer},
+                                           ensure_ascii=False) + "\n")
             return kept[key]
         return chat
 
@@ -687,10 +694,16 @@ def synonyms_main(args, lines, terms, instead, hpo) -> int:
     knowledge = sr.load_knowledge(getattr(args, "uberon", None))
     router.budget = max(0.0, args.budget - JUDGE_RESERVE)       # the reading leaves room for the judges
     stopped, not_read = "", []
-    for m in mentions:
+    lock, start = threading.Lock(), time.monotonic()
+
+    def one(m: dict) -> None:
+        nonlocal stopped
         key = digest(m["case"], m["sentence"])
-        if key in done:
-            continue
+        if key in done or stopped:
+            return
+        if time.monotonic() - start > args.minutes * 60:    # the job's time: the rest in the next run
+            stopped = stopped or "time"
+            return
         try:
             got = read_text([("", m["window"])], "case", chats, hpo=hpo, public=True, knowledge=knowledge)
             found = risky_cards(got, hpo)
@@ -703,13 +716,20 @@ def synonyms_main(args, lines, terms, instead, hpo) -> int:
                    "findings": found}
         except OverBudget:
             stopped = "budget"
-            break
+            return
         except Exception as error:  # noqa: BLE001
-            not_read.append(f"{m['case']}: {error}"[:200])
-            continue
-        done[key] = row
-        with (args.out / "readings.jsonl").open("a", encoding="utf-8") as f:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            with lock:
+                not_read.append(f"{m['case']}: {error}"[:200])
+            return
+        with lock:
+            done[key] = row
+            with (args.out / "readings.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(2) as pool:     # two sentences at a time, as sample_reading
+        list(pool.map(one, mentions))
     router.budget = args.budget
     findings = [{"case": r["case"], **f} for r in done.values() for f in r.get("findings", [])]
     complete = not stopped and len(done) >= len(mentions) - len(not_read)

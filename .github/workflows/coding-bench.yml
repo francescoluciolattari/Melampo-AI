@@ -30,7 +30,7 @@ permissions:
 jobs:
   bench:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240      # synonyms: the reading stops by itself after 200 minutes
     steps:
       - uses: actions/checkout@v4
       - name: Install uv
@@ -66,7 +66,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p prev-syn
-          for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow coding-bench.yml --status success --limit 30 \
+          # any run that left its readings (one stopped by the budget or the time too)
+          for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow coding-bench.yml --status completed --limit 30 \
                         --json databaseId -q '.[].databaseId'); do
             rm -rf "prev-syn/$id"
             gh run download "$id" -R "$GITHUB_REPOSITORY" -n coding-bench -D "prev-syn/$id" || continue
