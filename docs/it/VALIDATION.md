@@ -718,6 +718,36 @@ cerca per significato era l'altra strada (a ottobre il termine giusto tra i suoi
 da parte: nessun encoder durante l'esecuzione dal 5 ottobre (D22). Misurata nello stesso run, con lo stesso
 criterio, solo sui 30 testi letti dopo il suo arrivo.
 
+**Il primo giudizio sui codici nel contesto non è una decisione (28 dicembre 2026)**: letti tutti i 50 testi, 605
+schede (11,99 USD in tre run). Com'era giudicata, nessuna delle quattro direttive superava il criterio:
+`STATED_FINDING` 17 vinte e 18 perse; `WHOLE_CARD` 10 e 20; `RISKY_SYNONYMS` 1 e 5; `SEARCH_NAMES` (368 schede, i 30
+testi letti dopo il suo arrivo) 33 e 27. Quattro difetti della misura, trovati leggendo ogni scheda persa:
+
+1. una domanda intera di Claude Sonnet 5 è tornata senza una risposta utilizzabile: i suoi 20 reperti su 98 sono
+   stati contati come dubbi, quindi persi (9, 9, 1 e 11 delle perdite sopra);
+2. i 300 controlli erano quelli con le impronte più piccole, e le domande seguivano le impronte: 78 dei 98 reperti
+   stavano in quattro domande senza un controllo. Non erano nascosti tra i reperti, come scritto sopra. Lo stesso nel
+   giudizio del 25 dicembre: 31 delle 51 discordanze stavano nelle ultime due domande, senza controlli; il suo
+   risultato (18 errati su 1.017) è da rigiudicare;
+3. i reperti negati che si dicevano tra i controlli erano zero: le parole di un reperto segnato normale contengono il
+   suo «no», e i controlli chiedevano parole uguali al nome di HPO;
+4. i giudici vedevano i termini senza lo stato della scheda: «negative antinuclear antibody», letto come presente, è
+   stato dato giusto come «Antinuclear antibody positivity», una positività che il paziente non ha (5 delle 17 vinte
+   da `STATED_FINDING`).
+
+Senza la domanda persa i conti sono 17 e 9, 10 e 11, 1 e 4, 33 e 16; nemmeno questi sono un risultato (difetti da 2 a
+4). **Il giudizio rifatto**, con le letture e i codici invariati e nulla di nuovo chiesto agli interpreti: un solo
+modo di chiedere per ogni misura (`ask_judges`), i controlli sparsi tra i reperti, ogni risposta conservata, un
+reperto senza risposta chiesto di nuovo due volte in domande più piccole e mai contato come dubbio; i giudici
+decidono tra due affermazioni, un termine con lo stato della scheda (presente, assente, incerto; in chi), e un termine
+più generale non è sbagliato per questo; 396 controlli nel criterio: 300 termini giusti, 16 termini giusti di reperti
+negati, 80 termini giusti nello stato sbagliato (20 reperti negati detti presenti), risposta nota nessuno; 60 coppie
+di termini vicini sbagliati riportate a parte, perché la loro risposta nota non è certa. **Il criterio è quello
+fissato prima**: verdetti concordi errati sui controlli sotto il 2% (limite al 95%); ogni direttiva vince più di
+quanto perda, test del segno p < 0,05; nulla resta non giudicato. La scelta di ogni interprete per ogni reperto si
+ricostruisce dalle risposte conservate (`choices.jsonl`), per distinguere un reperto lasciato senza codice da entrambi
+da uno che i due hanno codificato in modo diverso.
+
 ## 6. Limiti noti
 
 - Il codice di un reperto, misurato su corpora non visti (coding-bench, 24 dicembre 2026): 51 codici su 1.017

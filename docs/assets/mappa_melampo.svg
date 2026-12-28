@@ -22,8 +22,8 @@
 </g>
 <g id="clust3" class="cluster">
 <title>cluster_leg</title>
-<polygon fill="none" stroke="black" stroke-dasharray="5,2" points="35.5,-241.5 35.5,-529.5 310.5,-529.5 310.5,-241.5 35.5,-241.5"/>
-<text text-anchor="middle" x="173" y="-516.7" font-family="DejaVu Sans" font-size="11.00">Legenda</text>
+<polygon fill="none" stroke="black" stroke-dasharray="5,2" points="35.5,-252.5 35.5,-540.5 310.5,-540.5 310.5,-252.5 35.5,-252.5"/>
+<text text-anchor="middle" x="173" y="-527.7" font-family="DejaVu Sans" font-size="11.00">Legenda</text>
 </g>
 <g id="clust4" class="cluster">
 <title>cluster_graph</title>
@@ -33,28 +33,28 @@
 <!-- docp -->
 <g id="node1" class="node">
 <title>docp</title>
-<path fill="#c8e6c9" stroke="black" d="M1031,-1604.5C1031,-1604.5 795,-1604.5 795,-1604.5 789,-1604.5 783,-1598.5 783,-1592.5 783,-1592.5 783,-1564.5 783,-1564.5 783,-1558.5 789,-1552.5 795,-1552.5 795,-1552.5 1031,-1552.5 1031,-1552.5 1037,-1552.5 1043,-1558.5 1043,-1564.5 1043,-1564.5 1043,-1592.5 1043,-1592.5 1043,-1598.5 1037,-1604.5 1031,-1604.5"/>
-<text text-anchor="middle" x="913" y="-1592.5" font-family="DejaVu Sans" font-size="10.00">document_processing.py</text>
-<text text-anchor="middle" x="913" y="-1581.5" font-family="DejaVu Sans" font-size="10.00">Nemotron&#45;Parse (HTTP) chiamato SE configurato</text>
-<text text-anchor="middle" x="913" y="-1570.5" font-family="DejaVu Sans" font-size="10.00">(NEMOTRON_PARSE_ENDPOINT); altrimenti</text>
-<text text-anchor="middle" x="913" y="-1559.5" font-family="DejaVu Sans" font-size="10.00">testo del PDF digitale, &#39;no_text_extracted&#39; onesto</text>
+<path fill="#c8e6c9" stroke="black" d="M1031,-1618.5C1031,-1618.5 795,-1618.5 795,-1618.5 789,-1618.5 783,-1612.5 783,-1606.5 783,-1606.5 783,-1578.5 783,-1578.5 783,-1572.5 789,-1566.5 795,-1566.5 795,-1566.5 1031,-1566.5 1031,-1566.5 1037,-1566.5 1043,-1572.5 1043,-1578.5 1043,-1578.5 1043,-1606.5 1043,-1606.5 1043,-1612.5 1037,-1618.5 1031,-1618.5"/>
+<text text-anchor="middle" x="913" y="-1606.5" font-family="DejaVu Sans" font-size="10.00">document_processing.py</text>
+<text text-anchor="middle" x="913" y="-1595.5" font-family="DejaVu Sans" font-size="10.00">Nemotron&#45;Parse (HTTP) chiamato SE configurato</text>
+<text text-anchor="middle" x="913" y="-1584.5" font-family="DejaVu Sans" font-size="10.00">(NEMOTRON_PARSE_ENDPOINT); altrimenti</text>
+<text text-anchor="middle" x="913" y="-1573.5" font-family="DejaVu Sans" font-size="10.00">testo del PDF digitale, &#39;no_text_extracted&#39; onesto</text>
 </g>
 <!-- router -->
 <g id="node2" class="node">
 <title>router</title>
-<path fill="#c8e6c9" stroke="black" d="M2561.5,-1642.5C2561.5,-1642.5 1996.5,-1642.5 1996.5,-1642.5 1990.5,-1642.5 1984.5,-1636.5 1984.5,-1630.5 1984.5,-1630.5 1984.5,-1580.5 1984.5,-1580.5 1984.5,-1574.5 1990.5,-1568.5 1996.5,-1568.5 1996.5,-1568.5 2561.5,-1568.5 2561.5,-1568.5 2567.5,-1568.5 2573.5,-1574.5 2573.5,-1580.5 2573.5,-1580.5 2573.5,-1630.5 2573.5,-1630.5 2573.5,-1636.5 2567.5,-1642.5 2561.5,-1642.5"/>
-<text text-anchor="middle" x="2279" y="-1630.5" font-family="DejaVu Sans" font-size="10.00">report_router.py — orchestratore</text>
-<text text-anchor="middle" x="2279" y="-1619.5" font-family="DejaVu Sans" font-size="10.00">il modello dice solo il TIPO; indizi deterministici; unione</text>
-<text text-anchor="middle" x="2279" y="-1608.5" font-family="DejaVu Sans" font-size="10.00">MODELLO LOCALE ACCESO (9 novembre, branch) quando il server locale c&#39;è:</text>
-<text text-anchor="middle" x="2279" y="-1597.5" font-family="DejaVu Sans" font-size="10.00">interprete mancato 1,1% (Gemma) / 0,4% (Nemotron) contro 20,4% dei soli indizi</text>
-<text text-anchor="middle" x="2279" y="-1586.5" font-family="DejaVu Sans" font-size="10.00">(27 nov) LA PROCEDURA UNICA SEGUE LA SUA SCELTA: solo laboratorio → solo l&#39;estrattore; riga già letta → una volta</text>
-<text text-anchor="middle" x="2279" y="-1575.5" font-family="DejaVu Sans" font-size="10.00">tipo non riconosciuto anche dal modello locale → FUORI e domanda a una persona; dai soli indizi → letto e domanda</text>
+<path fill="#c8e6c9" stroke="black" d="M2561.5,-1643.5C2561.5,-1643.5 1996.5,-1643.5 1996.5,-1643.5 1990.5,-1643.5 1984.5,-1637.5 1984.5,-1631.5 1984.5,-1631.5 1984.5,-1581.5 1984.5,-1581.5 1984.5,-1575.5 1990.5,-1569.5 1996.5,-1569.5 1996.5,-1569.5 2561.5,-1569.5 2561.5,-1569.5 2567.5,-1569.5 2573.5,-1575.5 2573.5,-1581.5 2573.5,-1581.5 2573.5,-1631.5 2573.5,-1631.5 2573.5,-1637.5 2567.5,-1643.5 2561.5,-1643.5"/>
+<text text-anchor="middle" x="2279" y="-1631.5" font-family="DejaVu Sans" font-size="10.00">report_router.py — orchestratore</text>
+<text text-anchor="middle" x="2279" y="-1620.5" font-family="DejaVu Sans" font-size="10.00">il modello dice solo il TIPO; indizi deterministici; unione</text>
+<text text-anchor="middle" x="2279" y="-1609.5" font-family="DejaVu Sans" font-size="10.00">MODELLO LOCALE ACCESO (9 novembre, branch) quando il server locale c&#39;è:</text>
+<text text-anchor="middle" x="2279" y="-1598.5" font-family="DejaVu Sans" font-size="10.00">interprete mancato 1,1% (Gemma) / 0,4% (Nemotron) contro 20,4% dei soli indizi</text>
+<text text-anchor="middle" x="2279" y="-1587.5" font-family="DejaVu Sans" font-size="10.00">(27 nov) LA PROCEDURA UNICA SEGUE LA SUA SCELTA: solo laboratorio → solo l&#39;estrattore; riga già letta → una volta</text>
+<text text-anchor="middle" x="2279" y="-1576.5" font-family="DejaVu Sans" font-size="10.00">tipo non riconosciuto anche dal modello locale → FUORI e domanda a una persona; dai soli indizi → letto e domanda</text>
 </g>
 <!-- docp&#45;&gt;router -->
 <g id="edge1" class="edge">
 <title>docp&#45;&gt;router</title>
-<path fill="none" stroke="black" d="M1043.13,-1585.82C1116.88,-1589.7 1211.1,-1594.13 1295,-1596.5 1522.63,-1602.92 1780.02,-1605.09 1974.3,-1605.7"/>
-<polygon fill="black" stroke="black" points="1974.37,-1609.2 1984.38,-1605.73 1974.39,-1602.2 1974.37,-1609.2"/>
+<path fill="none" stroke="black" d="M1043.18,-1593.87C1116.94,-1594.64 1211.16,-1595.63 1295,-1596.5 1522.71,-1598.85 1780.09,-1601.47 1974.36,-1603.44"/>
+<polygon fill="black" stroke="black" points="1974.4,-1606.94 1984.43,-1603.54 1974.47,-1599.94 1974.4,-1606.94"/>
 </g>
 <!-- conf -->
 <g id="node3" class="node">
@@ -70,9 +70,9 @@
 <!-- docp&#45;&gt;conf -->
 <g id="edge2" class="edge">
 <title>docp&#45;&gt;conf</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M931.48,-1604.64C998.01,-1700.68 1246.51,-2028.5 1538.5,-2028.5 1538.5,-2028.5 1538.5,-2028.5 2703.5,-2028.5 3409.07,-2028.5 3585.43,-2019.5 4291,-2019.5 4291,-2019.5 4291,-2019.5 6060.5,-2019.5 6469.82,-2019.5 6895.34,-1710.42 7041,-1594.08"/>
-<polygon fill="black" stroke="black" points="7043.35,-1596.68 7048.96,-1587.69 7038.97,-1591.22 7043.35,-1596.68"/>
-<text text-anchor="middle" x="3712" y="-2026.3" font-family="DejaVu Sans" font-size="9.00">via 1 (marcatori nel documento): non collegata</text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M932.38,-1618.79C1000.64,-1713.06 1250.57,-2028.5 1538.5,-2028.5 1538.5,-2028.5 1538.5,-2028.5 2703.5,-2028.5 3610.83,-2028.5 3837.67,-2028.5 4745,-2028.5 4745,-2028.5 4745,-2028.5 6060.5,-2028.5 6472.14,-2028.5 6897.85,-1712 7042.17,-1594.08"/>
+<polygon fill="black" stroke="black" points="7044.54,-1596.66 7050.05,-1587.61 7040.1,-1591.25 7044.54,-1596.66"/>
+<text text-anchor="middle" x="3712" y="-2031.3" font-family="DejaVu Sans" font-size="9.00">via 1 (marcatori nel documento): non collegata</text>
 </g>
 <!-- pcheck -->
 <g id="node4" class="node">
@@ -88,9 +88,9 @@
 <!-- docp&#45;&gt;pcheck -->
 <g id="edge3" class="edge">
 <title>docp&#45;&gt;pcheck</title>
-<path fill="none" stroke="black" d="M1043.02,-1572.72C1112.86,-1569.58 1201.63,-1565.6 1284.68,-1561.88"/>
-<polygon fill="black" stroke="black" points="1284.95,-1565.37 1294.78,-1561.43 1284.63,-1558.38 1284.95,-1565.37"/>
-<text text-anchor="middle" x="1244" y="-1567.3" font-family="DejaVu Sans" font-size="9.00">ogni allegato</text>
+<path fill="none" stroke="black" d="M1043.02,-1583.82C1112.86,-1579.13 1201.63,-1573.16 1284.68,-1567.57"/>
+<polygon fill="black" stroke="black" points="1285.04,-1571.05 1294.78,-1566.89 1284.57,-1564.07 1285.04,-1571.05"/>
+<text text-anchor="middle" x="1244" y="-1574.3" font-family="DejaVu Sans" font-size="9.00">ogni allegato</text>
 </g>
 <!-- lab -->
 <g id="node5" class="node">
@@ -103,7 +103,7 @@
 <!-- router&#45;&gt;lab -->
 <g id="edge4" class="edge">
 <title>router&#45;&gt;lab</title>
-<path fill="none" stroke="black" d="M2573.66,-1610.58C2644.22,-1605.83 2718.63,-1595.75 2786,-1576.5 2796.71,-1573.44 2797.35,-1567.75 2808,-1564.5 2841.01,-1554.43 2876.73,-1547.46 2911.96,-1542.7"/>
+<path fill="none" stroke="black" d="M2573.68,-1610.91C2644.24,-1606.02 2718.64,-1595.82 2786,-1576.5 2796.71,-1573.43 2797.35,-1567.75 2808,-1564.5 2841.01,-1554.43 2876.73,-1547.46 2911.96,-1542.7"/>
 <polygon fill="black" stroke="black" points="2912.42,-1546.17 2921.88,-1541.41 2911.52,-1539.22 2912.42,-1546.17"/>
 </g>
 <!-- path -->
@@ -123,7 +123,7 @@
 <!-- router&#45;&gt;path -->
 <g id="edge5" class="edge">
 <title>router&#45;&gt;path</title>
-<path fill="none" stroke="black" d="M2309.4,-1642.61C2382.21,-1730.62 2581.51,-1948.36 2808,-1998.5 2948.16,-2029.53 3311.27,-2013.87 3454,-1998.5 3457.8,-1998.09 3461.62,-1997.65 3465.47,-1997.18"/>
+<path fill="none" stroke="black" d="M2310.11,-1643.53C2383.75,-1730.33 2583.39,-1943.73 2808,-1998.5 2947.47,-2032.51 3311.27,-2013.87 3454,-1998.5 3457.8,-1998.09 3461.62,-1997.65 3465.47,-1997.18"/>
 <polygon fill="black" stroke="black" points="3466.22,-2000.61 3475.69,-1995.86 3465.33,-1993.67 3466.22,-2000.61"/>
 </g>
 <!-- traces -->
@@ -136,8 +136,8 @@
 <!-- router&#45;&gt;traces -->
 <g id="edge6" class="edge">
 <title>router&#45;&gt;traces</title>
-<path fill="none" stroke="black" d="M2317.34,-1642.66C2398.12,-1719.81 2598.78,-1894.35 2808,-1944.5 2877.63,-1961.19 2957.88,-1967.95 3020.85,-1970.53"/>
-<polygon fill="black" stroke="black" points="3021.07,-1974.04 3031.2,-1970.93 3021.34,-1967.05 3021.07,-1974.04"/>
+<path fill="none" stroke="black" d="M2321.73,-1643.61C2406.36,-1716.35 2607.23,-1876.51 2808,-1944.5 2876.47,-1967.69 2957.59,-1974.37 3021.28,-1975.29"/>
+<polygon fill="black" stroke="black" points="3021.31,-1978.79 3031.35,-1975.39 3021.38,-1971.79 3021.31,-1978.79"/>
 </g>
 <!-- narr -->
 <g id="node8" class="node">
@@ -152,9 +152,9 @@
 <!-- router&#45;&gt;narr -->
 <g id="edge7" class="edge">
 <title>router&#45;&gt;narr</title>
-<path fill="none" stroke="black" d="M2339.1,-1642.55C2434.02,-1700.12 2628.06,-1809.99 2808,-1863.5 2829.62,-1869.93 2852.34,-1875.32 2875.31,-1879.85"/>
-<polygon fill="black" stroke="black" points="2874.68,-1883.3 2885.16,-1881.74 2876,-1876.42 2874.68,-1883.3"/>
-<text text-anchor="middle" x="2702.5" y="-1856.3" font-family="DejaVu Sans" font-size="9.00">smistato</text>
+<path fill="none" stroke="black" d="M2505.12,-1643.54C2603.05,-1670.22 2712.07,-1715.82 2786,-1793.5 2808.48,-1817.12 2782.95,-1842.62 2808,-1863.5 2827.86,-1880.06 2850.96,-1891.97 2875.48,-1900.36"/>
+<polygon fill="black" stroke="black" points="2874.73,-1903.79 2885.32,-1903.51 2876.87,-1897.13 2874.73,-1903.79"/>
+<text text-anchor="middle" x="2702.5" y="-1796.3" font-family="DejaVu Sans" font-size="9.00">smistato</text>
 </g>
 <!-- ncs -->
 <g id="node46" class="node">
@@ -215,15 +215,15 @@
 <!-- conf&#45;&gt;lora -->
 <g id="edge11" class="edge">
 <title>conf&#45;&gt;lora</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M7180.38,-1513.42C7269.17,-1469.5 7403.81,-1387.14 7464,-1269.5 7485.06,-1228.34 7454.54,-471.39 7486,-437.5 7492.82,-430.16 7704.89,-409.98 7875.73,-394.83"/>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M7186.82,-1513.39C7275.46,-1471.91 7404.99,-1395.51 7464,-1283.5 7485.91,-1241.9 7454.02,-471.96 7486,-437.5 7492.81,-430.16 7704.89,-409.98 7875.73,-394.83"/>
 <polygon fill="black" stroke="black" points="7876.23,-398.3 7885.88,-393.93 7875.61,-391.32 7876.23,-398.3"/>
 <text text-anchor="middle" x="7575" y="-440.3" font-family="DejaVu Sans" font-size="9.00">diagnosi confermate: ricalibrazione</text>
 </g>
 <!-- pcheck&#45;&gt;router -->
 <g id="edge30" class="edge">
 <title>pcheck&#45;&gt;router</title>
-<path fill="none" stroke="black" d="M1784.03,-1568.66C1844.86,-1573.2 1910.86,-1578.12 1974.21,-1582.84"/>
-<polygon fill="black" stroke="black" points="1974.12,-1586.35 1984.35,-1583.6 1974.64,-1579.37 1974.12,-1586.35"/>
+<path fill="none" stroke="black" d="M1784.03,-1568.99C1844.86,-1573.61 1910.86,-1578.62 1974.21,-1583.43"/>
+<polygon fill="black" stroke="black" points="1974.12,-1586.94 1984.35,-1584.2 1974.65,-1579.96 1974.12,-1586.94"/>
 <text text-anchor="middle" x="1872.5" y="-1582.3" font-family="DejaVu Sans" font-size="9.00">solo i documenti del paziente</text>
 </g>
 <!-- mask -->
@@ -255,7 +255,7 @@
 <!-- lab&#45;&gt;cg -->
 <g id="edge12" class="edge">
 <title>lab&#45;&gt;cg</title>
-<path fill="none" stroke="black" d="M3232.56,-1555.02C3304.79,-1563.35 3398.8,-1559.9 3454,-1501.5 3490.6,-1462.78 3438.58,-1060.42 3476,-1022.5 3549.8,-947.71 3874.01,-1069.11 3948,-994.5 3981.84,-960.37 3938.22,-598.55 3970,-562.5 4162.26,-344.39 4396.09,-639.98 4614,-447.5 4638.76,-425.63 4610.62,-397.65 4636,-376.5 4719.21,-307.15 4769.87,-353.96 4878,-347.5 5540.03,-307.97 5707.51,-342.65 6370,-373.5 6518.13,-380.4 6582.32,-308.32 6703,-394.5 6723.75,-409.32 6704.67,-432.1 6725,-447.5 6765.45,-478.13 6815.89,-494.08 6866.33,-501.48"/>
+<path fill="none" stroke="black" d="M3232.56,-1555.02C3304.79,-1563.35 3398.8,-1559.9 3454,-1501.5 3490.6,-1462.78 3438.58,-1060.42 3476,-1022.5 3549.8,-947.71 3874.01,-1069.11 3948,-994.5 3981.84,-960.37 3938.22,-598.55 3970,-562.5 4162.26,-344.39 4396.09,-639.98 4614,-447.5 4638.76,-425.63 4610.62,-397.65 4636,-376.5 4719.21,-307.15 4769.87,-353.96 4878,-347.5 5540.03,-307.97 5707.54,-341.04 6370,-372.5 6518.16,-379.54 6582.43,-308.12 6703,-394.5 6723.73,-409.35 6704.67,-432.1 6725,-447.5 6765.45,-478.13 6815.89,-494.08 6866.33,-501.48"/>
 <polygon fill="black" stroke="black" points="6866.04,-504.97 6876.42,-502.85 6866.98,-498.04 6866.04,-504.97"/>
 <text text-anchor="middle" x="5192" y="-350.3" font-family="DejaVu Sans" font-size="9.00">valori con LOINC</text>
 </g>
@@ -288,9 +288,9 @@
 <!-- path&#45;&gt;rr -->
 <g id="edge14" class="edge">
 <title>path&#45;&gt;rr</title>
-<path fill="none" stroke="black" d="M3948.39,-1958.77C4364.95,-1985.49 5215.42,-2030.15 5506,-1971.5 5610.46,-1950.42 5638.4,-1937.72 5727,-1878.5 5853.45,-1793.98 5972.83,-1656.87 6027.42,-1589.88"/>
-<polygon fill="black" stroke="black" points="6030.18,-1592.03 6033.76,-1582.06 6024.74,-1587.63 6030.18,-1592.03"/>
-<text text-anchor="middle" x="4746" y="-2001.3" font-family="DejaVu Sans" font-size="9.00">diagnosi e suoi elementi al reperto della diagnosi</text>
+<path fill="none" stroke="black" d="M3948.03,-1955.3C4399.71,-1979.01 5357.63,-2024.74 5506,-1994.5 5610.59,-1973.18 5639.35,-1961.41 5727,-1900.5 5857.43,-1809.85 5976.66,-1661.25 6029.62,-1590.44"/>
+<polygon fill="black" stroke="black" points="6032.59,-1592.31 6035.74,-1582.2 6026.97,-1588.14 6032.59,-1592.31"/>
+<text text-anchor="middle" x="4746" y="-1997.3" font-family="DejaVu Sans" font-size="9.00">diagnosi e suoi elementi al reperto della diagnosi</text>
 </g>
 <!-- one -->
 <g id="node10" class="node">
@@ -338,16 +338,16 @@
 <!-- rr&#45;&gt;rf -->
 <g id="edge17" class="edge">
 <title>rr&#45;&gt;rf</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M5832.16,-1525.52C5304.52,-1466.24 4032.64,-1316.96 3970,-1248.5 3939.95,-1215.66 3980.06,-879.38 3948,-848.5 3934.96,-835.94 2923.73,-825.3 2482.33,-821.25"/>
-<polygon fill="black" stroke="black" points="2482.04,-817.75 2472.01,-821.16 2481.98,-824.75 2482.04,-817.75"/>
-<text text-anchor="middle" x="4292" y="-1375.3" font-family="DejaVu Sans" font-size="9.00">la coda di revisione non esiste ancora</text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M5832.24,-1532.8C5317.66,-1490.33 4094.5,-1375.96 3970,-1239.5 3911.35,-1175.21 4010.72,-908.83 3948,-848.5 3934.95,-835.95 2923.72,-825.3 2482.33,-821.25"/>
+<polygon fill="black" stroke="black" points="2482.04,-817.75 2472.01,-821.16 2481.97,-824.75 2482.04,-817.75"/>
+<text text-anchor="middle" x="4292" y="-1402.3" font-family="DejaVu Sans" font-size="9.00">la coda di revisione non esiste ancora</text>
 </g>
 <!-- rr&#45;&gt;cg -->
 <g id="edge18" class="edge">
 <title>rr&#45;&gt;cg</title>
-<path fill="none" stroke="black" d="M6101.38,-1518.87C6168.48,-1464.62 6301.38,-1347 6370,-1216.5 6390.78,-1176.99 6366.63,-1155.23 6392,-1118.5 6486.08,-982.28 6620.33,-1056.93 6703,-913.5 6724.17,-876.76 6695.82,-563.27 6725,-532.5 6761.62,-493.88 6813.01,-475.93 6865.83,-469.33"/>
+<path fill="none" stroke="black" d="M6101.94,-1518.8C6169.54,-1464.67 6302.77,-1347.5 6370,-1216.5 6392.37,-1172.92 6364.1,-1148.77 6392,-1108.5 6484.91,-974.39 6619.93,-1053.91 6703,-913.5 6724.59,-877 6695.82,-563.27 6725,-532.5 6761.62,-493.88 6813.01,-475.93 6865.83,-469.33"/>
 <polygon fill="black" stroke="black" points="6866.5,-472.77 6876.05,-468.19 6865.73,-465.82 6866.5,-472.77"/>
-<text text-anchor="middle" x="6547.5" y="-1121.3" font-family="DejaVu Sans" font-size="9.00">fatti con parole e posizione</text>
+<text text-anchor="middle" x="6547.5" y="-1111.3" font-family="DejaVu Sans" font-size="9.00">fatti con parole e posizione</text>
 </g>
 <!-- disc -->
 <g id="node51" class="node">
@@ -362,16 +362,16 @@
 <!-- rr&#45;&gt;disc -->
 <g id="edge19" class="edge">
 <title>rr&#45;&gt;disc</title>
-<path fill="none" stroke="black" d="M5948.01,-1518.93C5836.92,-1487.84 5660.46,-1440.25 5506,-1406.5 5112.67,-1320.55 5013.21,-1300.79 4614,-1248.5 4542.79,-1239.17 4020.14,-1244.91 3970,-1193.5 3913.26,-1135.33 4005.18,-886.23 3948,-828.5 3874.01,-753.8 3556.85,-862.73 3476,-795.5 3446,-770.55 3484.51,-734.83 3454,-710.5 3409.21,-674.77 2002.61,-643.01 1953,-685.5 1922.25,-711.83 1969.75,-749.17 1939,-775.5 1894.1,-813.95 1864.82,-781.41 1806,-775.5 1663.64,-761.2 1276.33,-676.56 1061.86,-628.25"/>
+<path fill="none" stroke="black" d="M5939.68,-1518.96C5694.06,-1455.08 5111.76,-1310.5 4614,-1239.5 4542.98,-1229.37 4020.44,-1244.51 3970,-1193.5 3912.86,-1135.72 4005.18,-886.23 3948,-828.5 3874.01,-753.8 3556.85,-862.73 3476,-795.5 3446,-770.55 3484.51,-734.83 3454,-710.5 3409.21,-674.77 2002.61,-643.01 1953,-685.5 1922.25,-711.83 1969.75,-749.17 1939,-775.5 1894.1,-813.95 1864.82,-781.41 1806,-775.5 1663.64,-761.2 1276.33,-676.56 1061.86,-628.25"/>
 <polygon fill="black" stroke="black" points="1062.62,-624.83 1052.09,-626.05 1061.08,-631.66 1062.62,-624.83"/>
 <text text-anchor="middle" x="3131" y="-713.3" font-family="DejaVu Sans" font-size="9.00">da mandare a una persona</text>
 </g>
 <!-- one&#45;&gt;rr -->
 <g id="edge25" class="edge">
 <title>one&#45;&gt;rr</title>
-<path fill="none" stroke="black" d="M4426.49,-1757.05C4541.88,-1817.75 4715.29,-1898.19 4878,-1931.5 5014.72,-1959.49 5372.75,-1972.99 5506,-1931.5 5726.57,-1862.82 5936.88,-1671.99 6020.53,-1589.41"/>
-<polygon fill="black" stroke="black" points="6023.12,-1591.77 6027.75,-1582.24 6018.19,-1586.8 6023.12,-1591.77"/>
-<text text-anchor="middle" x="5192" y="-1960.3" font-family="DejaVu Sans" font-size="9.00">schede concordate</text>
+<path fill="none" stroke="black" d="M4414.34,-1757.12C4528.92,-1823.77 4708.08,-1915.93 4878,-1953.5 5014.26,-1983.63 5373.32,-1996.75 5506,-1953.5 5731.45,-1880.01 5941.41,-1675.9 6022.82,-1589.71"/>
+<polygon fill="black" stroke="black" points="6025.55,-1591.92 6029.84,-1582.24 6020.44,-1587.13 6025.55,-1591.92"/>
+<text text-anchor="middle" x="5192" y="-1983.3" font-family="DejaVu Sans" font-size="9.00">schede concordate</text>
 </g>
 <!-- img -->
 <g id="node11" class="node">
@@ -395,31 +395,33 @@
 <!-- hpo -->
 <g id="node14" class="node">
 <title>hpo</title>
-<path fill="#c8e6c9" stroke="#1565c0" stroke-width="3" d="M5494,-1922C5494,-1922 4890,-1922 4890,-1922 4884,-1922 4878,-1916 4878,-1910 4878,-1910 4878,-1629 4878,-1629 4878,-1623 4884,-1617 4890,-1617 4890,-1617 5494,-1617 5494,-1617 5500,-1617 5506,-1623 5506,-1629 5506,-1629 5506,-1910 5506,-1910 5506,-1916 5500,-1922 5494,-1922"/>
-<text text-anchor="middle" x="5192" y="-1910" font-family="DejaVu Sans" font-size="10.00">CODICI DOPO L&#39;ACCORDO (reading/normalize.py) — COLLEGATO</text>
-<text text-anchor="middle" x="5192" y="-1899" font-family="DejaVu Sans" font-size="10.00">solo il ramo delle anomalie fenotipiche di HPO; il termine più specifico di cui il reperto È un tipo,</text>
-<text text-anchor="middle" x="5192" y="-1888" font-family="DejaVu Sans" font-size="10.00">mai ciò a cui un segno fa pensare; vale il codice che scelgono tutti e due</text>
-<text text-anchor="middle" x="5192" y="-1877" font-family="DejaVu Sans" font-size="10.00">paziente: nessun concetto nuovo (restano le parole); pubblicazione: concetto nel tesauro</text>
-<text text-anchor="middle" x="5192" y="-1866" font-family="DejaVu Sans" font-size="10.00">CONSOLIDAMENTO (50 referti): 57 schede su 188 con un codice (30%; era 11% nel primo run)</text>
-<text text-anchor="middle" x="5192" y="-1855" font-family="DejaVu Sans" font-size="10.00">LIMITE APERTO: 118 schede senza codice incontrano le manifestazioni solo per parole</text>
-<text text-anchor="middle" x="5192" y="-1844" font-family="DejaVu Sans" font-size="10.00">(19 dic) LINKER SENZA MODELLO su GSC+: nessuno stadio sotto il 2% (exact 3,6%, variant 4,3%, contained 55,6%) → TOLTO</text>
-<text text-anchor="middle" x="5192" y="-1833" font-family="DejaVu Sans" font-size="10.00">(24 dic) DIRETTIVA «gli interpreti indicano il termine HPO»: 21 termini, 4 errati → NON ADOTTATA, tolta</text>
-<text text-anchor="middle" x="5192" y="-1822" font-family="DejaVu Sans" font-size="10.00">(24 dic) CODING&#45;BENCH su corpora mai visti (1.218 menzioni): 51 codici su 1.017 diversi dal gold (limite 6,3%);</text>
-<text text-anchor="middle" x="5192" y="-1811" font-family="DejaVu Sans" font-size="10.00">nomi esatti 2,4%, scelta tra i candidati 19%; molte discordanze sono errori del gold</text>
-<text text-anchor="middle" x="5192" y="-1800" font-family="DejaVu Sans" font-size="10.00">(25 dic) GIUDICI alla cieca con 300 controlli nascosti: VALGONO (1 errore su 298, limite 1,6%)</text>
-<text text-anchor="middle" x="5192" y="-1789" font-family="DejaVu Sans" font-size="10.00">51 discordanze: 33 Melampo, 7 gold, 11 dubbio → codici 18 errati su 1.017 (limite 2,6%): nomi esatti 1,6% OK,</text>
-<text text-anchor="middle" x="5192" y="-1778" font-family="DejaVu Sans" font-size="10.00">scelta tra candidati 7,2% NON SUPERA → la DIAGNOSI rifatta senza quei codici (published&#45;cases): IN MISURA</text>
-<text text-anchor="middle" x="5192" y="-1767" font-family="DejaVu Sans" font-size="10.00">(25 dic) SINONIMI A RISCHIO (162 in HPO, es. «weakness» → Asthenia): tutti i 6 errori dei nomi esatti;</text>
-<text text-anchor="middle" x="5192" y="-1756" font-family="DejaVu Sans" font-size="10.00">DIRETTIVA: il loro termine diventa il primo candidato e gli interpreti scelgono nella frase</text>
-<text text-anchor="middle" x="5192" y="-1745" font-family="DejaVu Sans" font-size="10.00">(come la comprensione: tutti i significati, poi il contesto sceglie)</text>
-<text text-anchor="middle" x="5192" y="-1734" font-family="DejaVu Sans" font-size="10.00">(27 dic) 1° run NON VALIDO: schede finte senza lettura (82 dei 132 «senza codice» non erano reperti con quel senso)</text>
-<text text-anchor="middle" x="5192" y="-1723" font-family="DejaVu Sans" font-size="10.00">→ MISURA RIFATTA: ogni frase prima LETTA: la lettura funziona (36 testi); 7 schede senza codice per 2 cause:</text>
-<text text-anchor="middle" x="5192" y="-1712" font-family="DejaVu Sans" font-size="10.00">lo STATO (&quot;without eosinophilia&quot;) e i CANDIDATI dal solo nome (&quot;generalized&quot; finito nella sede)</text>
-<text text-anchor="middle" x="5192" y="-1701" font-family="DejaVu Sans" font-size="10.00">(28 dic) TRE DIRETTIVE su OGNI scheda letta (stato, scheda intera, sinonimi a rischio), 50 testi mai visti,</text>
-<text text-anchor="middle" x="5192" y="-1690" font-family="DejaVu Sans" font-size="10.00">ciascuna col suo criterio, giudici alla cieca con controlli (anche negati): IN MISURA</text>
-<text text-anchor="middle" x="5192" y="-1679" font-family="DejaVu Sans" font-size="10.00">(28 dic) 20 testi: le tre direttive cambiano 7, 5, 3 schede su 237; 63% senza codice: il termine giusto</text>
-<text text-anchor="middle" x="5192" y="-1668" font-family="DejaVu Sans" font-size="10.00">spesso NON È TRA I CANDIDATI (cercati per parole in comune) → 4ª DIRETTIVA: gli interpreti dicono COME CERCARE</text>
-<text text-anchor="middle" x="5192" y="-1657" font-family="DejaVu Sans" font-size="10.00">(nomi con cui un clinico lo cerca in HPO; il nome cerca soltanto, non è mai il codice): IN MISURA sui 30 testi nuovi</text>
+<path fill="#c8e6c9" stroke="#1565c0" stroke-width="3" d="M5494,-1944C5494,-1944 4890,-1944 4890,-1944 4884,-1944 4878,-1938 4878,-1932 4878,-1932 4878,-1629 4878,-1629 4878,-1623 4884,-1617 4890,-1617 4890,-1617 5494,-1617 5494,-1617 5500,-1617 5506,-1623 5506,-1629 5506,-1629 5506,-1932 5506,-1932 5506,-1938 5500,-1944 5494,-1944"/>
+<text text-anchor="middle" x="5192" y="-1932" font-family="DejaVu Sans" font-size="10.00">CODICI DOPO L&#39;ACCORDO (reading/normalize.py) — COLLEGATO</text>
+<text text-anchor="middle" x="5192" y="-1921" font-family="DejaVu Sans" font-size="10.00">solo il ramo delle anomalie fenotipiche di HPO; il termine più specifico di cui il reperto È un tipo,</text>
+<text text-anchor="middle" x="5192" y="-1910" font-family="DejaVu Sans" font-size="10.00">mai ciò a cui un segno fa pensare; vale il codice che scelgono tutti e due</text>
+<text text-anchor="middle" x="5192" y="-1899" font-family="DejaVu Sans" font-size="10.00">paziente: nessun concetto nuovo (restano le parole); pubblicazione: concetto nel tesauro</text>
+<text text-anchor="middle" x="5192" y="-1888" font-family="DejaVu Sans" font-size="10.00">CONSOLIDAMENTO (50 referti): 57 schede su 188 con un codice (30%; era 11% nel primo run)</text>
+<text text-anchor="middle" x="5192" y="-1877" font-family="DejaVu Sans" font-size="10.00">LIMITE APERTO: 118 schede senza codice incontrano le manifestazioni solo per parole</text>
+<text text-anchor="middle" x="5192" y="-1866" font-family="DejaVu Sans" font-size="10.00">(19 dic) LINKER SENZA MODELLO su GSC+: nessuno stadio sotto il 2% (exact 3,6%, variant 4,3%, contained 55,6%) → TOLTO</text>
+<text text-anchor="middle" x="5192" y="-1855" font-family="DejaVu Sans" font-size="10.00">(24 dic) DIRETTIVA «gli interpreti indicano il termine HPO»: 21 termini, 4 errati → NON ADOTTATA, tolta</text>
+<text text-anchor="middle" x="5192" y="-1844" font-family="DejaVu Sans" font-size="10.00">(24 dic) CODING&#45;BENCH su corpora mai visti (1.218 menzioni): 51 codici su 1.017 diversi dal gold (limite 6,3%);</text>
+<text text-anchor="middle" x="5192" y="-1833" font-family="DejaVu Sans" font-size="10.00">nomi esatti 2,4%, scelta tra i candidati 19%; molte discordanze sono errori del gold</text>
+<text text-anchor="middle" x="5192" y="-1822" font-family="DejaVu Sans" font-size="10.00">(25 dic) GIUDICI alla cieca con 300 controlli nascosti: VALGONO (1 errore su 298, limite 1,6%)</text>
+<text text-anchor="middle" x="5192" y="-1811" font-family="DejaVu Sans" font-size="10.00">51 discordanze: 33 Melampo, 7 gold, 11 dubbio → codici 18 errati su 1.017 (limite 2,6%): nomi esatti 1,6% OK,</text>
+<text text-anchor="middle" x="5192" y="-1800" font-family="DejaVu Sans" font-size="10.00">scelta tra candidati 7,2% NON SUPERA → la DIAGNOSI rifatta senza quei codici (published&#45;cases): IN MISURA</text>
+<text text-anchor="middle" x="5192" y="-1789" font-family="DejaVu Sans" font-size="10.00">(25 dic) SINONIMI A RISCHIO (162 in HPO, es. «weakness» → Asthenia): tutti i 6 errori dei nomi esatti;</text>
+<text text-anchor="middle" x="5192" y="-1778" font-family="DejaVu Sans" font-size="10.00">DIRETTIVA: il loro termine diventa il primo candidato e gli interpreti scelgono nella frase</text>
+<text text-anchor="middle" x="5192" y="-1767" font-family="DejaVu Sans" font-size="10.00">(come la comprensione: tutti i significati, poi il contesto sceglie)</text>
+<text text-anchor="middle" x="5192" y="-1756" font-family="DejaVu Sans" font-size="10.00">(27 dic) 1° run NON VALIDO: schede finte senza lettura (82 dei 132 «senza codice» non erano reperti con quel senso)</text>
+<text text-anchor="middle" x="5192" y="-1745" font-family="DejaVu Sans" font-size="10.00">→ MISURA RIFATTA: ogni frase prima LETTA: la lettura funziona (36 testi); 7 schede senza codice per 2 cause:</text>
+<text text-anchor="middle" x="5192" y="-1734" font-family="DejaVu Sans" font-size="10.00">lo STATO (&quot;without eosinophilia&quot;) e i CANDIDATI dal solo nome (&quot;generalized&quot; finito nella sede)</text>
+<text text-anchor="middle" x="5192" y="-1723" font-family="DejaVu Sans" font-size="10.00">(28 dic) TRE DIRETTIVE su OGNI scheda letta (stato, scheda intera, sinonimi a rischio), 50 testi mai visti,</text>
+<text text-anchor="middle" x="5192" y="-1712" font-family="DejaVu Sans" font-size="10.00">ciascuna col suo criterio, giudici alla cieca con controlli (anche negati): IN MISURA</text>
+<text text-anchor="middle" x="5192" y="-1701" font-family="DejaVu Sans" font-size="10.00">(28 dic) 20 testi: le tre direttive cambiano 7, 5, 3 schede su 237; 63% senza codice: il termine giusto</text>
+<text text-anchor="middle" x="5192" y="-1690" font-family="DejaVu Sans" font-size="10.00">spesso NON È TRA I CANDIDATI (cercati per parole in comune) → 4ª DIRETTIVA: gli interpreti dicono COME CERCARE</text>
+<text text-anchor="middle" x="5192" y="-1679" font-family="DejaVu Sans" font-size="10.00">(nomi con cui un clinico lo cerca in HPO; il nome cerca soltanto, non è mai il codice): IN MISURA sui 30 testi nuovi</text>
+<text text-anchor="middle" x="5192" y="-1668" font-family="DejaVu Sans" font-size="10.00">(28 dic) 50 testi letti, 605 schede: 1° GIUDIZIO NON VALIDO (una domanda del giudice persa, controlli non mescolati,</text>
+<text text-anchor="middle" x="5192" y="-1657" font-family="DejaVu Sans" font-size="10.00">stato della scheda non mostrato) → GIUDIZIO RIFATTO sulle stesse schede, 396 controlli sparsi: DA LANCIARE</text>
 <text text-anchor="middle" x="5192" y="-1646" font-family="DejaVu Sans" font-size="10.00">al massimo 20 reperti per domanda; domanda senza spazio rifatta in due metà</text>
 <text text-anchor="middle" x="5192" y="-1635" font-family="DejaVu Sans" font-size="10.00">(20 dic) DIREZIONE OPPOSTA: reperto del paziente solo a parole → codice dell&#39;unica manifestazione delle prime 20 ipotesi</text>
 <text text-anchor="middle" x="5192" y="-1624" font-family="DejaVu Sans" font-size="10.00">che nomina (2 su 826 codici, limite 0,76%): ADOTTATA, il percorso gira una volta in più</text>
@@ -427,29 +429,29 @@
 <!-- one&#45;&gt;hpo -->
 <g id="edge27" class="edge">
 <title>one&#45;&gt;hpo</title>
-<path fill="none" stroke="black" d="M4598.27,-1711.42C4685.05,-1719.92 4779.84,-1729.21 4867.66,-1737.81"/>
-<polygon fill="black" stroke="black" points="4867.48,-1741.31 4877.78,-1738.81 4868.17,-1734.35 4867.48,-1741.31"/>
-<text text-anchor="middle" x="4746" y="-1738.3" font-family="DejaVu Sans" font-size="9.00">solo ciò su cui concordano</text>
+<path fill="none" stroke="black" d="M4598.27,-1715.16C4685.05,-1724.72 4779.84,-1735.17 4867.66,-1744.85"/>
+<polygon fill="black" stroke="black" points="4867.45,-1748.35 4877.78,-1745.97 4868.22,-1741.39 4867.45,-1748.35"/>
+<text text-anchor="middle" x="4746" y="-1745.3" font-family="DejaVu Sans" font-size="9.00">solo ciò su cui concordano</text>
 </g>
 <!-- samp -->
 <g id="node25" class="node">
 <title>samp</title>
-<path fill="#fff9c4" stroke="black" d="M3395.5,-1228.5C3395.5,-1228.5 2866.5,-1228.5 2866.5,-1228.5 2860.5,-1228.5 2854.5,-1222.5 2854.5,-1216.5 2854.5,-1216.5 2854.5,-1144.5 2854.5,-1144.5 2854.5,-1138.5 2860.5,-1132.5 2866.5,-1132.5 2866.5,-1132.5 3395.5,-1132.5 3395.5,-1132.5 3401.5,-1132.5 3407.5,-1138.5 3407.5,-1144.5 3407.5,-1144.5 3407.5,-1216.5 3407.5,-1216.5 3407.5,-1222.5 3401.5,-1228.5 3395.5,-1228.5"/>
-<text text-anchor="middle" x="3131" y="-1216.5" font-family="DejaVu Sans" font-size="10.00">MISURA DI TUTTO L&#39;OUTPUT — workflow sample&#45;reading + maschera dell&#39;output (output_review.py)</text>
-<text text-anchor="middle" x="3131" y="-1205.5" font-family="DejaVu Sans" font-size="10.00">campione pubblico RaTE&#45;NER Radiopaedia (seme 20261208); il testo scaricato nel run, mai committato</text>
-<text text-anchor="middle" x="3131" y="-1194.5" font-family="DejaVu Sans" font-size="10.00">stile GREEN (Ostmeier 2024): giusta / sbagliata (cambia qualcosa per il paziente) / minore / dubbio;</text>
-<text text-anchor="middle" x="3131" y="-1183.5" font-family="DejaVu Sans" font-size="10.00">«manca un problema?»; scheda di un altro referto inserita 1 volta su 3 contro l&#39;automation bias</text>
-<text text-anchor="middle" x="3131" y="-1172.5" font-family="DejaVu Sans" font-size="10.00">criteri fissati prima: nessuna sbagliata, nessun referto incompleto, ≥ 150 schede, limite al 95% &lt; 2%</text>
-<text text-anchor="middle" x="3131" y="-1161.5" font-family="DejaVu Sans" font-size="10.00">(15 dic) 50 referti mai visti: consolidamento di sviluppo di UNA persona, guidata → NON ancora la misura</text>
-<text text-anchor="middle" x="3131" y="-1150.5" font-family="DejaVu Sans" font-size="10.00">MANCANO: i RADIOLOGI (la seconda valutazione alla cieca, la terza decide le 3 schede inserite in disaccordo)</text>
-<text text-anchor="middle" x="3131" y="-1139.5" font-family="DejaVu Sans" font-size="10.00">costo: &#45;&#45;free (Nemotron :free solo per corpora pubblici), stima prima del run, ≤ 5 USD</text>
+<path fill="#fff9c4" stroke="black" d="M3395.5,-1211.5C3395.5,-1211.5 2866.5,-1211.5 2866.5,-1211.5 2860.5,-1211.5 2854.5,-1205.5 2854.5,-1199.5 2854.5,-1199.5 2854.5,-1127.5 2854.5,-1127.5 2854.5,-1121.5 2860.5,-1115.5 2866.5,-1115.5 2866.5,-1115.5 3395.5,-1115.5 3395.5,-1115.5 3401.5,-1115.5 3407.5,-1121.5 3407.5,-1127.5 3407.5,-1127.5 3407.5,-1199.5 3407.5,-1199.5 3407.5,-1205.5 3401.5,-1211.5 3395.5,-1211.5"/>
+<text text-anchor="middle" x="3131" y="-1199.5" font-family="DejaVu Sans" font-size="10.00">MISURA DI TUTTO L&#39;OUTPUT — workflow sample&#45;reading + maschera dell&#39;output (output_review.py)</text>
+<text text-anchor="middle" x="3131" y="-1188.5" font-family="DejaVu Sans" font-size="10.00">campione pubblico RaTE&#45;NER Radiopaedia (seme 20261208); il testo scaricato nel run, mai committato</text>
+<text text-anchor="middle" x="3131" y="-1177.5" font-family="DejaVu Sans" font-size="10.00">stile GREEN (Ostmeier 2024): giusta / sbagliata (cambia qualcosa per il paziente) / minore / dubbio;</text>
+<text text-anchor="middle" x="3131" y="-1166.5" font-family="DejaVu Sans" font-size="10.00">«manca un problema?»; scheda di un altro referto inserita 1 volta su 3 contro l&#39;automation bias</text>
+<text text-anchor="middle" x="3131" y="-1155.5" font-family="DejaVu Sans" font-size="10.00">criteri fissati prima: nessuna sbagliata, nessun referto incompleto, ≥ 150 schede, limite al 95% &lt; 2%</text>
+<text text-anchor="middle" x="3131" y="-1144.5" font-family="DejaVu Sans" font-size="10.00">(15 dic) 50 referti mai visti: consolidamento di sviluppo di UNA persona, guidata → NON ancora la misura</text>
+<text text-anchor="middle" x="3131" y="-1133.5" font-family="DejaVu Sans" font-size="10.00">MANCANO: i RADIOLOGI (la seconda valutazione alla cieca, la terza decide le 3 schede inserite in disaccordo)</text>
+<text text-anchor="middle" x="3131" y="-1122.5" font-family="DejaVu Sans" font-size="10.00">costo: &#45;&#45;free (Nemotron :free solo per corpora pubblici), stima prima del run, ≤ 5 USD</text>
 </g>
 <!-- one&#45;&gt;samp -->
 <g id="edge104" class="edge">
 <title>one&#45;&gt;samp</title>
-<path fill="none" stroke="black" d="M3985.74,-1612.94C3980.17,-1607.82 3974.91,-1602.35 3970,-1596.5 3932.86,-1552.26 3986.64,-1380.44 3948,-1337.5 3817.42,-1192.39 3596.9,-1156.82 3418,-1155.53"/>
-<polygon fill="black" stroke="black" points="3417.91,-1152.03 3407.9,-1155.49 3417.88,-1159.03 3417.91,-1152.03"/>
-<text text-anchor="middle" x="3712" y="-1340.3" font-family="DejaVu Sans" font-size="9.00">tutto l&#39;output, scheda per scheda</text>
+<path fill="none" stroke="black" d="M3985.8,-1612.89C3980.22,-1607.79 3974.93,-1602.33 3970,-1596.5 3935.7,-1555.95 3982.79,-1398.63 3948,-1358.5 3818.67,-1209.3 3597.49,-1163.43 3418.01,-1153.3"/>
+<polygon fill="black" stroke="black" points="3418.04,-1149.8 3407.87,-1152.76 3417.67,-1156.79 3418.04,-1149.8"/>
+<text text-anchor="middle" x="3712" y="-1361.3" font-family="DejaVu Sans" font-size="9.00">tutto l&#39;output, scheda per scheda</text>
 </g>
 <!-- prof -->
 <g id="node33" class="node">
@@ -528,7 +530,7 @@
 <!-- refs&#45;&gt;cg -->
 <g id="edge23" class="edge">
 <title>refs&#45;&gt;cg</title>
-<path fill="none" stroke="black" d="M3389.61,-1606.18C3413.66,-1596.69 3435.8,-1583.23 3454,-1564.5 3484.09,-1533.55 3454.49,-1408.92 3476,-1371.5 3606.43,-1144.63 3824.3,-1250.11 3948,-1019.5 3969.15,-980.08 3939.95,-650.64 3970,-617.5 4164.51,-402.96 4403.19,-717.04 4614,-518.5 4647.76,-486.7 4601.65,-447.66 4636,-416.5 4716.19,-343.75 4769.91,-394.73 4878,-388.5 4979.24,-382.66 6611.2,-379.42 6703,-422.5 6716.4,-428.79 6711.9,-440.61 6725,-447.5 6767.95,-470.08 6817.52,-483.18 6866.1,-490.43"/>
+<path fill="none" stroke="black" d="M3389.68,-1606.25C3413.72,-1596.75 3435.83,-1583.26 3454,-1564.5 3485.1,-1532.38 3453.61,-1403.2 3476,-1364.5 3606.14,-1139.6 3824.08,-1247.89 3948,-1019.5 3969.33,-980.18 3939.95,-650.64 3970,-617.5 4164.51,-402.96 4403.19,-717.04 4614,-518.5 4647.76,-486.7 4601.65,-447.66 4636,-416.5 4716.19,-343.75 4769.91,-394.73 4878,-388.5 4979.24,-382.66 6611.2,-379.42 6703,-422.5 6716.4,-428.79 6711.9,-440.61 6725,-447.5 6767.95,-470.08 6817.52,-483.18 6866.1,-490.43"/>
 <polygon fill="black" stroke="black" points="6865.73,-493.91 6876.13,-491.84 6866.71,-486.98 6865.73,-493.91"/>
 <text text-anchor="middle" x="5192" y="-391.3" font-family="DejaVu Sans" font-size="9.00">misure confrontate → valori con la riga</text>
 </g>
@@ -548,9 +550,9 @@
 <!-- hpo&#45;&gt;mstate -->
 <g id="edge24" class="edge">
 <title>hpo&#45;&gt;mstate</title>
-<path fill="none" stroke="black" d="M5500.47,-1616.91C5502.38,-1614.16 5504.22,-1611.35 5506,-1608.5 5539.89,-1554.13 5482.68,-500.78 5528,-455.5 5597.5,-386.07 5650.77,-452.39 5749,-451.5 5855,-450.54 6618.74,-392.18 6703,-456.5 6730.95,-477.84 6698.59,-509.28 6725,-532.5 6741.05,-546.62 6759.1,-558.04 6778.35,-567.23"/>
-<polygon fill="black" stroke="black" points="6777.03,-570.47 6787.58,-571.43 6779.93,-564.1 6777.03,-570.47"/>
-<text text-anchor="middle" x="6059.5" y="-454.3" font-family="DejaVu Sans" font-size="9.00">confronto per concetto: HPO o concetto del tesauro</text>
+<path fill="none" stroke="black" d="M5500.76,-1616.73C5502.57,-1614.03 5504.32,-1611.29 5506,-1608.5 5539.17,-1553.62 5482.64,-499.82 5528,-454.5 5597.5,-385.07 5650.77,-451.39 5749,-450.5 5855,-449.54 6618.82,-393.08 6703,-457.5 6730.59,-478.61 6698.87,-509.61 6725,-532.5 6741.08,-546.59 6759.14,-557.99 6778.41,-567.16"/>
+<polygon fill="black" stroke="black" points="6777.09,-570.41 6787.65,-571.35 6779.99,-564.04 6777.09,-570.41"/>
+<text text-anchor="middle" x="6059.5" y="-453.3" font-family="DejaVu Sans" font-size="9.00">confronto per concetto: HPO o concetto del tesauro</text>
 </g>
 <!-- kn -->
 <g id="node15" class="node">
@@ -615,8 +617,8 @@
 <!-- ctr2&#45;&gt;samp -->
 <g id="edge109" class="edge">
 <title>ctr2&#45;&gt;samp</title>
-<path fill="none" stroke="black" d="M2525.43,-1350.95C2549.68,-1347.2 2573.87,-1343.06 2597,-1338.5 2730.4,-1312.22 2878.38,-1267.01 2984.51,-1231.68"/>
-<polygon fill="black" stroke="black" points="2985.62,-1234.99 2994,-1228.5 2983.4,-1228.35 2985.62,-1234.99"/>
+<path fill="none" stroke="black" d="M2525.43,-1350.95C2549.68,-1347.2 2573.87,-1343.06 2597,-1338.5 2739.04,-1310.51 2895.82,-1256.03 3002.34,-1215.25"/>
+<polygon fill="black" stroke="black" points="3003.77,-1218.46 3011.85,-1211.6 3001.26,-1211.92 3003.77,-1218.46"/>
 <text text-anchor="middle" x="2702.5" y="-1334.3" font-family="DejaVu Sans" font-size="9.00">corpus pubblico dei banchi</text>
 </g>
 <!-- phys -->
@@ -630,8 +632,8 @@
 <!-- phys&#45;&gt;samp -->
 <g id="edge110" class="edge">
 <title>phys&#45;&gt;samp</title>
-<path fill="none" stroke="black" d="M2499.85,-1290.21C2532.47,-1286.76 2565.65,-1282.86 2597,-1278.5 2690.98,-1265.44 2793.62,-1247.46 2883.53,-1230.47"/>
-<polygon fill="black" stroke="black" points="2884.41,-1233.86 2893.58,-1228.56 2883.1,-1226.98 2884.41,-1233.86"/>
+<path fill="none" stroke="black" d="M2499.55,-1291.12C2532.29,-1287.55 2565.59,-1283.36 2597,-1278.5 2705.87,-1261.66 2825.9,-1236.37 2924.45,-1213.79"/>
+<polygon fill="black" stroke="black" points="2925.26,-1217.19 2934.22,-1211.54 2923.69,-1210.37 2925.26,-1217.19"/>
 <text text-anchor="middle" x="2702.5" y="-1276.3" font-family="DejaVu Sans" font-size="9.00">sostituito da RaTE&#45;NER e CT&#45;RATE</text>
 </g>
 <!-- gold -->
@@ -646,9 +648,9 @@
 <!-- gold&#45;&gt;samp -->
 <g id="edge111" class="edge">
 <title>gold&#45;&gt;samp</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M2414.69,-1233.52C2529.66,-1225 2698.93,-1212.45 2843.95,-1201.7"/>
-<polygon fill="black" stroke="black" points="2844.63,-1205.16 2854.34,-1200.93 2844.11,-1198.18 2844.63,-1205.16"/>
-<text text-anchor="middle" x="2702.5" y="-1220.3" font-family="DejaVu Sans" font-size="9.00">radiologi: valutazione alla cieca</text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M2414.69,-1230.82C2529.77,-1219.99 2699.27,-1204.04 2844.38,-1190.38"/>
+<polygon fill="black" stroke="black" points="2844.72,-1193.87 2854.34,-1189.44 2844.06,-1186.9 2844.72,-1193.87"/>
+<text text-anchor="middle" x="2702.5" y="-1213.3" font-family="DejaVu Sans" font-size="9.00">radiologi: valutazione alla cieca</text>
 </g>
 <!-- bench -->
 <g id="node21" class="node">
@@ -687,8 +689,8 @@
 <!-- cls&#45;&gt;narr -->
 <g id="edge34" class="edge">
 <title>cls&#45;&gt;narr</title>
-<path fill="none" stroke="black" d="M2380.53,-1439.49C2449.38,-1438.91 2538.47,-1449.97 2597,-1501.5 2622.43,-1523.89 2603.49,-1544.37 2619,-1574.5 2674.54,-1682.39 2730.46,-1682.61 2786,-1790.5 2801.51,-1820.63 2782.1,-1841.65 2808,-1863.5 2827.76,-1880.18 2850.8,-1892.16 2875.29,-1900.59"/>
-<polygon fill="black" stroke="black" points="2874.52,-1904.02 2885.11,-1903.77 2876.67,-1897.36 2874.52,-1904.02"/>
+<path fill="none" stroke="black" d="M2380.53,-1439.49C2449.38,-1438.91 2538.47,-1449.97 2597,-1501.5 2622.43,-1523.89 2598.69,-1547.37 2619,-1574.5 2672.12,-1645.45 2739.14,-1608.27 2786,-1683.5 2828.61,-1751.91 2751.07,-1806.45 2808,-1863.5 2827.14,-1882.68 2850.46,-1896.06 2875.71,-1905.15"/>
+<polygon fill="black" stroke="black" points="2874.88,-1908.57 2885.48,-1908.43 2877.11,-1901.93 2874.88,-1908.57"/>
 </g>
 <!-- rbench -->
 <g id="node23" class="node">
@@ -712,7 +714,7 @@
 <g id="node24" class="node">
 <title>pend</title>
 <path fill="#fff9c4" stroke="#1565c0" stroke-width="3" d="M2585,-1199C2585,-1199 1973,-1199 1973,-1199 1967,-1199 1961,-1193 1961,-1187 1961,-1187 1961,-1060 1961,-1060 1961,-1054 1967,-1048 1973,-1048 1973,-1048 2585,-1048 2585,-1048 2591,-1048 2597,-1054 2597,-1060 2597,-1060 2597,-1187 2597,-1187 2597,-1193 2591,-1199 2585,-1199"/>
-<text text-anchor="middle" x="2279" y="-1187" font-family="DejaVu Sans" font-size="10.00">PROSSIMI PASSI (20 dicembre 2026) — IN CORSO; credito OpenRouter circa 12,5 USD (da verificare)</text>
+<text text-anchor="middle" x="2279" y="-1187" font-family="DejaVu Sans" font-size="10.00">PROSSIMI PASSI (20 dicembre 2026) — IN CORSO; credito OpenRouter circa 4,6 USD (da verificare)</text>
 <text text-anchor="middle" x="2279" y="-1176" font-family="DejaVu Sans" font-size="10.00">1. LE ALTRE PATOLOGIE: published&#45;cases su MedCaseReasoning — senza circolarità (PMCID → PMID: 0 annotazioni da togliere)</text>
 <text text-anchor="middle" x="2279" y="-1165" font-family="DejaVu Sans" font-size="10.00"> &#160;&#160;copertura e stima FATTE: 191 casi, ≤ 0,16 USD a caso; PRIMO RUN (30 casi): non ha letto nulla (Nemotron gratuito: 400)</text>
 <text text-anchor="middle" x="2279" y="-1154" font-family="DejaVu Sans" font-size="10.00"> &#160;&#160;corretto: caso non letto = non valutato, prova degli interpreti, richiesta entro i limiti del modello</text>
@@ -729,9 +731,9 @@
 <!-- pend&#45;&gt;samp -->
 <g id="edge108" class="edge">
 <title>pend&#45;&gt;samp</title>
-<path fill="none" stroke="black" d="M2597.11,-1144.77C2678.21,-1150.2 2764.92,-1156.02 2844.33,-1161.34"/>
-<polygon fill="black" stroke="black" points="2844.27,-1164.85 2854.48,-1162.02 2844.74,-1157.86 2844.27,-1164.85"/>
-<text text-anchor="middle" x="2702.5" y="-1159.3" font-family="DejaVu Sans" font-size="9.00">prossimo run</text>
+<path fill="none" stroke="black" d="M2597.11,-1138.42C2678.21,-1142.24 2764.92,-1146.32 2844.33,-1150.06"/>
+<polygon fill="black" stroke="black" points="2844.33,-1153.56 2854.48,-1150.53 2844.66,-1146.57 2844.33,-1153.56"/>
+<text text-anchor="middle" x="2702.5" y="-1149.3" font-family="DejaVu Sans" font-size="9.00">prossimo run</text>
 </g>
 <!-- eval -->
 <g id="node41" class="node">
@@ -760,16 +762,16 @@
 <!-- samp&#45;&gt;one -->
 <g id="edge105" class="edge">
 <title>samp&#45;&gt;one</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M3239.88,-1132.49C3414.18,-1063.13 3757.4,-961.93 3948,-1143.5 3984.49,-1178.26 3938.3,-1557.32 3970,-1596.5 3972.75,-1599.9 3975.63,-1603.18 3978.61,-1606.33"/>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M3249.22,-1115.46C3426.23,-1051.62 3760.87,-966.26 3948,-1144.5 3984.41,-1179.18 3938.37,-1557.41 3970,-1596.5 3972.75,-1599.9 3975.63,-1603.18 3978.61,-1606.33"/>
 <polygon fill="black" stroke="black" points="3976.21,-1608.89 3985.76,-1613.47 3981.16,-1603.93 3976.21,-1608.89"/>
-<text text-anchor="middle" x="3712" y="-1146.3" font-family="DejaVu Sans" font-size="9.00">correzioni universali (sviluppo)</text>
+<text text-anchor="middle" x="3712" y="-1147.3" font-family="DejaVu Sans" font-size="9.00">correzioni universali (sviluppo)</text>
 </g>
 <!-- samp&#45;&gt;one -->
 <g id="edge112" class="edge">
 <title>samp&#45;&gt;one</title>
-<path fill="none" stroke="black" d="M3214.53,-1228.52C3362,-1312.71 3682.29,-1488.27 3970,-1596.5 3975.31,-1598.5 3980.69,-1600.47 3986.12,-1602.41"/>
-<polygon fill="black" stroke="black" points="3985.36,-1605.85 3995.95,-1605.87 3987.68,-1599.25 3985.36,-1605.85"/>
-<text text-anchor="middle" x="3712" y="-1590.3" font-family="DejaVu Sans" font-size="9.00">conferma la lettura (15 dic)</text>
+<path fill="none" stroke="black" d="M3207.54,-1211.64C3276.37,-1254.75 3381.43,-1318.67 3476,-1368.5 3689.93,-1481.22 3742.49,-1514.58 3970,-1596.5 3975.87,-1598.61 3981.82,-1600.7 3987.83,-1602.76"/>
+<polygon fill="black" stroke="black" points="3986.73,-1606.08 3997.33,-1605.98 3988.98,-1599.45 3986.73,-1606.08"/>
+<text text-anchor="middle" x="3712" y="-1589.3" font-family="DejaVu Sans" font-size="9.00">conferma la lettura (15 dic)</text>
 </g>
 <!-- docs -->
 <g id="node53" class="node">
@@ -786,42 +788,42 @@
 <!-- samp&#45;&gt;docs -->
 <g id="edge106" class="edge">
 <title>samp&#45;&gt;docs</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M3238.25,-1132.47C3456.77,-1033.44 3937.16,-814.5 3948,-798.5 3995.32,-728.66 3913.96,-482.56 3970,-419.5 3989.34,-397.74 4013.87,-382.42 4040.71,-371.84"/>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M3247.79,-1115.45C3467.85,-1023.61 3926.6,-829.51 3948,-798.5 3995.92,-729.07 3913.96,-482.56 3970,-419.5 3989.34,-397.74 4013.87,-382.42 4040.71,-371.84"/>
 <polygon fill="black" stroke="black" points="4042.14,-375.04 4050.3,-368.29 4039.71,-368.47 4042.14,-375.04"/>
-<text text-anchor="middle" x="3712" y="-1021.3" font-family="DejaVu Sans" font-size="9.00">risultati e decisioni</text>
+<text text-anchor="middle" x="3712" y="-1019.3" font-family="DejaVu Sans" font-size="9.00">risultati e decisioni</text>
 </g>
 <!-- l1 -->
 <g id="node26" class="node">
 <title>l1</title>
-<path fill="#c8e6c9" stroke="black" d="M228.5,-501.5C228.5,-501.5 117.5,-501.5 117.5,-501.5 111.5,-501.5 105.5,-495.5 105.5,-489.5 105.5,-489.5 105.5,-477.5 105.5,-477.5 105.5,-471.5 111.5,-465.5 117.5,-465.5 117.5,-465.5 228.5,-465.5 228.5,-465.5 234.5,-465.5 240.5,-471.5 240.5,-477.5 240.5,-477.5 240.5,-489.5 240.5,-489.5 240.5,-495.5 234.5,-501.5 228.5,-501.5"/>
-<text text-anchor="middle" x="173" y="-481" font-family="DejaVu Sans" font-size="10.00">Collegato e funzionante</text>
+<path fill="#c8e6c9" stroke="black" d="M228.5,-512.5C228.5,-512.5 117.5,-512.5 117.5,-512.5 111.5,-512.5 105.5,-506.5 105.5,-500.5 105.5,-500.5 105.5,-488.5 105.5,-488.5 105.5,-482.5 111.5,-476.5 117.5,-476.5 117.5,-476.5 228.5,-476.5 228.5,-476.5 234.5,-476.5 240.5,-482.5 240.5,-488.5 240.5,-488.5 240.5,-500.5 240.5,-500.5 240.5,-506.5 234.5,-512.5 228.5,-512.5"/>
+<text text-anchor="middle" x="173" y="-492" font-family="DejaVu Sans" font-size="10.00">Collegato e funzionante</text>
 </g>
 <!-- l2 -->
 <g id="node27" class="node">
 <title>l2</title>
-<path fill="#fff9c4" stroke="black" d="M250,-447.5C250,-447.5 96,-447.5 96,-447.5 90,-447.5 84,-441.5 84,-435.5 84,-435.5 84,-423.5 84,-423.5 84,-417.5 90,-411.5 96,-411.5 96,-411.5 250,-411.5 250,-411.5 256,-411.5 262,-417.5 262,-423.5 262,-423.5 262,-435.5 262,-435.5 262,-441.5 256,-447.5 250,-447.5"/>
-<text text-anchor="middle" x="173" y="-432.5" font-family="DejaVu Sans" font-size="10.00">Costruito, non collegato /</text>
-<text text-anchor="middle" x="173" y="-421.5" font-family="DejaVu Sans" font-size="10.00">spento finché non supera i criteri</text>
+<path fill="#fff9c4" stroke="black" d="M250,-458.5C250,-458.5 96,-458.5 96,-458.5 90,-458.5 84,-452.5 84,-446.5 84,-446.5 84,-434.5 84,-434.5 84,-428.5 90,-422.5 96,-422.5 96,-422.5 250,-422.5 250,-422.5 256,-422.5 262,-428.5 262,-434.5 262,-434.5 262,-446.5 262,-446.5 262,-452.5 256,-458.5 250,-458.5"/>
+<text text-anchor="middle" x="173" y="-443.5" font-family="DejaVu Sans" font-size="10.00">Costruito, non collegato /</text>
+<text text-anchor="middle" x="173" y="-432.5" font-family="DejaVu Sans" font-size="10.00">spento finché non supera i criteri</text>
 </g>
 <!-- l3 -->
 <g id="node28" class="node">
 <title>l3</title>
-<path fill="#e0e0e0" stroke="black" d="M232,-393.5C232,-393.5 114,-393.5 114,-393.5 108,-393.5 102,-387.5 102,-381.5 102,-381.5 102,-369.5 102,-369.5 102,-363.5 108,-357.5 114,-357.5 114,-357.5 232,-357.5 232,-357.5 238,-357.5 244,-363.5 244,-369.5 244,-369.5 244,-381.5 244,-381.5 244,-387.5 238,-393.5 232,-393.5"/>
-<text text-anchor="middle" x="173" y="-378.5" font-family="DejaVu Sans" font-size="10.00">Mai toccato / pianificato /</text>
-<text text-anchor="middle" x="173" y="-367.5" font-family="DejaVu Sans" font-size="10.00">in attesa</text>
+<path fill="#e0e0e0" stroke="black" d="M232,-404.5C232,-404.5 114,-404.5 114,-404.5 108,-404.5 102,-398.5 102,-392.5 102,-392.5 102,-380.5 102,-380.5 102,-374.5 108,-368.5 114,-368.5 114,-368.5 232,-368.5 232,-368.5 238,-368.5 244,-374.5 244,-380.5 244,-380.5 244,-392.5 244,-392.5 244,-398.5 238,-404.5 232,-404.5"/>
+<text text-anchor="middle" x="173" y="-389.5" font-family="DejaVu Sans" font-size="10.00">Mai toccato / pianificato /</text>
+<text text-anchor="middle" x="173" y="-378.5" font-family="DejaVu Sans" font-size="10.00">in attesa</text>
 </g>
 <!-- l4 -->
 <g id="node29" class="node">
 <title>l4</title>
-<path fill="#ffcdd2" stroke="black" d="M226.5,-339.5C226.5,-339.5 119.5,-339.5 119.5,-339.5 113.5,-339.5 107.5,-333.5 107.5,-327.5 107.5,-327.5 107.5,-315.5 107.5,-315.5 107.5,-309.5 113.5,-303.5 119.5,-303.5 119.5,-303.5 226.5,-303.5 226.5,-303.5 232.5,-303.5 238.5,-309.5 238.5,-315.5 238.5,-315.5 238.5,-327.5 238.5,-327.5 238.5,-333.5 232.5,-339.5 226.5,-339.5"/>
-<text text-anchor="middle" x="173" y="-319" font-family="DejaVu Sans" font-size="10.00">Limite noto importante</text>
+<path fill="#ffcdd2" stroke="black" d="M226.5,-350.5C226.5,-350.5 119.5,-350.5 119.5,-350.5 113.5,-350.5 107.5,-344.5 107.5,-338.5 107.5,-338.5 107.5,-326.5 107.5,-326.5 107.5,-320.5 113.5,-314.5 119.5,-314.5 119.5,-314.5 226.5,-314.5 226.5,-314.5 232.5,-314.5 238.5,-320.5 238.5,-326.5 238.5,-326.5 238.5,-338.5 238.5,-338.5 238.5,-344.5 232.5,-350.5 226.5,-350.5"/>
+<text text-anchor="middle" x="173" y="-330" font-family="DejaVu Sans" font-size="10.00">Limite noto importante</text>
 </g>
 <!-- l5 -->
 <g id="node30" class="node">
 <title>l5</title>
-<path fill="white" stroke="black" d="M290.5,-285.5C290.5,-285.5 55.5,-285.5 55.5,-285.5 49.5,-285.5 43.5,-279.5 43.5,-273.5 43.5,-273.5 43.5,-261.5 43.5,-261.5 43.5,-255.5 49.5,-249.5 55.5,-249.5 55.5,-249.5 290.5,-249.5 290.5,-249.5 296.5,-249.5 302.5,-255.5 302.5,-261.5 302.5,-261.5 302.5,-273.5 302.5,-273.5 302.5,-279.5 296.5,-285.5 290.5,-285.5"/>
-<text text-anchor="middle" x="173" y="-270.5" font-family="DejaVu Sans" font-size="10.00">Bordo blu spesso =</text>
-<text text-anchor="middle" x="173" y="-259.5" font-family="DejaVu Sans" font-size="10.00">cambiato in questa revisione (20 dicembre 2026)</text>
+<path fill="white" stroke="black" d="M290.5,-296.5C290.5,-296.5 55.5,-296.5 55.5,-296.5 49.5,-296.5 43.5,-290.5 43.5,-284.5 43.5,-284.5 43.5,-272.5 43.5,-272.5 43.5,-266.5 49.5,-260.5 55.5,-260.5 55.5,-260.5 290.5,-260.5 290.5,-260.5 296.5,-260.5 302.5,-266.5 302.5,-272.5 302.5,-272.5 302.5,-284.5 302.5,-284.5 302.5,-290.5 296.5,-296.5 290.5,-296.5"/>
+<text text-anchor="middle" x="173" y="-281.5" font-family="DejaVu Sans" font-size="10.00">Bordo blu spesso =</text>
+<text text-anchor="middle" x="173" y="-270.5" font-family="DejaVu Sans" font-size="10.00">cambiato in questa revisione (20 dicembre 2026)</text>
 </g>
 <!-- cdx -->
 <g id="node34" class="node">
@@ -931,26 +933,26 @@
 <!-- drug -->
 <g id="node35" class="node">
 <title>drug</title>
-<path fill="#c8e6c9" stroke="black" d="M6278.5,-533C6278.5,-533 5840.5,-533 5840.5,-533 5834.5,-533 5828.5,-527 5828.5,-521 5828.5,-521 5828.5,-482 5828.5,-482 5828.5,-476 5834.5,-470 5840.5,-470 5840.5,-470 6278.5,-470 6278.5,-470 6284.5,-470 6290.5,-476 6290.5,-482 6290.5,-482 6290.5,-521 6290.5,-521 6290.5,-527 6284.5,-533 6278.5,-533"/>
-<text text-anchor="middle" x="6059.5" y="-521" font-family="DejaVu Sans" font-size="10.00">RAMO DEI FARMACI (drug_branch.py) — attivo se MELAMPO_DRUG_CACHE</text>
-<text text-anchor="middle" x="6059.5" y="-510" font-family="DejaVu Sans" font-size="10.00">cache locale (workflow drug&#45;sources): AIFA (CC BY) → ATC → Wikidata (CC0) + EMA</text>
-<text text-anchor="middle" x="6059.5" y="-499" font-family="DejaVu Sans" font-size="10.00">→ etichette openFDA (CC0): 47% delle confezioni risolte, 941 etichette, 734 con interazioni</text>
-<text text-anchor="middle" x="6059.5" y="-488" font-family="DejaVu Sans" font-size="10.00">la lista dei farmaci del paziente legge SOLO la cache: niente esce dalla macchina</text>
-<text text-anchor="middle" x="6059.5" y="-477" font-family="DejaVu Sans" font-size="10.00">escluse DDInter e StatPearls (non commerciali)</text>
+<path fill="#c8e6c9" stroke="black" d="M6278.5,-532C6278.5,-532 5840.5,-532 5840.5,-532 5834.5,-532 5828.5,-526 5828.5,-520 5828.5,-520 5828.5,-481 5828.5,-481 5828.5,-475 5834.5,-469 5840.5,-469 5840.5,-469 6278.5,-469 6278.5,-469 6284.5,-469 6290.5,-475 6290.5,-481 6290.5,-481 6290.5,-520 6290.5,-520 6290.5,-526 6284.5,-532 6278.5,-532"/>
+<text text-anchor="middle" x="6059.5" y="-520" font-family="DejaVu Sans" font-size="10.00">RAMO DEI FARMACI (drug_branch.py) — attivo se MELAMPO_DRUG_CACHE</text>
+<text text-anchor="middle" x="6059.5" y="-509" font-family="DejaVu Sans" font-size="10.00">cache locale (workflow drug&#45;sources): AIFA (CC BY) → ATC → Wikidata (CC0) + EMA</text>
+<text text-anchor="middle" x="6059.5" y="-498" font-family="DejaVu Sans" font-size="10.00">→ etichette openFDA (CC0): 47% delle confezioni risolte, 941 etichette, 734 con interazioni</text>
+<text text-anchor="middle" x="6059.5" y="-487" font-family="DejaVu Sans" font-size="10.00">la lista dei farmaci del paziente legge SOLO la cache: niente esce dalla macchina</text>
+<text text-anchor="middle" x="6059.5" y="-476" font-family="DejaVu Sans" font-size="10.00">escluse DDInter e StatPearls (non commerciali)</text>
 </g>
 <!-- drug&#45;&gt;cg -->
 <g id="edge39" class="edge">
 <title>drug&#45;&gt;cg</title>
-<path fill="none" stroke="black" d="M6290.72,-499.27C6462.25,-497.61 6695.37,-495.35 6866.2,-493.7"/>
-<polygon fill="black" stroke="black" points="6866.37,-497.2 6876.33,-493.6 6866.3,-490.2 6866.37,-497.2"/>
+<path fill="none" stroke="black" d="M6290.72,-498.49C6462.25,-497 6695.37,-494.97 6866.2,-493.48"/>
+<polygon fill="black" stroke="black" points="6866.36,-496.98 6876.33,-493.39 6866.3,-489.98 6866.36,-496.98"/>
 <text text-anchor="middle" x="6547.5" y="-500.3" font-family="DejaVu Sans" font-size="9.00">profilo, interazioni, effetti → reperti</text>
 </g>
 <!-- thes&#45;&gt;hpo -->
 <g id="edge48" class="edge">
 <title>thes&#45;&gt;hpo</title>
-<path fill="none" stroke="black" d="M4958.98,-844.62C4929.28,-853.52 4901.2,-867.16 4878,-887.5 4780.73,-972.78 4816.34,-1039.37 4798.5,-1167.5 4771.04,-1364.76 4759.11,-1448.72 4878,-1608.5 4878.07,-1608.59 4878.13,-1608.68 4878.2,-1608.76"/>
-<polygon fill="black" stroke="black" points="4875.59,-1611.11 4884.5,-1616.84 4881.11,-1606.8 4875.59,-1611.11"/>
-<text text-anchor="middle" x="4746" y="-1170.3" font-family="DejaVu Sans" font-size="9.00">candidati</text>
+<path fill="none" stroke="black" d="M4958.73,-844.9C4929.15,-853.78 4901.17,-867.34 4878,-887.5 4782.98,-970.16 4816.35,-1034.82 4798.5,-1159.5 4769.78,-1360.11 4759.52,-1444.08 4878,-1608.5 4878.06,-1608.59 4878.12,-1608.67 4878.19,-1608.76"/>
+<polygon fill="black" stroke="black" points="4875.36,-1610.82 4884.17,-1616.7 4880.95,-1606.61 4875.36,-1610.82"/>
+<text text-anchor="middle" x="4746" y="-1162.3" font-family="DejaVu Sans" font-size="9.00">candidati</text>
 </g>
 <!-- thes&#45;&gt;know -->
 <g id="edge49" class="edge">
@@ -1146,8 +1148,8 @@
 <!-- mask&#45;&gt;router -->
 <g id="edge95" class="edge">
 <title>mask&#45;&gt;router</title>
-<path fill="none" stroke="black" d="M2020.3,-707.5C1982.51,-717.34 1947.6,-734.99 1921.5,-764.5 1812.9,-887.29 1853.45,-1371.26 1953,-1501.5 1973.85,-1528.78 2001.9,-1549.04 2032.84,-1564.06"/>
-<polygon fill="black" stroke="black" points="2031.54,-1567.32 2042.08,-1568.36 2034.49,-1560.97 2031.54,-1567.32"/>
+<path fill="none" stroke="black" d="M2020.3,-707.5C1982.51,-717.34 1947.6,-734.99 1921.5,-764.5 1812.9,-887.29 1853.63,-1371.12 1953,-1501.5 1974.16,-1529.26 2002.76,-1549.81 2034.27,-1565"/>
+<polygon fill="black" stroke="black" points="2033.14,-1568.33 2043.68,-1569.34 2036.07,-1561.98 2033.14,-1568.33"/>
 <text text-anchor="middle" x="1872.5" y="-767.3" font-family="DejaVu Sans" font-size="9.00">decisioni</text>
 </g>
 <!-- mask&#45;&gt;conf -->
@@ -1272,8 +1274,8 @@
 <!-- payload&#45;&gt;drug -->
 <g id="edge57" class="edge">
 <title>payload&#45;&gt;drug</title>
-<path fill="none" stroke="black" d="M346.16,-11.56C392.37,-9.81 442.33,-8.5 488.5,-8.5 488.5,-8.5 488.5,-8.5 2703.5,-8.5 3037.16,-8.5 3120.88,-8.56 3454,-27.5 4088.34,-63.56 4244.25,-108.31 4878,-153.5 4972.23,-160.22 5659.26,-133.65 5727,-199.5 5769.53,-240.84 5707.76,-422.87 5749,-465.5 5768.34,-485.5 5792.41,-498.91 5818.51,-507.58"/>
-<polygon fill="black" stroke="black" points="5817.63,-510.98 5828.22,-510.57 5819.69,-504.28 5817.63,-510.98"/>
+<path fill="none" stroke="black" d="M346.16,-11.56C392.37,-9.81 442.33,-8.5 488.5,-8.5 488.5,-8.5 488.5,-8.5 2703.5,-8.5 3037.16,-8.5 3120.88,-8.56 3454,-27.5 4088.34,-63.56 4244.25,-108.31 4878,-153.5 4972.23,-160.22 5659.25,-133.66 5727,-199.5 5769.38,-240.68 5707.91,-422.03 5749,-464.5 5768.35,-484.5 5792.41,-497.91 5818.52,-506.58"/>
+<polygon fill="black" stroke="black" points="5817.64,-509.97 5828.23,-509.56 5819.7,-503.28 5817.64,-509.97"/>
 <text text-anchor="middle" x="2279" y="-11.3" font-family="DejaVu Sans" font-size="9.00">farmaci dichiarati</text>
 </g>
 <!-- prep -->
@@ -1287,14 +1289,14 @@
 <!-- payload&#45;&gt;prep -->
 <g id="edge58" class="edge">
 <title>payload&#45;&gt;prep</title>
-<path fill="none" stroke="black" d="M194.61,-41.16C230.08,-77.78 303.03,-157.72 346,-237.5 421.83,-378.29 466.73,-566.59 482.29,-639.68"/>
-<polygon fill="black" stroke="black" points="478.89,-640.54 484.37,-649.61 485.74,-639.11 478.89,-640.54"/>
+<path fill="none" stroke="black" d="M193.35,-41.24C228.18,-79.51 301.88,-164.98 346,-248.5 418.66,-386.05 465.12,-568.02 481.69,-639.65"/>
+<polygon fill="black" stroke="black" points="478.37,-640.82 484,-649.79 485.19,-639.26 478.37,-640.82"/>
 </g>
 <!-- prep&#45;&gt;docp -->
 <g id="edge59" class="edge">
 <title>prep&#45;&gt;docp</title>
-<path fill="none" stroke="black" d="M500.1,-691.17C554.65,-808.7 825.8,-1392.8 895.59,-1543.16"/>
-<polygon fill="black" stroke="black" points="892.51,-1544.83 899.89,-1552.42 898.86,-1541.88 892.51,-1544.83"/>
+<path fill="none" stroke="black" d="M499.89,-691.05C554.03,-809.48 826.22,-1404.86 895.79,-1557.04"/>
+<polygon fill="black" stroke="black" points="892.73,-1558.77 900.07,-1566.41 899.1,-1555.86 892.73,-1558.77"/>
 </g>
 <!-- d1 -->
 <g id="node61" class="node">
@@ -1308,8 +1310,8 @@
 <!-- prep&#45;&gt;d1 -->
 <g id="edge60" class="edge">
 <title>prep&#45;&gt;d1</title>
-<path fill="none" stroke="black" d="M588.2,-669.7C907.24,-667.13 1947.48,-659.1 2808,-656.5 2951.55,-656.07 3338.93,-570.66 3454,-656.5 3481.5,-677.02 3449.12,-709.18 3476,-730.5 3558.32,-795.79 3873.61,-684.29 3948,-758.5 4004.12,-814.48 3913.28,-1059.13 3970,-1114.5 4008.21,-1151.8 4742.01,-1158.88 5053.28,-1160.21"/>
-<polygon fill="black" stroke="black" points="5053.71,-1163.71 5063.72,-1160.25 5053.74,-1156.71 5053.71,-1163.71"/>
+<path fill="none" stroke="black" d="M588.2,-669.7C907.24,-667.13 1947.48,-659.1 2808,-656.5 2951.55,-656.07 3338.93,-570.66 3454,-656.5 3481.5,-677.02 3449.12,-709.18 3476,-730.5 3558.32,-795.79 3873.61,-684.29 3948,-758.5 4004.12,-814.48 3913.28,-1059.13 3970,-1114.5 3989.17,-1133.21 4738.72,-1151.04 5053.76,-1157.73"/>
+<polygon fill="black" stroke="black" points="5053.79,-1161.23 5063.86,-1157.94 5053.94,-1154.23 5053.79,-1161.23"/>
 <text text-anchor="middle" x="2279" y="-662.3" font-family="DejaVu Sans" font-size="9.00">testo degli allegati nel report_text</text>
 </g>
 <!-- pm -->
@@ -1346,8 +1348,8 @@
 <!-- pm&#45;&gt;conf -->
 <g id="edge63" class="edge">
 <title>pm&#45;&gt;conf</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M6168.22,-1180.17C6339.98,-1178.99 6660.91,-1180.97 6703,-1211.5 6725.32,-1227.69 6708.51,-1247.4 6725,-1269.5 6803.67,-1374.96 6932.22,-1460.36 7014.8,-1508.28"/>
-<polygon fill="black" stroke="black" points="7013.23,-1511.42 7023.64,-1513.37 7016.72,-1505.35 7013.23,-1511.42"/>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M6168.08,-1172.11C6329.06,-1160.41 6622.37,-1148.86 6703,-1211.5 6729.42,-1232.03 6705.55,-1256.27 6725,-1283.5 6798.1,-1385.85 6922.79,-1464.16 7006.63,-1508.75"/>
+<polygon fill="black" stroke="black" points="7005.15,-1511.92 7015.63,-1513.49 7008.42,-1505.73 7005.15,-1511.92"/>
 <text text-anchor="middle" x="6547.5" y="-1214.3" font-family="DejaVu Sans" font-size="9.00">riusato</text>
 </g>
 <!-- pm&#45;&gt;d1 -->
@@ -1360,9 +1362,9 @@
 <!-- routes&#45;&gt;conf -->
 <g id="edge65" class="edge">
 <title>routes&#45;&gt;conf</title>
-<path fill="none" stroke="black" d="M6222.05,-1120.55C6406.46,-1131.59 6685.12,-1150.73 6703,-1166.5 6738.1,-1197.47 6699.94,-1229.96 6725,-1269.5 6794.46,-1379.11 6922.68,-1462.14 7008.03,-1508.58"/>
-<polygon fill="black" stroke="black" points="7006.47,-1511.71 7016.93,-1513.38 7009.79,-1505.55 7006.47,-1511.71"/>
-<text text-anchor="middle" x="6547.5" y="-1169.3" font-family="DejaVu Sans" font-size="9.00">confirm_and_train</text>
+<path fill="none" stroke="black" d="M6222.12,-1115.8C6406.59,-1121.46 6685.32,-1132.57 6703,-1148.5 6748.16,-1189.19 6693.09,-1231.76 6725,-1283.5 6790.09,-1389.03 6913.87,-1465.52 6999.92,-1508.91"/>
+<polygon fill="black" stroke="black" points="6998.4,-1512.06 7008.91,-1513.39 7001.52,-1505.8 6998.4,-1512.06"/>
+<text text-anchor="middle" x="6547.5" y="-1151.3" font-family="DejaVu Sans" font-size="9.00">confirm_and_train</text>
 </g>
 <!-- routes&#45;&gt;ingest -->
 <g id="edge66" class="edge">
@@ -1472,15 +1474,15 @@
 <!-- sched -->
 <g id="node76" class="node">
 <title>sched</title>
-<path fill="#c8e6c9" stroke="black" d="M7183,-1260.5C7183,-1260.5 7006,-1260.5 7006,-1260.5 7000,-1260.5 6994,-1254.5 6994,-1248.5 6994,-1248.5 6994,-1236.5 6994,-1236.5 6994,-1230.5 7000,-1224.5 7006,-1224.5 7006,-1224.5 7183,-1224.5 7183,-1224.5 7189,-1224.5 7195,-1230.5 7195,-1236.5 7195,-1236.5 7195,-1248.5 7195,-1248.5 7195,-1254.5 7189,-1260.5 7183,-1260.5"/>
-<text text-anchor="middle" x="7094.5" y="-1245.5" font-family="DejaVu Sans" font-size="10.00">NexusScheduler.enqueue()</text>
-<text text-anchor="middle" x="7094.5" y="-1234.5" font-family="DejaVu Sans" font-size="10.00">CODA PERSISTENTE (DB_PASSWORD)</text>
+<path fill="#c8e6c9" stroke="black" d="M7183,-1274.5C7183,-1274.5 7006,-1274.5 7006,-1274.5 7000,-1274.5 6994,-1268.5 6994,-1262.5 6994,-1262.5 6994,-1250.5 6994,-1250.5 6994,-1244.5 7000,-1238.5 7006,-1238.5 7006,-1238.5 7183,-1238.5 7183,-1238.5 7189,-1238.5 7195,-1244.5 7195,-1250.5 7195,-1250.5 7195,-1262.5 7195,-1262.5 7195,-1268.5 7189,-1274.5 7183,-1274.5"/>
+<text text-anchor="middle" x="7094.5" y="-1259.5" font-family="DejaVu Sans" font-size="10.00">NexusScheduler.enqueue()</text>
+<text text-anchor="middle" x="7094.5" y="-1248.5" font-family="DejaVu Sans" font-size="10.00">CODA PERSISTENTE (DB_PASSWORD)</text>
 </g>
 <!-- nexus&#45;&gt;sched -->
 <g id="edge84" class="edge">
 <title>nexus&#45;&gt;sched</title>
-<path fill="none" stroke="black" d="M6274.05,-1043.13C6400.18,-1047.88 6562.23,-1060.58 6703,-1092.5 6832.64,-1121.89 6976.52,-1185.93 7048.01,-1220.05"/>
-<polygon fill="black" stroke="black" points="7046.66,-1223.29 7057.19,-1224.46 7049.69,-1216.98 7046.66,-1223.29"/>
+<path fill="none" stroke="black" d="M6274.28,-1035.26C6400.68,-1036.3 6562.91,-1045.92 6703,-1080.5 6839.11,-1114.1 6986.54,-1193.67 7054.79,-1233.27"/>
+<polygon fill="black" stroke="black" points="7053.1,-1236.34 7063.5,-1238.36 7056.63,-1230.29 7053.1,-1236.34"/>
 </g>
 <!-- gov&#45;&gt;mode -->
 <g id="edge79" class="edge">
@@ -1526,9 +1528,9 @@
 <!-- intu&#45;&gt;lat -->
 <g id="edge86" class="edge">
 <title>intu&#45;&gt;lat</title>
-<path fill="none" stroke="black" d="M6950.76,-374.96C6831.01,-358.06 6665.68,-358.27 6573.5,-460.5 6502.1,-539.68 6631.77,-594.77 6725,-646.5 6727.75,-648.03 6730.53,-649.51 6733.33,-650.97"/>
-<polygon fill="black" stroke="black" points="6731.86,-654.14 6742.37,-655.48 6734.99,-647.88 6731.86,-654.14"/>
-<text text-anchor="middle" x="6547.5" y="-463.3" font-family="DejaVu Sans" font-size="9.00">parte rapida → parte laterale</text>
+<path fill="none" stroke="black" d="M6948.63,-374.98C6829.04,-358.63 6665.07,-359.75 6573.5,-461.5 6502.41,-540.49 6632,-595.07 6725,-646.5 6727.75,-648.02 6730.53,-649.51 6733.34,-650.95"/>
+<polygon fill="black" stroke="black" points="6731.87,-654.13 6742.38,-655.46 6734.99,-647.87 6731.87,-654.13"/>
+<text text-anchor="middle" x="6547.5" y="-464.3" font-family="DejaVu Sans" font-size="9.00">parte rapida → parte laterale</text>
 </g>
 <!-- maint -->
 <g id="node77" class="node">
@@ -1541,9 +1543,9 @@
 <!-- sched&#45;&gt;maint -->
 <g id="edge87" class="edge">
 <title>sched&#45;&gt;maint</title>
-<path fill="none" stroke="black" stroke-dasharray="5,2" d="M7173.08,-1260.53C7352.14,-1302.14 7793.97,-1404.82 7991.42,-1450.71"/>
-<polygon fill="black" stroke="black" points="7990.67,-1454.13 8001.21,-1452.98 7992.26,-1447.31 7990.67,-1454.13"/>
-<text text-anchor="middle" x="7575" y="-1374.3" font-family="DejaVu Sans" font-size="9.00">dovrebbe innescare</text>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M7178.11,-1274.54C7358.5,-1313.92 7787.31,-1407.53 7985.62,-1450.82"/>
+<polygon fill="black" stroke="black" points="7984.95,-1454.26 7995.47,-1452.97 7986.44,-1447.42 7984.95,-1454.26"/>
+<text text-anchor="middle" x="7575" y="-1380.3" font-family="DejaVu Sans" font-size="9.00">dovrebbe innescare</text>
 </g>
 <!-- maint&#45;&gt;ncs -->
 <g id="edge88" class="edge">

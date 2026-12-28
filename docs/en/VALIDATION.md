@@ -679,6 +679,35 @@ December). An encoder searching by meaning was the other way (in October the rig
 of cases), set aside: no encoder at run time since 5 October (D22). Measured in the same run, with the same
 criterion, only on the 30 texts read after it came.
 
+**The first judging of the codes in context is not a decision (28 December 2026)**: all 50 texts read, 605 cards
+(11.99 USD in three runs). As judged, none of the four directives passed: `STATED_FINDING` won 17, lost 18;
+`WHOLE_CARD` 10 and 20; `RISKY_SYNONYMS` 1 and 5; `SEARCH_NAMES` (368 cards, the 30 texts after it came) 33 and 27.
+Four defects of the measure, found reading every lost card:
+
+1. one whole question of Claude Sonnet 5 came back without a usable answer: its 20 findings of 98 were counted as
+   doubts, so lost (9, 9, 1 and 11 of the losses above);
+2. the 300 controls were those with the smallest digests, and the questions followed the digests: 78 of the 98
+   findings stood in four questions without a control. They were not hidden among the findings, as written above. The
+   same in the judging of 25 December: 31 of the 51 discordances stood in the last two questions, without controls;
+   its result (18 wrong in 1,017) is to be judged again;
+3. the denied findings said to be among the controls were none: the words of a finding marked normal hold its "no",
+   and the controls asked for words equal to HPO's name;
+4. the judges saw the terms without the state of the card: "negative antinuclear antibody", read as present, was
+   given right as "Antinuclear antibody positivity", a positivity the patient does not have (5 of the 17 won by
+   `STATED_FINDING`).
+
+Without the lost question the counts are 17 and 9, 10 and 11, 1 and 4, 33 and 16; they are not a result either
+(defects 2 to 4). **The judging rebuilt**, the readings and the codes unchanged and nothing asked again to the
+interpreters: one way of asking for every measure (`ask_judges`), the controls spread among the findings, every
+answer kept, a finding without an answer asked again twice in smaller questions and never counted as a doubt; the
+judges settle two statements, a term with the state of the card (present, absent, uncertain; in whom), a more general
+term not wrong for that; 396 controls in the criterion: 300 right terms, 16 right terms of findings denied, 80 right
+terms in the wrong state (20 denied findings said present), known answer neither; 60 pairs of wrong near terms
+reported apart, their known answer not certain. **The criterion is the one fixed before**: agreed wrong verdicts on
+the controls under 2% (95% bound); each directive won more than lost, sign test p < 0.05; nothing left unjudged. Each
+interpreter's choice for every finding is rebuilt from the answers kept (`choices.jsonl`), to tell a finding left
+without a code by both from one the two coded differently.
+
 ## 6. Known limits
 
 - The code of a finding, measured on corpora not seen (coding-bench, 24 December 2026): 51 codes in 1,017

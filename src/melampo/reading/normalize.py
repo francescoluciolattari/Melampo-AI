@@ -357,7 +357,13 @@ def _choose(pending, cards, context, thesaurus, ask, readers, evidence, asked, w
         return
     answers = {r: read_choices(raw[r], sizes) for r in readers}
     if asked is not None:
-        asked.append({"choices": len(pending), "answers": {r: len(a) for r, a in answers.items()}})
+        # each interpreter's choice for each finding ("" for none), for a bench that looks for the cause of a finding
+        # left without a code (28 December 2026)
+        asked.append({"choices": len(pending), "answers": {r: len(a) for r, a in answers.items()},
+                      "findings": [{"card": n, "candidates": [o[1] or o[0] for o in opts],
+                                    "picks": {r: (opts[answers[r][k] - 1][1] or opts[answers[r][k] - 1][0])
+                                              if answers[r].get(k) else "" for r in readers}}
+                                   for k, (n, opts) in enumerate(pending)]})
     for k, (n, opts) in enumerate(pending):
         chosen = {answers[r].get(k) for r in readers}
         if len(chosen) == 1 and None not in chosen:

@@ -420,7 +420,10 @@ def test_the_codes_in_context_measured_on_every_card_read(tmp_path, monkeypatch)
     assert got["cards"] == 2
     assert got["directives"]["stated"]["won"] == 1              # the absent eosinophilia coded, and right
     assert got["directives"]["risky"]["won"] == 1               # weakness: Muscle weakness, not Asthenia
-    assert got["judges_on_the_controls"]["agreed"] == 3         # the denied finding among the controls
+    assert got["judges_on_the_controls"]["agreed"] >= 1
+    assert got["directives"]["stated"]["not_judged"] == 0
+    assert got["choices"]["texts"] == 1 and got["choices"]["by_way"]["today"]["none by all"] == 1
+    assert (out / "judge_answers.jsonl").exists()
 
 
 def test_the_interpreters_say_how_to_look_a_finding_up():
@@ -459,3 +462,52 @@ is_a: HP:0000118
     assert normalize_all([card], "case", hpo, Thesaurus(), ask, ["a", "b"])[0]["code"] == ""   # off: not found
     assert read_names('[{"item": 1, "names": ["a", "b", "c", "d"]}, {"item": 9, "names": ["x"]}]', 2) == {
         1: ["a", "b", "c"]}
+
+
+def test_an_answer_cut_is_asked_again_and_the_controls_stand_among_the_items(tmp_path):
+    """28 December 2026: a whole question of a judge was lost and its 20 items counted as doubts; the 300 controls
+    with the smallest digests all stood in the first questions, 78 of 98 items in questions without one."""
+    import json
+
+    bench = _bench()
+    items = [{"key": f"{'0' if k < 60 else 'f'}{k:03d}", "kind": "control" if k < 60 else "context",
+              "gold_is_a": True} for k in range(120)]
+    seen = []
+
+    class Router:
+        def chat(self, model, prompt, reasoning=False, max_tokens=0):
+            seen.append((model, len(prompt)))
+            if model == "judge-x" and len(seen) == 1:
+                return '[{"item": 1, "ans', "length"
+            return json.dumps([{"item": n, "answer": "A"} for n in range(1, len(prompt) + 1)]), "stop"
+
+    assert bench.ask_judges(items, {"x": "judge-x", "y": "judge-y"}, Router(), lambda batch: batch, tmp_path) == ""
+    assert all(len(i["verdicts"]) == 2 for i in items)
+    first = json.loads((tmp_path / "judge_answers.jsonl").read_text().splitlines()[1])["items"]
+    assert any(k.startswith("0") for k in first) and any(k.startswith("f") for k in first)
+
+
+def test_a_statement_says_the_state_of_the_card(tmp_path):
+    """28 December 2026: "negative antinuclear antibody", present, coded as a positivity the patient does not have."""
+    bench = _bench()
+    terms = dp.Terms.from_obo(RISKY_OBO.splitlines())
+    item = {"gold": "HP:0001324", "second": "HP:0025406", "gold_is_a": True, "state": "absent",
+            "subject": "family_member", "sentence": "No weakness in his father.", "words": "No weakness"}
+    prompt = bench.statement_prompt([item], terms, {})
+    assert "A: Muscle weakness -- absent in a family member" in prompt
+    exam = tmp_path / "exam"
+    exam.mkdir()
+    rows = ["StringID\tParticipantCount\tText\tTerm\tNegated\tSpans"]
+    rows += [f"p{i}\t1\tNEURO {i}: muscle weakness\tHP:0001324\tNA\t{8 + len(str(i - i))}-{23 + len(str(i - i))}"
+             for i in range(6)]
+    rows += [f"n{i}\t1\tNEURO {i}: no muscle weakness\tHP:0001324\tX\t9-27" for i in range(8)]
+    (exam / "train.tsv").write_text("\n".join(rows) + "\n")
+    hpo = HpoIndex(terms)
+    controls = bench.statement_controls(exam, terms, {}, hpo)
+    kinds = {(c["of"], c["state"], c["known"]) for c in controls}
+    assert ("wrong state", "present", "neither") in kinds           # a denied finding said present
+    assert ("right term, absent", "absent", "gold") in kinds
+    for c in controls:
+        c["verdicts"] = {"x": c["known"], "y": c["known"]}
+    got = bench.on_the_controls(controls, {"x": "", "y": ""})
+    assert got["wrong"] == 0 and got["agreed"] == sum(c["of"] not in bench.APART for c in controls)
