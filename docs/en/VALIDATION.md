@@ -665,6 +665,20 @@ is named by its own term). **Criterion, for each directive**: the judges count a
 -- won: a code the judges give to it over today's, a right code it gives where today gave none, a wrong code it
 avoids; lost: the reverse, and any doubt -- exact sign test p < 0.05.
 
+**The fourth directive (28 December 2026)**: the first 20 texts of the measure (4.10 USD, 237 cards) showed the three
+directives changing few cards (7, 5 and 3) and 149 cards (63%) without a code: about half rightly (tests, age and
+sex, operations, normal values, attributes of a finding such as a mass's shape), about 30 findings of the patient
+whose right term was mostly not among the 8 candidates, which share words with the card and are ranked by them, the
+frequent words winning ("secondary epilepsy": Secondary hyperparathyroidism, Secondary amenorrhea, not Seizure;
+"lower limb paraparesis": Lower limb phocomelia, not Paraparesis; "semicoma": Hyperkalemia, not Stupor or Coma;
+"erythematous papules": Jaundice, Dry skin, not Papule). `SEARCH_NAMES` (off until measured): for the findings
+HPO's exact names did not code, each interpreter writes up to three names under which a clinician would look it up
+in HPO; the exact terms of those names, then their candidates, join today's, and the interpreters choose among HPO's
+terms with agreement, as today. A name only searches, it is never a code (unlike the directive removed on 24
+December). An encoder searching by meaning was the other way (in October the right term among its first 10 in 97-99%
+of cases), set aside: no encoder at run time since 5 October (D22). Measured in the same run, with the same
+criterion, only on the 30 texts read after it came.
+
 ## 6. Known limits
 
 - The code of a finding, measured on corpora not seen (coding-bench, 24 December 2026): 51 codes in 1,017

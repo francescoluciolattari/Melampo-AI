@@ -421,3 +421,41 @@ def test_the_codes_in_context_measured_on_every_card_read(tmp_path, monkeypatch)
     assert got["directives"]["stated"]["won"] == 1              # the absent eosinophilia coded, and right
     assert got["directives"]["risky"]["won"] == 1               # weakness: Muscle weakness, not Asthenia
     assert got["judges_on_the_controls"]["agreed"] == 3         # the denied finding among the controls
+
+
+def test_the_interpreters_say_how_to_look_a_finding_up():
+    """28 December 2026: a name only searches; the interpreters then choose among HPO's terms as today."""
+    from melampo.reading.normalize import read_names
+
+    terms = dp.Terms.from_obo((OBO + """
+[Term]
+id: HP:0001259
+name: Coma
+is_a: HP:0000118
+
+[Term]
+id: HP:0000842
+name: Hyperinsulinemia
+synonym: "Increased insulin level" EXACT []
+is_a: HP:0000118
+""").splitlines())
+    hpo = HpoIndex(terms)
+    card = {"name": "semicoma", "what": "level of consciousness", "quote": "She was semicomatose.",
+            "category": "manifestation", "state": "present"}
+    asked = []
+
+    def ask(reader, prompt):
+        asked.append(prompt)
+        if "write up to three names" in prompt:
+            return '[{"item": 1, "names": ["Coma", "Stupor"]}]'
+        if "Coma (HP:0001259)" not in prompt:
+            return '[{"item": 1, "same": null}]'
+        line = next(x for x in prompt.splitlines() if "Coma (HP:0001259)" in x)
+        return f'[{{"item": 1, "same": {int(line.strip().split(".")[0])}}}]'
+
+    got = normalize_all([card], "case", hpo, Thesaurus(), ask, ["a", "b"], search=True)
+    assert got[0]["code"] == "HP:0001259" and got[0]["how"] == "kind_of_in_context"
+    assert "1. Coma (HP:0001259)" in asked[-1]                  # the exact term of a name, first
+    assert normalize_all([card], "case", hpo, Thesaurus(), ask, ["a", "b"])[0]["code"] == ""   # off: not found
+    assert read_names('[{"item": 1, "names": ["a", "b", "c", "d"]}, {"item": 9, "names": ["x"]}]', 2) == {
+        1: ["a", "b", "c"]}

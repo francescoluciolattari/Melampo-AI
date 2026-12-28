@@ -788,7 +788,8 @@ def synonyms_main(args, lines, terms, instead, hpo) -> int:
 # the codes in context (28 December 2026): every agreed card of a text read, three directives
 
 CONTEXT_SEEN = ROOT / "data" / "reading" / "context_seen_cases.txt"   # the cases of both synonyms runs (PMCIDs)
-DIRECTIVES = {"stated": {"stated": True}, "whole": {"whole": True}, "risky": {"risky": True}}
+DIRECTIVES = {"stated": {"stated": True}, "whole": {"whole": True}, "risky": {"risky": True},
+              "search": {"search": True}}   # (28 December 2026) measured only on the texts read after it came
 CONTEXT_TEXTS = 50      # what two runs within 5 USD read: about 0.18 USD a text (the synonyms run, 0.117 USD a text
                         # read and coded, and the three directives' questions of the codes)
 
@@ -827,7 +828,8 @@ def context_outcome(base: str, other: str, agreed: str | None) -> str:
 def context_main(args, lines, terms, instead, hpo) -> int:
     """Three directives measured on every agreed card of texts read as a patient's text is read (MedCaseReasoning's
     train split, the cases of both synonyms runs left out): each card coded as today and with each directive alone
-    (STATED_FINDING, WHOLE_CARD, RISKY_SYNONYMS); a changed code settled by the two judges, blind, among 300 hidden
+    (STATED_FINDING, WHOLE_CARD, RISKY_SYNONYMS; SEARCH_NAMES on the texts read after 28 December 2026, the first 20
+    having shown its need); a changed code settled by the two judges, blind, among 300 hidden
     controls of known answer (BioCreative VIII Track 3, denied findings included). Criterion, fixed before the run,
     for each directive: the judges count (agreed wrong verdicts on the controls, bound under 2%) and it wins more
     cards than it loses (``context_outcome``; a doubt lost), exact sign test p < 0.05."""
@@ -951,6 +953,8 @@ def context_main(args, lines, terms, instead, hpo) -> int:
         items: dict[str, dict] = {}
         for row in cards:
             for directive in DIRECTIVES:
+                if directive not in row:
+                    continue
                 item = context_item(row["card"], row["today"], row.get(directive, ""), hpo, terms)
                 if item:
                     items.setdefault(item["key"], item)
@@ -978,6 +982,8 @@ def context_main(args, lines, terms, instead, hpo) -> int:
         for directive in DIRECTIVES:
             tally = {"same": 0, "won": 0, "lost": 0, "tie": 0}
             for row in cards:
+                if directive not in row:        # a text read before the directive came
+                    continue
                 key = row.get("items", {}).get(directive)
                 got = {items[key]["verdicts"].get(j) for j in judges} if key else set()
                 agreed = got.pop() if len(got) == 1 else None

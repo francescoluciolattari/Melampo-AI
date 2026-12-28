@@ -46,6 +46,17 @@ STATED = (" A finding stated absent or uncertain is coded as the finding itself:
 # as the name "weakness" and the site "generalized", and "Generalized muscle weakness" was not among the candidates;
 # the whole card alone loses today's (Muscle weakness, Hemiparesis for "right-sided weakness").
 WHOLE_CARD = False
+# (28 December 2026) off until measured. The interpreters say how to look a finding up: each writes, for the findings
+# HPO's exact names did not code, up to three names under which a clinician would look it up in HPO; the candidates
+# of those names (their exact term first) join today's, and the interpreters then choose among HPO's terms as today.
+# A name only searches, it is never a code. In the measure of the codes in context, of 30 findings of the patients
+# left without a code the right term was mostly not among the 8 candidates sharing words with the card ("secondary
+# epilepsy": Secondary hyperparathyroidism, not Seizure; "semicoma": Hyperkalemia, not Stupor).
+SEARCH_NAMES = False
+SEARCH = ("Findings agreed by two readers in sentences of a patient's case. For each, write up to three names "
+          "under which a clinician would look it up in the Human Phenotype Ontology, among its phenotypic "
+          "abnormalities: the clinical names of the abnormality, in English. A finding stated absent or uncertain "
+          "is looked up as the finding itself. Write no name for a finding that is no abnormality.")
 
 
 PHENOTYPIC_ABNORMALITY = "HP:0000118"
@@ -202,7 +213,7 @@ def _add(thesaurus: Thesaurus, concept: Concept, card: dict, evidence: dict) -> 
 def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: Thesaurus,
                   ask: Callable[[str, str], str] | None, readers: list[str], evidence: dict | None = None,
                   asked: list | None = None, risky: bool | None = None, stated: bool | None = None,
-                  whole: bool | None = None) -> list[dict]:
+                  whole: bool | None = None, search: bool | None = None) -> list[dict]:
     """The concept of each agreed card of one text: ``{"concept": id or "", "code": HPO id or "", "how": ...}``.
     The thesaurus and HPO's exact names first; the rest in one question per interpreter for the whole text. Only
     a publication's reading (``context == "publication"``) writes to the thesaurus."""
@@ -233,8 +244,27 @@ def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: The
         for term, name in hpo.candidates(card, whole=whole):
             if not any(o[1] == term for o in options):
                 options.append((term, term, f"{name} ({term})"))
-        if options:
-            pending.append((n, options[:2 * CANDIDATES if (WHOLE_CARD if whole is None else whole) else CANDIDATES]))
+        pending.append((n, options))
+    cap = 2 * CANDIDATES if (WHOLE_CARD if whole is None else whole) else CANDIDATES
+    if context == "case" and ask is not None and (SEARCH_NAMES if search is None else search):
+        cap = 3 * CANDIDATES            # today's, and those of up to three names (CANDIDATES // 2 each)
+        names: dict[int, list[str]] = {}
+        for start in range(0, len(pending), ITEMS):
+            _names([n for n, _ in pending[start:start + ITEMS]], cards, ask, readers, names, asked)
+        for k, (n, options) in enumerate(pending):
+            exact, near = [], []
+            for name in names.get(n, []):
+                code = hpo.find(name)
+                if code and hpo._phenotype(code):
+                    exact.append((code, code, f"{hpo.terms.names.get(code, code)} ({code})"))
+                near += [(t, t, f"{label} ({t})") for t, label in hpo._candidates(name, CANDIDATES // 2)]
+            head = first_of(options, hpo, cards[n], risky)     # a risky synonym's term stays first, then the
+            merged: list[tuple[str, str, str]] = []             # exact terms of the names, today's, the names'
+            for option in head + exact + options + near:
+                if not any((o[1] or o[0]) == (option[1] or option[0]) for o in merged):
+                    merged.append(option)
+            pending[k] = (n, merged)
+    pending = [(n, options[:cap]) for n, options in pending if options]
     # (23 December 2026) at most ITEMS findings in one question: a GeneReviews chapter's 80 findings in one
     # question ran out of room ("length") with their reasoning
     for start in range(0, len(pending) if ask is not None else 0, ITEMS):
@@ -250,6 +280,58 @@ def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: The
             else:
                 out[n] = {"concept": "", "code": "", "how": "none"}
     return out  # type: ignore[return-value]
+
+
+def first_of(options: list, hpo: HpoIndex, card: dict, risky: bool | None) -> list:
+    """The risky synonym's term, when it heads the options."""
+    code = hpo.find(card.get("name", ""))
+    if code and options and options[0][1] == code and (RISKY_SYNONYMS if risky is None else risky):
+        return options[:1]
+    return []
+
+
+def read_names(answer: str, size: int) -> dict[int, list[str]]:
+    """``[{"item": n, "names": [...]}, ...]`` -> item -> names (at most three)."""
+    start, end = answer.find("["), answer.rfind("]")
+    try:
+        data = json.loads(answer[start:end + 1]) if start >= 0 < end else []
+    except ValueError:
+        return {}
+    out: dict[int, list[str]] = {}
+    for x in data if isinstance(data, list) else []:
+        if isinstance(x, dict) and isinstance(x.get("item"), int) and 1 <= x["item"] <= size:
+            names = [str(v).strip() for v in (x.get("names") or []) if isinstance(v, str) and str(v).strip()]
+            if names:
+                out[x["item"]] = names[:3]
+    return out
+
+
+def _names(indexes: list[int], cards: list[dict], ask, readers: list[str], names: dict, asked) -> None:
+    """The names each interpreter would look the findings up under, pooled; a question out of room asked again
+    in two halves."""
+    if not indexes:
+        return
+    items = "\n\n".join(f"{k}. Sentence: \"{cards[n].get('quote', '')}\"\n   Finding: {json.dumps(described(cards[n], 'case'), ensure_ascii=False)}"
+                         for k, n in enumerate(indexes, start=1))
+    prompt = (f"{SEARCH}\n\n{items}\n\nAnswer only JSON: "
+              '[{"item": 1, "names": ["a name", "another"]}, ...]')
+    try:
+        raw = {r: ask(r, prompt) for r in readers}
+    except RuntimeError as error:
+        if "length" not in str(error) or len(indexes) == 1:
+            if "length" not in str(error):
+                raise
+            return
+        half = len(indexes) // 2
+        _names(indexes[:half], cards, ask, readers, names, asked)
+        _names(indexes[half:], cards, ask, readers, names, asked)
+        return
+    for r in readers:
+        for k, got in read_names(raw[r], len(indexes)).items():
+            pool = names.setdefault(indexes[k - 1], [])
+            pool += [x for x in got if x.lower() not in {y.lower() for y in pool}]
+    if asked is not None:
+        asked.append({"names": len(indexes)})
 
 
 def _choose(pending, cards, context, thesaurus, ask, readers, evidence, asked, write, out, stated=None) -> None:

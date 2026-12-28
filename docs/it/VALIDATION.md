@@ -703,6 +703,21 @@ vince più schede di quante ne perda -- vinta: un codice che i giudici le danno 
 giusto dato dove oggi non c'era, un codice sbagliato evitato; persa: il contrario, e ogni dubbio -- test del segno
 esatto p < 0,05.
 
+**La quarta direttiva (28 dicembre 2026)**: i primi 20 testi della misura (4,10 USD, 237 schede) hanno mostrato che
+le tre direttive cambiano poche schede (7, 5 e 3) e che 149 schede (63%) restano senza codice: circa metà a ragione
+(esami, età e sesso, interventi, valori normali, attributi di un reperto come la forma di una massa), circa 30
+reperti del paziente il cui termine giusto per lo più non era tra gli 8 candidati, che condividono parole con la
+scheda e sono ordinati per quelle, con le parole frequenti che vincono («secondary epilepsy»: Secondary
+hyperparathyroidism, Secondary amenorrhea, non Seizure; «lower limb paraparesis»: Lower limb phocomelia, non
+Paraparesis; «semicoma»: Hyperkalemia, non Stupor o Coma; «erythematous papules»: Jaundice, Dry skin, non Papule).
+`SEARCH_NAMES` (spenta finché non è misurata): per i reperti che i nomi esatti di HPO non hanno codificato, ogni
+interprete scrive fino a tre nomi con cui un clinico lo cercherebbe in HPO; i termini esatti di quei nomi, poi i loro
+candidati, si aggiungono a quelli di oggi, e gli interpreti scelgono tra i termini di HPO con accordo, come oggi. Un
+nome serve solo a cercare, non è mai un codice (a differenza della direttiva tolta il 24 dicembre). Un encoder che
+cerca per significato era l'altra strada (a ottobre il termine giusto tra i suoi primi 10 nel 97-99% dei casi), messa
+da parte: nessun encoder durante l'esecuzione dal 5 ottobre (D22). Misurata nello stesso run, con lo stesso
+criterio, solo sui 30 testi letti dopo il suo arrivo.
+
 ## 6. Limiti noti
 
 - Il codice di un reperto, misurato su corpora non visti (coding-bench, 24 dicembre 2026): 51 codici su 1.017
