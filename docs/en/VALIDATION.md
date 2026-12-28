@@ -646,6 +646,25 @@ synonym's term against the nearest other candidate). Every answer is kept; a run
 the directive, no code where the judges say the synonym's term was wrong; lost: a different code they give to the
 synonym, no code where the synonym's term was right, any doubt -- exact sign test p < 0.05.
 
+**The codes in context: three directives on every card read (28 December 2026)**: the first 36 texts of the rebuilt
+measure (4.22 USD; then stopped, the rest not read) showed the reading working: the fragments of the first run became
+whole findings ("elevated lactate dehydrogenase", "incomplete right bundle branch block", "loss of lumbar lordosis").
+Of 18 cards named by a risky synonym, 10 kept their code, 1 was corrected (weakness, what "muscle strength": Muscle
+weakness), 7 were left without a code, for two causes reconstructed from the questions: the state of the card
+("without eosinophilia", "no muscle atrophy": both interpreters answered none with the right term among the
+candidates) and candidates from the name only ("progressive generalized weakness" read as the name "weakness" and the
+site "generalized": "Generalized muscle weakness" not among them). In the choice among candidates the interpreters
+chose a term for 35% of the 570 findings asked. Two more directives, off until measured: `STATED_FINDING` (the
+question says a finding stated absent or uncertain is coded as the finding itself, its state staying on the card)
+and `WHOLE_CARD` (after today's candidates, those of the text's own words and the site, up to as many again). The
+measure (`coding-bench`, mode `context`): 50 texts never seen (the cases of both synonyms runs left out,
+`data/reading/context_seen_cases.txt`), each read by the one procedure; every agreed card coded as today and with
+each directive alone; a changed code settled by the two judges, blind, among 300 hidden controls from BioCreative
+VIII Track 3 (denied findings included; the judges told, as HPO annotates excluded phenotypes, that a denied finding
+is named by its own term). **Criterion, for each directive**: the judges count and it wins more cards than it loses
+-- won: a code the judges give to it over today's, a right code it gives where today gave none, a wrong code it
+avoids; lost: the reverse, and any doubt -- exact sign test p < 0.05.
+
 ## 6. Known limits
 
 - The code of a finding, measured on corpora not seen (coding-bench, 24 December 2026): 51 codes in 1,017

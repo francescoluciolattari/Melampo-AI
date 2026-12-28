@@ -34,6 +34,18 @@ ITEMS = 20          # findings in one question of the codes (23 December 2026)
 # becomes the first candidate and the interpreters choose reading the sentence. As in comprehension: every meaning
 # of a word is first activated, the context then selects (Swinney 1979; Kintsch 1998, 5.1.2)
 RISKY_SYNONYMS = False
+# (28 December 2026) off until measured. A finding stated absent or uncertain is coded as the finding itself: in the
+# measure of the risky synonyms, "without eosinophilia" and "no muscle atrophy" were left without a code by both
+# interpreters with the right term among the candidates (Increased total eosinophil count): the question asks which
+# candidate "is this finding", and an absent finding did not seem to be "eosinophilia". Its state stays on the card.
+STATED_FINDING = False
+STATED = (" A finding stated absent or uncertain is coded as the finding itself: its state stays on the card "
+          "(\"without eosinophilia\" is coded as the eosinophilia that is absent).")
+# (28 December 2026) off until measured. The candidates of the whole card too: after today's (name and what), those
+# of the text's own words and the site, up to as many again. An interpreter wrote "progressive generalized weakness"
+# as the name "weakness" and the site "generalized", and "Generalized muscle weakness" was not among the candidates;
+# the whole card alone loses today's (Muscle weakness, Hemiparesis for "right-sided weakness").
+WHOLE_CARD = False
 
 
 PHENOTYPIC_ABNORMALITY = "HP:0000118"
@@ -101,10 +113,18 @@ class HpoIndex:
         term = self.terms.find(name, prefix="HP:") if self.terms is not None and name else ""
         return term if term and self._phenotype(term) else ""
 
-    def candidates(self, card: dict, limit: int = CANDIDATES) -> list[tuple[str, str]]:
+    def candidates(self, card: dict, limit: int = CANDIDATES, whole: bool | None = None) -> list[tuple[str, str]]:
         if self.terms is None:
             return []
-        words = {w for w in letters(f"{card.get('name', '')} {card.get('what', '')}").split() if len(w) > 2}
+        out = self._candidates(f"{card.get('name', '')} {card.get('what', '')}", limit)
+        if WHOLE_CARD if whole is None else whole:     # today's candidates, then those of the whole card
+            more = self._candidates(f"{card.get('name', '')} {card.get('what', '')} {card.get('words', '')} "
+                                    f"{card.get('site', '')}", limit)
+            out += [x for x in more if x not in out]
+        return out
+
+    def _candidates(self, text: str, limit: int) -> list[tuple[str, str]]:
+        words = {w for w in letters(text).split() if len(w) > 2}
         count: dict[str, int] = {}
         for w in words:
             for term in self.words.get(w, ()):
@@ -116,7 +136,7 @@ class HpoIndex:
         return [(t, self.terms.names[t]) for t in best]
 
 
-def choice_prompt(context: str, items: list[tuple[dict, list[str]]]) -> str:
+def choice_prompt(context: str, items: list[tuple[dict, list[str]]], stated: bool | None = None) -> str:
     """One question for a whole text: every agreed finding still without a code, with its sentence and its
     candidates (25 November 2026, declared after the sixth run: one question per finding took 148 questions)."""
     where = "a document of one patient" if context == "case" else "a medical publication"
@@ -140,6 +160,8 @@ def choice_prompt(context: str, items: list[tuple[dict, list[str]]]) -> str:
     else:
         ask = ("which of its candidates is the same finding, the same thing with the same meaning (not a broader, "
                "narrower or related one)?")
+    if context == "case" and (STATED_FINDING if stated is None else stated):
+        ask += STATED
     return (f"Findings agreed by two readers in sentences of {where}. For each, {ask}\n\n"
             + "\n\n".join(blocks) + "\n\n"
             "Answer only JSON: [{\"item\": 1, \"same\": the number of the candidate, or null when none is}, ...]")
@@ -179,7 +201,8 @@ def _add(thesaurus: Thesaurus, concept: Concept, card: dict, evidence: dict) -> 
 
 def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: Thesaurus,
                   ask: Callable[[str, str], str] | None, readers: list[str], evidence: dict | None = None,
-                  asked: list | None = None, risky: bool | None = None) -> list[dict]:
+                  asked: list | None = None, risky: bool | None = None, stated: bool | None = None,
+                  whole: bool | None = None) -> list[dict]:
     """The concept of each agreed card of one text: ``{"concept": id or "", "code": HPO id or "", "how": ...}``.
     The thesaurus and HPO's exact names first; the rest in one question per interpreter for the whole text. Only
     a publication's reading (``context == "publication"``) writes to the thesaurus."""
@@ -207,15 +230,16 @@ def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: The
             if any(o[1] and o[1] == concept.code for o in options):
                 continue
             options.append((concept.id, concept.code, concept.name + (f" ({concept.code})" if concept.code else "")))
-        for term, name in hpo.candidates(card):
+        for term, name in hpo.candidates(card, whole=whole):
             if not any(o[1] == term for o in options):
                 options.append((term, term, f"{name} ({term})"))
         if options:
-            pending.append((n, options[:CANDIDATES]))
+            pending.append((n, options[:2 * CANDIDATES if (WHOLE_CARD if whole is None else whole) else CANDIDATES]))
     # (23 December 2026) at most ITEMS findings in one question: a GeneReviews chapter's 80 findings in one
     # question ran out of room ("length") with their reasoning
     for start in range(0, len(pending) if ask is not None else 0, ITEMS):
-        _choose(pending[start:start + ITEMS], cards, context, thesaurus, ask, readers, evidence, asked, write, out)
+        _choose(pending[start:start + ITEMS], cards, context, thesaurus, ask, readers, evidence, asked, write, out,
+                stated)
     for n, card in enumerate(cards):
         if out[n] is None:
             if write:
@@ -228,11 +252,11 @@ def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: The
     return out  # type: ignore[return-value]
 
 
-def _choose(pending, cards, context, thesaurus, ask, readers, evidence, asked, write, out) -> None:
+def _choose(pending, cards, context, thesaurus, ask, readers, evidence, asked, write, out, stated=None) -> None:
     """One question per interpreter for some findings of a text; each chosen code into ``out``."""
     if not pending:
         return
-    prompt = choice_prompt(context, [(cards[n], [o[2] for o in opts]) for n, opts in pending])
+    prompt = choice_prompt(context, [(cards[n], [o[2] for o in opts]) for n, opts in pending], stated)
     sizes = [len(opts) for _, opts in pending]
     try:
         raw = {r: ask(r, prompt) for r in readers}
@@ -247,7 +271,7 @@ def _choose(pending, cards, context, thesaurus, ask, readers, evidence, asked, w
             return
         half = len(pending) // 2
         for part in (pending[:half], pending[half:]):
-            _choose(part, cards, context, thesaurus, ask, readers, evidence, asked, write, out)
+            _choose(part, cards, context, thesaurus, ask, readers, evidence, asked, write, out, stated)
         return
     answers = {r: read_choices(raw[r], sizes) for r in readers}
     if asked is not None:

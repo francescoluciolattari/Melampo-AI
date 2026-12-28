@@ -151,7 +151,7 @@ def ready(ask, names: dict[str, str]) -> bool:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("cmd", choices=("estimate", "run", "rescore", "judge-estimate", "judge", "synonyms-estimate",
-                                    "synonyms"))
+                                    "synonyms", "context-estimate", "context"))
     ap.add_argument("--cases", type=Path, help="synonyms: MedCaseReasoning's cases (jsonl, case_prompt)")
     ap.add_argument("--controls", type=Path, help="synonyms: BioCreative VIII Track 3's tsv files (the controls)")
     ap.add_argument("--resume", type=Path, help="synonyms: the readings and answers of the last run")
@@ -177,6 +177,8 @@ def main(argv: list[str]) -> int:
         return 0
     if args.cmd.startswith("synonyms"):
         return synonyms_main(args, lines, terms, instead, hpo)
+    if args.cmd.startswith("context"):
+        return context_main(args, lines, terms, instead, hpo)
     if args.corpora is None:
         raise SystemExit("--corpora is needed")
     docs = documents(args.corpora)
@@ -334,14 +336,18 @@ def judge_items(rows: list[dict], terms, instead: dict[str, str], hpo) -> list[d
     return sorted([i for i in items if i["kind"] == "discordance"] + controls, key=lambda i: i["key"])
 
 
-def judge_prompt(batch: list[dict], terms, defs: dict[str, str]) -> str:
+STATED_RULE = (" A finding stated absent or uncertain is named by the term of the finding itself (\"no fever\" by "
+               "Fever), as HPO annotates excluded phenotypes.")
+
+
+def judge_prompt(batch: list[dict], terms, defs: dict[str, str], stated: bool = False) -> str:
     def term(code: str) -> str:
         meaning = defs.get(code, "")
         return f"{terms.names[code]}" + (f" -- {meaning[:240]}" if meaning else "")
 
     lines = ["Each item gives a sentence from a clinical text, the words of a finding in it, and two terms of the "
              "Human Phenotype Ontology with their definitions. Say which term names what the words describe in "
-             "that sentence: A, B, both (each names it equally well) or neither.",
+             "that sentence: A, B, both (each names it equally well) or neither." + (STATED_RULE if stated else ""),
              'Answer with JSON only: [{"item": 1, "answer": "A"}, ...], one object per item.', ""]
     for n, item in enumerate(batch, start=1):
         a, b = (item["gold"], item["second"]) if item["gold_is_a"] else (item["second"], item["gold"])
@@ -520,16 +526,17 @@ def risky_mentions(cases: list[dict], hpo, total: int = SYNONYM_MENTIONS, each: 
     return out
 
 
-def exam_controls(folder: Path, terms, instead: dict[str, str], hpo) -> list[dict]:
+def exam_controls(folder: Path, terms, instead: dict[str, str], hpo, negated: bool = False) -> list[dict]:
     """Known answers from BioCreative VIII Track 3 (physical examinations annotated with HPO by physicians): a
-    positive finding whose words are the exact name or synonym of its gold term, against the nearest other term."""
+    positive finding (or, with ``negated``, a denied one too, annotated with the term of the finding) whose words are
+    the exact name or synonym of its gold term, against the nearest other term."""
     import csv
 
     out = []
     for path in sorted(folder.glob("*.tsv")):
         with path.open(encoding="utf-8") as f:
             for row in csv.DictReader(f, delimiter="\t"):
-                if row.get("Negated") == "X" or not (row.get("Term") or "").startswith("HP:"):
+                if (row.get("Negated") == "X" and not negated) or not (row.get("Term") or "").startswith("HP:"):
                     continue
                 text = row.get("Text") or ""
                 try:
@@ -773,6 +780,226 @@ def synonyms_main(args, lines, terms, instead, hpo) -> int:
         summary["to_resume"] = True
     summary["spent"] = round(getattr(router, "cost", 0.0), 4)
     (args.out / "synonyms.json").write_text(json.dumps(summary, indent=1), "utf-8")
+    print(json.dumps(summary, indent=1))
+    return 0
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# the codes in context (28 December 2026): every agreed card of a text read, three directives
+
+CONTEXT_SEEN = ROOT / "data" / "reading" / "context_seen_cases.txt"   # the cases of both synonyms runs (PMCIDs)
+DIRECTIVES = {"stated": {"stated": True}, "whole": {"whole": True}, "risky": {"risky": True}}
+CONTEXT_TEXTS = 50      # what two runs within 5 USD read: about 0.18 USD a text (the synonyms run, 0.117 USD a text
+                        # read and coded, and the three directives' questions of the codes)
+
+
+def context_item(card: dict, base: str, other: str, hpo, terms) -> dict | None:
+    """What the judges settle when a directive changes a card's code: the two codes; or a code given against the
+    nearest other candidate (was it right?), the code first."""
+    if base == other:
+        return None
+    first, second = (base, other) if base and other else ((base or other), "")
+    if not second:
+        second = other_term(card, first, hpo, terms.ancestors)
+    if not second or first not in terms.names or second not in terms.names:
+        return None
+    key = digest(card.get("quote", ""), card.get("words", ""), first, second)
+    return {"kind": "context", "key": key, "words": card.get("words") or card.get("name", ""),
+            "sentence": card.get("quote", ""), "gold": first, "second": second, "gold_is_a": int(key[-1], 16) % 2 == 0}
+
+
+def context_outcome(base: str, other: str, agreed: str | None) -> str:
+    """One card, today's code against the directive's, the judges' agreed verdict on ``context_item`` (gold: the
+    first term, today's code or the only code; melampo: the second). won, lost or tie."""
+    if base == other:
+        return "same"
+    if not agreed:
+        return "lost"                                   # in doubt
+    if base and other:                                  # two codes: the directive's is the second
+        return {"melampo": "won", "gold": "lost"}.get(agreed, "tie")
+    right = agreed in ("gold", "both")                  # the only code was right
+    if other:                                           # the directive gives a code today has not
+        return "won" if right else "lost"
+    return "lost" if right else "won"                   # the directive leaves without a code: a right code lost,
+                                                        # or a wrong one avoided
+
+
+def context_main(args, lines, terms, instead, hpo) -> int:
+    """Three directives measured on every agreed card of texts read as a patient's text is read (MedCaseReasoning's
+    train split, the cases of both synonyms runs left out): each card coded as today and with each directive alone
+    (STATED_FINDING, WHOLE_CARD, RISKY_SYNONYMS); a changed code settled by the two judges, blind, among 300 hidden
+    controls of known answer (BioCreative VIII Track 3, denied findings included). Criterion, fixed before the run,
+    for each directive: the judges count (agreed wrong verdicts on the controls, bound under 2%) and it wins more
+    cards than it loses (``context_outcome``; a doubt lost), exact sign test p < 0.05."""
+    import reference_sources as rs
+    import sample_reading as sr
+
+    if args.cases is None or args.controls is None:
+        raise SystemExit("--cases and --controls are needed")
+    cases = [json.loads(x) for x in args.cases.read_text("utf-8").splitlines() if x.strip()]
+    seen = set(CONTEXT_SEEN.read_text("utf-8").split()) if CONTEXT_SEEN.exists() else set()
+    texts = risky_mentions(cases, hpo, salt="28 December 2026", skip=seen)[:CONTEXT_TEXTS]
+    controls = exam_controls(args.controls, terms, instead, hpo, negated=True)
+    names = rs.free_readers(rs.READERS) if args.free else rs.READERS
+    judges = dict(rs.JUDGES)
+    router = rs.Router(os.environ.get("OPENROUTER_API_KEY", ""), args.budget)
+    defs = definitions(lines)
+    room = 60 * PER_QUESTION
+    if args.cmd == "context-estimate":      # the reading (sample_reading's measure), four questions of the codes
+        usd = sum(sr.PER_REPORT + sr.PER_CHARACTER * len(t["window"]) for t in texts)   # for each text, the judges
+        prompt = choice_prompt("case", [({"name": t["words"], "quote": t["sentence"]}, ["x" * 40] * 16)
+                                        for t in texts[:12]], True)
+        usd += sum(router.most(n, prompt, router.room(n, prompt, sr.QUESTION_ROOM)) for n in names.values()) * (
+            len(DIRECTIVES) * len(texts))
+        fake = controls + [{"words": t["words"], "sentence": t["sentence"], "gold": t["code"], "second": t["code"],
+                            "gold_is_a": True} for t in texts for _ in range(3)]
+        for k in range(0, len(fake), PER_QUESTION):
+            prompt = judge_prompt(fake[k:k + PER_QUESTION], terms, defs, True)
+            usd += sum(router.most(n, prompt, router.room(n, prompt, room)) for n in judges.values())
+        got = {"texts": len(texts), "controls": len(controls), "usd_at_most": round(usd, 2)}
+        (args.out / "context_estimate.json").write_text(json.dumps(got), "utf-8")
+        print(json.dumps(got))
+        return 0
+    if not router.key:
+        print("OPENROUTER_API_KEY is not set", file=sys.stderr)
+        return 1
+    from melampo.models.openrouter import OverBudget
+    from melampo.reading import read_text
+    from melampo.reading.normalize import normalize_all as code_all
+    from melampo.reading.thesaurus import Thesaurus as Th
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    resume = getattr(args, "resume", None)
+    for name in ("context_readings.jsonl", "questions.jsonl"):
+        if resume is not None and (resume / name).exists() and (resume / name).resolve() != (args.out / name).resolve():
+            (args.out / name).write_text((resume / name).read_text("utf-8"), "utf-8")
+    jsonl = lambda p: [json.loads(x) for x in p.read_text("utf-8").splitlines() if x.strip()] if p.exists() else []  # noqa: E731
+    kept = {r["key"]: r["answer"] for r in jsonl(args.out / "questions.jsonl")}
+    done = {r["key"]: r for r in jsonl(args.out / "context_readings.jsonl")}
+    saving, lock, start = threading.Lock(), threading.Lock(), time.monotonic()
+
+    def chat_of(reader: str):
+        def chat(prompt: str) -> str:
+            key = hashlib.sha1((names[reader] + "\n" + prompt).encode()).hexdigest()
+            if key not in kept:
+                big = prompt.startswith(("You read", "You and another reader"))
+                answer, finish = router.chat(names[reader], prompt, reasoning=True,
+                                             max_tokens=60000 if big else sr.QUESTION_ROOM)
+                if finish == "error":
+                    answer, finish = router.chat(names[reader], prompt, reasoning=True,
+                                                 max_tokens=60000 if big else sr.QUESTION_ROOM)
+                if finish != "stop":
+                    raise RuntimeError(f"{reader}: {finish or 'no answer'}")
+                with saving:
+                    kept[key] = answer
+                    with (args.out / "questions.jsonl").open("a", encoding="utf-8") as f:
+                        f.write(json.dumps({"key": key, "reader": reader, "answer": answer},
+                                           ensure_ascii=False) + "\n")
+            return kept[key]
+        return chat
+
+    chats = {r: chat_of(r) for r in names}
+    knowledge = sr.load_knowledge(getattr(args, "uberon", None))
+    router.budget = max(0.0, args.budget - JUDGE_RESERVE)
+    stopped, not_read = "", []
+    keep = ("words", "name", "what", "site", "side", "state", "subject", "temporality", "quote", "category")
+
+    def one(t: dict) -> None:
+        nonlocal stopped
+        key = digest(t["case"], t["sentence"])
+        if key in done or stopped:
+            return
+        if time.monotonic() - start > args.minutes * 60:
+            stopped = stopped or "time"
+            return
+        try:
+            got = read_text([("", t["window"])], "case", chats, hpo=hpo, public=True, knowledge=knowledge)
+            coded = [card for card in got.get("cards", [])
+                     if not str(card.get("concept", {}).get("how", "")).startswith("not_coded")]
+            rows = [{"card": {k: card.get(k) for k in keep if card.get(k) not in (None, "")},
+                     "today": card["concept"].get("code", ""), "today_how": card["concept"].get("how", "")}
+                    for card in coded]
+            for directive, flags in DIRECTIVES.items():
+                copies = [{k: v for k, v in card.items() if k != "concept"} for card in coded]
+                withs = code_all(copies, "case", hpo, Th(), lambda r, p: chats[r](p), list(names), **flags)
+                for row, w in zip(rows, withs):
+                    row[directive] = w.get("code", "")
+            out_row = {"key": key, "case": t["case"], "sentence": t["sentence"], "status": got.get("status", ""),
+                       "cards": rows}
+        except OverBudget:
+            stopped = "budget"
+            return
+        except Exception as error:  # noqa: BLE001
+            with lock:
+                not_read.append(f"{t['case']}: {error}"[:200])
+            return
+        with lock:
+            done[key] = out_row
+            with (args.out / "context_readings.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps(out_row, ensure_ascii=False) + "\n")
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(one, texts))
+    router.budget = args.budget
+    cards = [row for r in done.values() for row in r.get("cards", [])]
+    complete = not stopped and len(done) >= len(texts) - len(not_read)
+    summary: dict = {"texts": len(texts), "read": len(done), "not_read": not_read, "cards": len(cards),
+                     "stopped": stopped}
+    if complete:
+        items: dict[str, dict] = {}
+        for row in cards:
+            for directive in DIRECTIVES:
+                item = context_item(row["card"], row["today"], row.get(directive, ""), hpo, terms)
+                if item:
+                    items.setdefault(item["key"], item)
+                    row.setdefault("items", {})[directive] = item["key"]
+        batch_all = sorted(list(items.values()) + controls, key=lambda i: i["key"])
+        for item in batch_all:
+            item["verdicts"] = {}
+        for k in range(0, len(batch_all), PER_QUESTION):
+            batch = batch_all[k:k + PER_QUESTION]
+            prompt = judge_prompt(batch, terms, defs, True)
+            try:
+                for name, model in judges.items():
+                    answer, finish = router.chat(model, prompt, reasoning=False, max_tokens=room)
+                    answers = read_answers(answer, len(batch)) if finish == "stop" else {}
+                    for n, item in enumerate(batch, start=1):
+                        if n in answers:
+                            item["verdicts"][name] = verdict(item, answers[n])
+            except OverBudget:
+                summary["stopped"] = "budget (judges)"
+                break
+        pair = [c for c in controls if len(c["verdicts"]) == len(judges) and len(set(c["verdicts"].values())) == 1]
+        wrong = sum(1 for c in pair if next(iter(c["verdicts"].values())) != "gold")
+        bound = upper_error_bound(wrong, len(pair)) if pair else 1.0
+        by: dict[str, dict] = {}
+        for directive in DIRECTIVES:
+            tally = {"same": 0, "won": 0, "lost": 0, "tie": 0}
+            for row in cards:
+                key = row.get("items", {}).get(directive)
+                got = {items[key]["verdicts"].get(j) for j in judges} if key else set()
+                agreed = got.pop() if len(got) == 1 else None
+                row.setdefault("outcomes", {})[directive] = outcome = context_outcome(
+                    row["today"], row.get(directive, ""), agreed)
+                tally[outcome] += 1
+            tally["sign_p"] = round(_mcnemar(tally["won"], tally["lost"]), 4)
+            tally["passes"] = bound < 0.02 and tally["won"] > tally["lost"] and tally["sign_p"] < 0.05
+            by[directive] = tally
+        summary.update({"judges_on_the_controls": {"agreed": len(pair), "wrong": wrong,
+                                                   "wrong_upper_95": round(bound, 4), "reliable": bound < 0.02},
+                        "directives": by})
+        with (args.out / "context.jsonl").open("w", encoding="utf-8") as f:     # the cases' words: never committed
+            for row in cards:
+                f.write(json.dumps({**row, "names": {k: terms.names.get(row.get(k, "") or "", "")
+                                                     for k in ("today", *DIRECTIVES)},
+                                    "verdicts": {d: items[k]["verdicts"] for d, k in row.get("items", {}).items()}},
+                                   ensure_ascii=False) + "\n")
+    else:
+        summary["to_resume"] = True
+    summary["spent"] = round(getattr(router, "cost", 0.0), 4)
+    (args.out / "context.json").write_text(json.dumps(summary, indent=1), "utf-8")
     print(json.dumps(summary, indent=1))
     return 0
 

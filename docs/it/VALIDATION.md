@@ -683,6 +683,26 @@ che i giudici danno alla direttiva, nessun codice dove i giudici dicono che il t
 persa: un codice diverso che danno al sinonimo, nessun codice dove il termine del sinonimo era giusto, ogni dubbio --
 test del segno esatto p < 0,05.
 
+**I codici nel contesto: tre direttive su ogni scheda letta (28 dicembre 2026)**: i primi 36 testi della misura
+rifatta (4,22 USD; poi fermata, il resto non letto) hanno mostrato che la lettura funziona: i frammenti del primo run
+sono diventati reperti interi («elevated lactate dehydrogenase», «incomplete right bundle branch block», «loss of
+lumbar lordosis»). Delle 18 schede nominate da un sinonimo a rischio, 10 hanno tenuto il codice, 1 è stata corretta
+(weakness, what «forza muscolare»: Muscle weakness), 7 sono rimaste senza codice, per due cause ricostruite dalle
+domande: lo stato della scheda («without eosinophilia», «no muscle atrophy»: i due interpreti hanno risposto nessuno
+con il termine giusto tra i candidati) e i candidati presi dal solo nome («progressive generalized weakness» letto
+come nome «weakness» e sede «generalized»: «Generalized muscle weakness» non c'era). Nella scelta tra i candidati gli
+interpreti hanno scelto un termine per il 35% dei 570 reperti chiesti. Altre due direttive, spente finché non sono
+misurate: `STATED_FINDING` (la domanda dice che un reperto assente o incerto si codifica come il reperto stesso, e il
+suo stato resta sulla scheda) e `WHOLE_CARD` (dopo i candidati di oggi, quelli delle parole del testo e della sede,
+fino ad altrettanti). La misura (`coding-bench`, modo `context`): 50 testi mai visti (esclusi i casi dei due run dei
+sinonimi, `data/reading/context_seen_cases.txt`), ognuno letto dalla procedura unica; ogni scheda concordata
+codificata come oggi e con ciascuna direttiva da sola; un codice cambiato deciso dai due giudici, alla cieca, tra 300
+controlli nascosti da BioCreative VIII Track 3 (reperti negati compresi; ai giudici è detto, come HPO annota i fenotipi
+esclusi, che un reperto negato si nomina con il suo termine). **Criterio, per ogni direttiva**: i giudici valgono e
+vince più schede di quante ne perda -- vinta: un codice che i giudici le danno rispetto a quello di oggi, un codice
+giusto dato dove oggi non c'era, un codice sbagliato evitato; persa: il contrario, e ogni dubbio -- test del segno
+esatto p < 0,05.
+
 ## 6. Limiti noti
 
 - Il codice di un reperto, misurato su corpora non visti (coding-bench, 24 dicembre 2026): 51 codici su 1.017
