@@ -255,6 +255,10 @@ In PARROT non resta un campione vario (62 item da 42 referti, soprattutto encefa
     un adattatore: su un campione nuovo il probe gira senza e con l'adattatore, con lo stesso manuale e la stessa
     memoria; l'adattatore entra se ogni criterio passa con esso e i suoi errori (in numero) sono meno; altrimenti
     resta fuori, e il motivo si scrive in `data/reading/training_log.yml`.
+  - Di questi, la memoria e gli adattatori servivano il lettore precedente alla procedura unica e sono stati tolti con
+    esso il 15 dicembre 2026 (nessun esempio verificato è dato agli interpreti dal 14 dicembre); anche il workflow
+    `reader-training-due`. L'addestramento degli interpreti della procedura unica è uno script nuovo con lo stesso nome
+    dal 29 dicembre 2026: «L'addestramento degli interpreti», più sotto.
 - **Che cos'è una classe dell'atlante, e i campioni estratti come allora** (11 novembre 2026). Una classe
   dell'atlante è una struttura se è ancorata a UBERON; una senza ancora UBERON il cui nome, senza il lato, è
   un'anomalia fenotipica di HPO è un reperto, e la sua sede è la struttura di cui HPO dice che l'anomalia è
@@ -672,7 +676,7 @@ non hanno dato codice a ragione, e il criterio li contava persi. La misura è ri
 decisione.
 
 **La misura rifatta (27 dicembre 2026)**: come si legge il testo di un paziente. 120 frasi mai viste (split train di
-MedCaseReasoning; esclusi i 254 casi del primo run, `data/reading/synonyms_seen_cases.txt`, solo identificativi), al
+MedCaseReasoning; esclusi i 254 casi del primo run, `data/reading/seen_cases.txt`, solo identificativi), al
 massimo 2 per sinonimo a rischio, ognuna letta con la frase prima e dopo dalla procedura unica (due interpreti, la
 conoscenza del lettore, accordo); le schede concordate nominate da un sinonimo a rischio sono codificate senza la
 direttiva (il termine del sinonimo) e con essa, e la domanda dei codici vede ogni scheda intera (stato, soggetto,
@@ -695,7 +699,7 @@ interpreti hanno scelto un termine per il 35% dei 570 reperti chiesti. Altre due
 misurate: `STATED_FINDING` (la domanda dice che un reperto assente o incerto si codifica come il reperto stesso, e il
 suo stato resta sulla scheda) e `WHOLE_CARD` (dopo i candidati di oggi, quelli delle parole del testo e della sede,
 fino ad altrettanti). La misura (`coding-bench`, modo `context`): 50 testi mai visti (esclusi i casi dei due run dei
-sinonimi, `data/reading/context_seen_cases.txt`), ognuno letto dalla procedura unica; ogni scheda concordata
+sinonimi, `data/reading/seen_cases.txt`), ognuno letto dalla procedura unica; ogni scheda concordata
 codificata come oggi e con ciascuna direttiva da sola; un codice cambiato deciso dai due giudici, alla cieca, tra 300
 controlli nascosti da BioCreative VIII Track 3 (reperti negati compresi; ai giudici è detto, come HPO annota i fenotipi
 esclusi, che un reperto negato si nomina con il suo termine). **Criterio, per ogni direttiva**: i giudici valgono e
@@ -747,6 +751,60 @@ fissato prima**: verdetti concordi errati sui controlli sotto il 2% (limite al 9
 quanto perda, test del segno p < 0,05; nulla resta non giudicato. La scelta di ogni interprete per ogni reperto si
 ricostruisce dalle risposte conservate (`choices.jsonl`), per distinguere un reperto lasciato senza codice da entrambi
 da uno che i due hanno codificato in modo diverso.
+
+**I codici nel contesto: il risultato (28 dicembre 2026, 0,34 USD)**: ogni reperto giudicato, 349 controlli decisi
+allo stesso modo dai due giudici. Nessuna delle quattro direttive ha superato il criterio:
+
+| Direttiva | Vinte | Perse | p |
+|---|---|---|---|
+| `STATED_FINDING` | 18 | 17 | 1,0 |
+| `WHOLE_CARD` | 14 | 15 | 1,0 |
+| `RISKY_SYNONYMS` | 2 | 4 | 0,69 |
+| `SEARCH_NAMES` | 34 | 26 | 0,37 |
+
+Nemmeno i giudici valevano: 7 errati sui controlli (limite 3,7%), 6 dei quali termini quasi equivalenti. Su uno stato
+detto sbagliato Claude Sonnet 5 ne ha accettati 38 su 80, Gemma 1. Le prime tre direttive sono state tolte il 29
+dicembre, con le loro misure (`coding-bench`, modi `synonyms` e `context`). `SEARCH_NAMES` ha dato un codice a 42
+reperti che non l'avevano (34 giusti, 1 sbagliato, 7 in dubbio); le altre sue perdite erano 18 codici di oggi lasciati
+o cambiati, perché i suoi candidati entravano nella prima domanda. **La causa dietro i reperti negati** viene prima dei
+codici: i due interpreti capiscono un risultato negativo e lo scrivono in campi diversi della scheda («negative» e
+presente; «positive» e assente), così il confronto ne svuota lo stato (33 schede su 605, circa 22 di esami negativi); e
+la domanda dei codici chiedeva un termine senza il suo stato.
+
+**Tre direttive, una alla volta (29 dicembre 2026)**, spente finché ciascuna non supera la sua misura
+(`scripts/directives_bench.py`, workflow `directives-bench`); in nessuna c'è un esempio:
+
+1. *form* -- `ONE_FORM` (`reading/prompt.py`) e la sezione 8 del manuale (`data/reading/manual_denied.md`: Kintsch
+   1998, capitolo 3; GA4GH Phenopacket Schema, `excluded`): nome, cosa e interpretazione dicono la cosa come se fosse
+   stata trovata, solo lo stato dice se il paziente ce l'ha;
+2. *state* -- `TERM_AND_STATE` (`reading/normalize.py`): il termine HPO e se il paziente ha ciò che il termine nomina,
+   decisi in una sola risposta da ogni interprete, con il manuale prima della domanda; lo stesso termine con due stati
+   tiene il termine e il suo stato è un dubbio; è un dubbio anche uno stato diverso da quello della scheda;
+3. *reserve* -- `SEARCH_NAMES`, ora solo per un reperto che ogni altro passo ha lasciato senza codice: non può più
+   cambiare un codice di oggi.
+
+Testi: 12 passaggi di casi pubblicati mai visti (MedCaseReasoning, parte train; uno per caso, esclusi i 332 casi delle
+misure precedenti, `data/reading/seen_cases.txt`), ciascuno con un risultato riferito come non trovato; *form* li legge
+due volte, *state* e *reserve* usano le sue letture. I giudici rispondono sì o no a un'affermazione, senza sapere quale
+modo l'ha data, tra 240 controlli di risposta nota (BioCreative VIII Track 3, 60 per tipo: presenti e assenti, detti
+giusti e sbagliati); lo stato lo giudica solo Gemma in *form*, entrambi i giudici altrove. **Criteri, fissati prima di
+ogni run**: i giudici valgono con i verdetti errati sui controlli sotto il 5% (limite al 95%; giudicano i due modi allo
+stesso modo, e non sono Melampo); *form*: meno stati svuotati, test esatto di Fisher p < 0,05, gli stati sbagliati e i
+reperti letti da un solo interprete non significativamente di più; *state* e *reserve*: più vinte che perse, test del
+segno esatto p < 0,05. Meno di 6 cambiamenti: «troppo pochi», nessuna decisione. **Superare la misura non accende la
+direttiva**: 12 testi non possono mostrare un errore sotto il 2%; ogni affermazione giudicata sbagliata si rilegge sulla
+sua frase, e l'effetto sulla diagnosi si misura a parte.
+
+**L'addestramento degli interpreti (29 dicembre 2026)**, `scripts/reader_training.py`, costruito e mai eseguito su dati
+di un paziente: non c'è ancora nessuna lettura confermata. Il criterio è quello di COMPLIANCE_RISK §5: sulle domande
+della parte di misura (un caso su cinque, mai addestrato) gli errori con l'adattatore sotto il 2% (limite al 95%), meno
+di quelli senza, nessuno nuovo; nessuna frase di addestramento restituita parola per parola quando se ne dà la prima
+metà, a meno che la restituisca anche il modello in uso. Anche senza nessun errore il limite chiede 149 conferme di
+misura, quindi circa 750 in tutto. Difetto trovato e corretto nelle righe preparate dal 27 novembre: una riga era la
+direttiva intera su una frase con una sola scheda come risposta, e una frase che afferma tre reperti avrebbe insegnato a
+scriverne uno; ora una riga è la domanda su un reperto a cui ogni interprete risponde già nel confronto. Lo script è
+stato eseguito una volta su un modello giocattolo con pesi casuali e frasi inventate, per verificare che addestri, senza
+rete, e scriva le impronte.
 
 ## 6. Limiti noti
 

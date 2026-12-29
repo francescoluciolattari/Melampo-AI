@@ -104,9 +104,10 @@ scheda confermata. (b) Le diagnosi confermate ammesse da `governance/confirmatio
 fonte diversa dal sistema (istologia, decorso, revisione indipendente); una diagnosi mancata perché un termine era
 letto male va in (a), un peso sbagliato in (b).
 
-**Come.** Un archivio, una procedura, un adattatore per modello: le stesse righe (la direttiva unica sulla frase
-de-identificata, la scheda confermata come risposta) addestrano ogni modello con la stessa ricetta (rango, passi,
-seme), su un computer dell'ospedale; l'adattatore non ne esce. I metodi che spostano un adattatore da un modello a
+**Come.** Un archivio, una procedura, un adattatore per modello: le stesse righe (la domanda su un reperto nella
+sua frase de-identificata, come la fa il confronto dei due interpreti, la scheda confermata come risposta) addestrano
+ogni modello con la stessa ricetta (`data/reading/training.yml`), su un computer dell'ospedale
+(`scripts/reader_training.py`, 29 dicembre 2026); l'adattatore non ne esce. I metodi che spostano un adattatore da un modello a
 un altro (Trans-LoRA, Cross-LoRA, CAST, PorTAL) possono solo avviare un addestramento: oggi sono provati tra
 architetture simili, non tra un ibrido Mamba MoE e un transformer denso, né su compiti clinici, e tengono nel caso
 migliore l'85-95% di un adattatore addestrato sul modello. **Da ricontrollare entro marzo 2027: PorTAL

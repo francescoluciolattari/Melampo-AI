@@ -211,10 +211,13 @@ class ConfirmationStore:
         return [ReadingConfirmation(**json.loads(x)) for x in self.path.read_text("utf-8").splitlines() if x.strip()]
 
     def rows(self, part: str = "train") -> list[dict]:
-        """The rows of one part: the one directive on the de-identified sentence, the confirmed card as answer.
-        "train": only confirmed records that passed the de-identification check; "measure": every confirmed one."""
+        """The rows of one part, each a question the one procedure of reading asks and its confirmed answer: a
+        finding named by the other reader in this sentence, read on one's own (``agreement.crosscheck_prompt``).
+        Until 29 December 2026 the row was the whole directive on the sentence with one card as answer: a sentence
+        that states three findings would have taught to write one. "train": only confirmed records that passed the
+        de-identification check; "measure": every confirmed one."""
         from melampo.reading import card as c
-        from melampo.reading.prompt import reading_prompt
+        from melampo.reading.agreement import crosscheck_prompt
 
         out = []
         for r in self.records():
@@ -223,8 +226,9 @@ class ConfirmationStore:
             answer = {k: r.card.get(k) for k in c.DESCRIPTION + c.STATEMENT["case"] if k != "measures"}
             answer["quote"] = r.sentence
             out.append({"case": r.case, "document": r.document, "doubt": r.doubt, "part": r.part,
-                        "prompt": [{"role": "user", "content": reading_prompt("case", [("", r.sentence)])}],
-                        "completion": [{"role": "assistant", "content": json.dumps([answer], ensure_ascii=False)}]})
+                        "prompt": [{"role": "user", "content": crosscheck_prompt("case", [answer], [])}],
+                        "completion": [{"role": "assistant", "content": json.dumps(
+                            [{"item": 1, "same_as": None, "card": answer}], ensure_ascii=False)}]})
         return out
 
 

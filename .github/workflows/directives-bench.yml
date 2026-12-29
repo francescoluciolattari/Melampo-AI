@@ -1,0 +1,82 @@
+name: directives-bench
+
+# One directive of the interpreters at a time, on texts never seen (29 December 2026; VALIDATION, "Three directives,
+# one at a time"): form (what a text denies written in one form, with the manual's section 8), then state (the HPO term
+# and whether the patient has it, decided together), then reserve (a finding left without a code looked up under other
+# names); state and reserve use the readings of form. The texts are public case reports, never committed. Estimate
+# first (no key, no cost); a run stops before `budget` and is resumed by the next one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "the directive measured, or its estimate (no cost)"
+        type: choice
+        options: [form-estimate, form, state-estimate, state, reserve-estimate, reserve]
+        default: form-estimate
+      budget:
+        description: "USD this run may spend (at most 5)"
+        default: "3.5"
+      texts:
+        description: "texts in all"
+        default: "12"
+
+permissions:
+  contents: read
+  actions: read         # what the last run left (its artifact)
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240      # the reading stops by itself after 200 minutes
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+      - run: uv sync --locked
+      - name: HPO, the atlas, the texts and the controls
+        run: |
+          set -e
+          curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
+          curl -sSL --fail -o uberon.obo https://github.com/obophenotype/uberon/releases/latest/download/uberon.obo
+          # MedCaseReasoning's train split (Wu et al. 2025; open-access case reports; published-cases reads test and
+          # val), its first file; BioCreative VIII Track 3 (physical examinations annotated with HPO by physicians,
+          # public, GPL-3.0), at a fixed commit. Never committed.
+          curl -sSL --fail -o train.parquet \
+            "https://huggingface.co/datasets/zou-lab/MedCaseReasoning/resolve/refs%2Fconvert%2Fparquet/default/train/0000.parquet"
+          uv run --no-project --with pyarrow python -c "import json, pyarrow.parquet as pq; rows = pq.read_table('train.parquet').to_pylist(); open('cases.jsonl', 'w').write(''.join(json.dumps(r, default=str) + '\\n' for r in rows)); print(len(rows), 'cases')"
+          git clone -q https://github.com/Ian-Campbell-Lab/Clinical-Genetics-Training-Data.git exam
+          git -C exam checkout -q ef223df1fd287c216d1e05bc8b0c2fa310ebf37e
+          sha256sum hp.obo uberon.obo train.parquet exam/Physical-Exam/*.tsv | tee sources.sha256
+      - name: What the last run left
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out
+          for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow directives-bench.yml --status completed \
+                        --limit 30 --json databaseId -q '.[].databaseId'); do
+            rm -rf prev && mkdir prev
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -n directives-bench -D prev || continue
+            if [ -s prev/questions.jsonl ]; then cp -r prev/. out/ && echo "resumed from run $id" && break; fi
+          done
+      - name: Measure
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          MODE: ${{ github.event.inputs.mode }}
+          BUDGET: ${{ github.event.inputs.budget }}
+          TEXTS: ${{ github.event.inputs.texts }}
+        run: |
+          set -o pipefail
+          cp sources.sha256 out/
+          awk -v b="$BUDGET" 'BEGIN{exit !(b+0 <= 5)}' || { echo "budget over 5 USD: refused"; exit 1; }
+          uv run --no-sync python scripts/directives_bench.py "$MODE" --hpo hp.obo --uberon uberon.obo \
+            --cases cases.jsonl --controls exam/Physical-Exam --out out --budget "$BUDGET" --texts "$TEXTS" \
+            2>&1 | tee out/run.log
+          cat "out/${MODE/-estimate/_estimate}.json" >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: directives-bench
+          path: out
+          if-no-files-found: error
+          retention-days: 30

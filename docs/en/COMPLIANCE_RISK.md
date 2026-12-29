@@ -103,9 +103,10 @@ confirmed diagnoses admitted by `governance/confirmation_registry.py`: a confirm
 system (histology, outcome, independent review); a diagnosis missed because a term was misread goes to (a), a weight
 that was wrong to (b).
 
-**How.** One archive, one procedure, one adapter per model: the same rows (the one directive on the de-identified
-sentence, the confirmed card as answer) train every model with the same recipe (rank, steps, seed), on a computer
-of the hospital; the adapter never leaves it. Methods that move an adapter from one model to another (Trans-LoRA,
+**How.** One archive, one procedure, one adapter per model: the same rows (the question on one finding in its
+de-identified sentence, as the comparison of the two interpreters asks it, the confirmed card as answer) train every
+model with the same recipe (`data/reading/training.yml`), on a computer of the hospital
+(`scripts/reader_training.py`, 29 December 2026); the adapter never leaves it. Methods that move an adapter from one model to another (Trans-LoRA,
 Cross-LoRA, CAST, PorTAL) may only start a training: today they are shown between similar architectures, not
 between a hybrid Mamba MoE and a dense transformer, nor on clinical tasks, and they keep 85-95% of an adapter
 trained on the model at best. **To check again by March 2027: PorTAL (portable task adaptation, July 2026) and

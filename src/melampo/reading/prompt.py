@@ -74,6 +74,20 @@ STATE = {
         "- nature: pathological, or physiological (a normal response, such as a raised heart rate with fever);\n"),
 }
 
+# (29 December 2026) off until measured. One form for what a text denies. The two interpreters understood every
+# negative result alike and wrote it in different fields ("negative" and present; "positive" and absent; "negative"
+# and absent): the comparison took it for a disagreement and emptied the state of 21 cards of the 95 in sentences
+# with a negative result (50 texts of the codes in context), and a finding without a state enters the case as
+# affirmed and uncertain. No example is given (the owner's rule): the principle, as the manual's section 8 has it.
+ONE_FORM = False
+FORM = (
+    "- one form for what is denied: name, what and interpretation say the thing the text speaks of as if it had been "
+    "found, and the state alone says whether the patient has it. A test, a culture, a stain or a serology that did "
+    "not find what it looks for states that thing, absent; its negative result is not a finding of its own that is "
+    "present. The denial is written in one place only, the state: never in the name, in what or in the "
+    "interpretation. A measured value or an examination described as normal denies nothing named: it is an "
+    "observation, with interpretation normal, present;\n")
+
 TASK = {
     "case": ("You read a document of one patient (a report, a note, a letter, in any language). List every finding "
              "it states about the patient or the family (symptoms, signs, laboratory values, imaging, endoscopic, "
@@ -87,15 +101,21 @@ TASK = {
 }
 
 
+def form_of_the_denied(context: str, one_form: bool | None = None) -> str:
+    """``FORM`` for a case when it is asked for (None: as ``ONE_FORM``), otherwise ""."""
+    return FORM if context == "case" and (ONE_FORM if one_form is None else one_form) else ""
+
+
 def reading_prompt(context: str, sections: list[tuple[str, str]], subject: str = "", knowledge: str = "",
-                   exam: str = "") -> str:
+                   exam: str = "", one_form: bool | None = None) -> str:
     """The directive for one text: the same description for every context, the context's statement, the one form.
     ``knowledge``: what this interpreter is given besides the text (``reading.knowledge``: the manual, the atlas,
     no examples since 14 December), never a reading of it; ``exam``: the exam, when the caller knows it (context only)."""
     if context not in c.CONTEXTS:
         raise ValueError(f"context {context!r}: one of {c.CONTEXTS}")
     text = "\n\n".join(f"## {t}\n{x}" if t else x for t, x in sections)
-    return (TASK[context].format(subject=subject or "the disease") + DESCRIBE + STATE[context]
+    form = form_of_the_denied(context, one_form)
+    return (TASK[context].format(subject=subject or "the disease") + DESCRIBE + STATE[context] + form
             + "- quote: ONE sentence or ONE table row copied word for word from the text, that states it.\n"
             "Every field takes ONE value from its list (never two joined, never a value of your own). Each object "
             "has exactly these fields, in this form:\n" + c.example(context) + "\n"

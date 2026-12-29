@@ -195,239 +195,61 @@ is_a: HP:0000118
 """
 
 
-def test_an_exact_synonym_whose_words_hpo_uses_elsewhere_is_chosen_in_context():
-    """25 December 2026: "weakness", exact synonym of Asthenia, is also in Muscle weakness and Facial weakness."""
-    terms = dp.Terms.from_obo(RISKY_OBO.splitlines())
+def test_the_term_and_whether_the_patient_has_it_are_decided_together():
+    """29 December 2026: a negative test, read "negative, present", is the positivity it denies, absent."""
+    from melampo.reading import normalize as nz
+
+    terms = dp.Terms.from_obo((OBO + """
+[Term]
+id: HP:0003493
+name: Antinuclear antibody positivity
+is_a: HP:0000118
+""").splitlines())
     hpo = HpoIndex(terms)
-    assert hpo.risky("weakness", "HP:0025406") and not hpo.risky("fits", "HP:0001250")
-    assert not hpo.risky("muscle weakness", "HP:0001324")       # a term's own name is never risky
-    card = {"name": "weakness", "what": "weakness", "quote": "Severe hypotonia, weakness and hyporeflexia."}
-    prompts = []
+    card = {"name": "negative antinuclear antibody", "what": "antinuclear antibody", "interpretation": "negative",
+            "state": "present", "quote": "Antinuclear antibody was negative."}
+    prompts, said = [], {"a": "absent", "b": "absent"}
 
     def ask(reader, prompt):
         prompts.append(prompt)
-        n = next(line for line in prompt.splitlines() if "Muscle weakness" in line).strip().split(".")[0]
-        return f'[{{"item": 1, "same": {int(n.split()[-1])}}}]'
+        return json.dumps([{"item": 1, "same": 1, "state": said[reader]}])
 
-    got = normalize_all([dict(card)], "case", hpo, Thesaurus(), ask, ["a", "b"], risky=True)
-    assert got[0]["code"] == "HP:0001324" and got[0]["how"] == "kind_of_in_context"
-    assert "Asthenia (HP:0025406)" in prompts[0]                 # the synonym's term, the first candidate
-    off = normalize_all([dict(card)], "case", hpo, Thesaurus(), ask, ["a", "b"], risky=False)
-    assert off[0] == {"concept": "HP:0025406", "code": "HP:0025406", "how": "hpo_name"}
+    def code(**flags):
+        return normalize_all([dict(card)], "case", hpo, Thesaurus(), ask, ["a", "b"], manual="THE MANUAL", **flags)[0]
 
-
-def test_the_risky_synonyms_measured_on_a_reading(tmp_path, monkeypatch):
-    """27 December 2026: each sentence is read first; the agreed cards named by a risky synonym are coded with the
-    directive and without it, the judges settle the differences and the findings left without a code."""
-    import json
-    import sys
-    import types
-
-    bench = _bench()
-    terms = dp.Terms.from_obo(RISKY_OBO.splitlines())
-    hpo = HpoIndex(terms)
-    sentence = "He had severe hypotonia, weakness and areflexia."
-    cases = [{"pmcid": "PMC1", "case_prompt": f"A boy was seen. {sentence} No fits."}]
-    mentions = bench.risky_mentions(cases, hpo)
-    assert [(m["words"], m["code"]) for m in mentions] == [("weakness", "HP:0025406")]
-    assert mentions[0]["window"] == f"A boy was seen. {sentence} No fits."
-    assert bench.risky_mentions(cases, hpo, skip={"PMC1"}) == []
-    (tmp_path / "cases.jsonl").write_text(json.dumps(cases[0]) + "\n")
-    exam = tmp_path / "exam"
-    exam.mkdir()
-    rows = ["StringID\tParticipantCount\tText\tTerm\tNegated\tSpans"]
-    rows += [f"id{i}\t1\tNEURO: muscle weakness\tHP:0001324\tNA\t7-22" for i in range(3)]
-    (exam / "train.tsv").write_text("\n".join(rows) + "\n")
-    card = {"words": "weakness", "name": "weakness", "category": "manifestation", "specific": True,
-            "what": "muscle strength", "interpretation": "decreased", "observed_by": "examination", "problem": "yes",
-            "problem_why": "a sign to explain", "part": "findings", "state": "present", "temporality": "current",
-            "subject": "patient", "quote": sentence}
-
-    class Router:
-        cost, key, budget = 0.0, "k", 0.0
-
-        def __init__(self, key, budget):
-            pass
-
-        def chat(self, model, prompt, reasoning=False, max_tokens=0):
-            if prompt.startswith("You read"):
-                return json.dumps([card]), "stop"
-            if model.startswith("judge"):       # the term the words name in the sentence: Muscle weakness
-                items = prompt.split("Item ")[1:]
-                got = [{"item": n, "answer": "A" if "\nA: Muscle weakness" in it else "B"}
-                       for n, it in enumerate(items, 1)]
-                return json.dumps(got), "stop"
-            if "Muscle weakness" in prompt and "most specific candidate" in prompt:
-                assert "muscle strength" in prompt          # the card whole: what the interpreters read
-                line = next(x for x in prompt.splitlines() if "Muscle weakness" in x)
-                return f'[{{"item": 1, "same": {int(line.strip().split(".")[0].split()[-1])}}}]', "stop"
-            return "[]", "stop"
-
-        def most(self, *a):
-            return 0.0
-
-        def room(self, *a):
-            return 100
-
-    fake = types.SimpleNamespace(READERS={"a": "reader-a", "b": "reader-b"}, JUDGES=(("x", "judge-x"),
-                                 ("y", "judge-y")), Router=Router, free_readers=lambda r: r)
-    monkeypatch.setitem(sys.modules, "reference_sources", fake)
-    monkeypatch.setattr(bench, "SEEN", tmp_path / "none.txt")
-    hp = tmp_path / "hp.obo"
-    hp.write_text(RISKY_OBO)
-    out = tmp_path / "out"
-    assert bench.main(["synonyms", "--hpo", str(hp), "--cases", str(tmp_path / "cases.jsonl"), "--controls",
-                       str(exam), "--out", str(out), "--budget", "1"]) == 0
-    got = json.loads((out / "synonyms.json").read_text())
-    assert got["findings_named_by_a_risky_synonym"] == 1
-    assert got["outcomes"]["won_different"] == 1 and got["outcomes"]["lost"] == 0
-    assert (out / "questions.jsonl").read_text().count("\n") >= 2         # every answer kept
-    again = tmp_path / "again"                      # resumed: nothing read twice
-    assert bench.main(["synonyms", "--hpo", str(hp), "--cases", str(tmp_path / "cases.jsonl"), "--controls",
-                       str(exam), "--out", str(again), "--budget", "1", "--resume", str(out)]) == 0
-    assert json.loads((again / "synonyms.json").read_text())["read"] == 1
+    assert code() == {"concept": "HP:0003493", "code": "HP:0003493", "how": "kind_of_in_context"}    # off: as today
+    assert nz.TOGETHER not in prompts[-1] and "THE MANUAL" not in prompts[-1]
+    got = code(together=True)
+    assert got["code"] == "HP:0003493" and got["state"] == "absent"
+    assert nz.TOGETHER in prompts[-1] and "THE MANUAL" in prompts[-1] and '"negative antinuclear' in prompts[-1]
+    said["b"] = "present"                                       # the same term, two states: the term, and a doubt
+    assert code(together=True)["state"] == ""
+    assert nz.TOGETHER not in nz.choice_prompt("publication", [(card, ["x"])], True, "THE MANUAL")
 
 
-def test_a_finding_left_without_a_code_is_lost_only_when_the_synonym_was_right():
-    bench = _bench()
-    judged = lambda kind, v: {"code": "HP:1", "with": "" if kind == "no_code" else "HP:2",  # noqa: E731
-                              "item": {"kind": kind, "verdicts": {"x": v, "y": v}}}
-    findings = [judged("no_code", "gold"), judged("no_code", "melampo"), judged("no_code", "neither"),
-                judged("difference", "melampo"), judged("difference", "both"),
-                {"code": "HP:1", "with": "HP:1"}, {"code": "HP:1", "with": "", "item": {"kind": "no_code",
-                                                                                     "verdicts": {"x": "gold"}}}]
-    got = bench.synonym_outcomes(findings, ["x", "y"])
-    assert (got["same"], got["won_no_code"], got["lost_no_code"], got["won_different"], got["tie_different"],
-            got["doubt"]) == (1, 2, 1, 1, 1, 1)
-    assert (got["won"], got["lost"]) == (3, 2)
+def test_the_state_said_with_the_term_reaches_the_case():
+    from melampo.clinical import case_graph as cg
+    from melampo.clinical.case_graph_builder import add_cards
 
+    def finding(card_state, doubts=(), **concept):
+        graph = cg.CaseGraph("c")
+        quote = "Antinuclear antibody was negative."
+        add_cards(graph, "note", quote, [{
+            "name": "antinuclear antibody", "words": "antinuclear antibody", "quote": quote, "state": card_state,
+            "category": "manifestation", "doubts": list(doubts),
+            "concept": {"concept": "HP:0003493", "code": "HP:0003493", "how": "kind_of_in_context", **concept}}])
+        [f] = graph.findings
+        return f.polarity, f.certainty, f.details.get("doubts", [])
 
-STATED_OBO = RISKY_OBO + """
-[Term]
-id: HP:0001880
-name: Increased total eosinophil count
-is_a: HP:0000118
-
-[Term]
-id: HP:0031891
-name: Decreased total eosinophil count
-is_a: HP:0000118
-"""
-
-
-def test_the_two_directives_of_the_codes_are_off_until_measured():
-    """28 December 2026: the state in the question, the candidates of the whole card."""
-    from melampo.reading import normalize as nz
-
-    card = {"name": "weakness", "what": "weakness", "words": "progressive generalized weakness",
-            "site": "generalized", "quote": "x"}
-    assert nz.STATED not in nz.choice_prompt("case", [(card, ["a"])])
-    assert nz.STATED in nz.choice_prompt("case", [(card, ["a"])], stated=True)
-    hpo = HpoIndex(dp.Terms.from_obo((RISKY_OBO + """
-[Term]
-id: HP:0003324
-name: Generalized muscle weakness
-is_a: HP:0001324
-""").splitlines()))
-    today = hpo.candidates(card, limit=2)
-    whole = hpo.candidates(card, limit=2, whole=True)
-    assert "HP:0003324" not in [t for t, _ in today] and whole[:len(today)] == today
-    assert "HP:0003324" in [t for t, _ in whole]
-
-
-def test_a_changed_code_is_won_or_lost_by_the_judges():
-    bench = _bench()
-    assert bench.context_outcome("HP:1", "HP:1", None) == "same"
-    assert bench.context_outcome("HP:1", "HP:2", "melampo") == "won"
-    assert bench.context_outcome("HP:1", "HP:2", "gold") == "lost"
-    assert bench.context_outcome("HP:1", "HP:2", "neither") == "tie"
-    assert bench.context_outcome("", "HP:2", "gold") == "won"          # a right code given
-    assert bench.context_outcome("", "HP:2", "neither") == "lost"      # a wrong code given
-    assert bench.context_outcome("HP:1", "", "both") == "lost"         # a right code lost
-    assert bench.context_outcome("HP:1", "", "melampo") == "won"       # a wrong code avoided
-    assert bench.context_outcome("HP:1", "", None) == "lost"           # in doubt
-
-
-def test_the_codes_in_context_measured_on_every_card_read(tmp_path, monkeypatch):
-    """28 December 2026: each card coded as today and with each directive alone; the judges settle the changes."""
-    import json
-    import sys
-    import types
-
-    bench = _bench()
-    sentence = "Blood counts were normal, without eosinophilia, and he had weakness."
-    cases = [{"pmcid": "PMC9", "case_prompt": f"A man was seen. {sentence} He went home."}]
-    (tmp_path / "cases.jsonl").write_text(json.dumps(cases[0]) + "\n")
-    exam = tmp_path / "exam"
-    exam.mkdir()
-    rows = ["StringID\tParticipantCount\tText\tTerm\tNegated\tSpans"]
-    rows += [f"id{i}\t1\tNEURO: muscle weakness\tHP:0001324\tNA\t7-22" for i in range(2)]
-    rows += ["id9\t1\tNEURO: no muscle weakness\tHP:0001324\tX\t10-25"]
-    (exam / "train.tsv").write_text("\n".join(rows) + "\n")
-    cards = [{"words": "without eosinophilia", "name": "eosinophilia", "category": "manifestation",
-              "specific": True, "what": "eosinophil count", "observed_by": "laboratory", "problem": "no",
-              "problem_why": "normal", "part": "findings", "state": "absent", "temporality": "current",
-              "subject": "patient", "quote": sentence},
-             {"words": "weakness", "name": "weakness", "category": "manifestation", "specific": True,
-              "what": "muscle strength", "observed_by": "history", "problem": "yes", "problem_why": "a symptom",
-              "part": "history", "state": "present", "temporality": "current", "subject": "patient",
-              "quote": sentence}]
-
-    class Router:
-        cost, key, budget = 0.0, "k", 0.0
-
-        def __init__(self, key, budget):
-            pass
-
-        def chat(self, model, prompt, reasoning=False, max_tokens=0):
-            if prompt.startswith("You read"):
-                return json.dumps(cards), "stop"
-            if model.startswith("judge"):
-                items = prompt.split("Item ")[1:]
-                good = ("Increased total eosinophil count", "Muscle weakness")
-                got = [{"item": n, "answer": "A" if any(f"\nA: {g}" in it for g in good) else "B"}
-                       for n, it in enumerate(items, 1)]
-                return json.dumps(got), "stop"
-            if "most specific candidate" in prompt:
-                answers = []
-                for n, block in enumerate(prompt.split("\n\n")[1:-1], 1):
-                    options = [x.strip() for x in block.splitlines() if x.startswith("   ") and x.strip()[0].isdigit()]
-                    pick = None
-                    for k, o in enumerate(options, 1):
-                        if ("Increased total eosinophil" in o and "stays on the card" in prompt) or \
-                                "Muscle weakness" in o:
-                            pick = k
-                    answers.append({"item": n, "same": pick})
-                return json.dumps(answers), "stop"
-            return "[]", "stop"
-
-        def most(self, *a):
-            return 0.0
-
-        def room(self, *a):
-            return 100
-
-    fake = types.SimpleNamespace(READERS={"a": "reader-a", "b": "reader-b"}, JUDGES=(("x", "judge-x"),
-                                 ("y", "judge-y")), Router=Router, free_readers=lambda r: r)
-    monkeypatch.setitem(sys.modules, "reference_sources", fake)
-    monkeypatch.setattr(bench, "CONTEXT_SEEN", tmp_path / "none.txt")
-    hp = tmp_path / "hp.obo"
-    hp.write_text(STATED_OBO)
-    out = tmp_path / "out"
-    assert bench.main(["context", "--hpo", str(hp), "--cases", str(tmp_path / "cases.jsonl"), "--controls",
-                       str(exam), "--out", str(out), "--budget", "1"]) == 0
-    got = json.loads((out / "context.json").read_text())
-    assert got["cards"] == 2
-    assert got["directives"]["stated"]["won"] == 1              # the absent eosinophilia coded, and right
-    assert got["directives"]["risky"]["won"] == 1               # weakness: Muscle weakness, not Asthenia
-    assert got["judges_on_the_controls"]["agreed"] >= 1
-    assert got["directives"]["stated"]["not_judged"] == 0
-    assert got["choices"]["texts"] == 1 and got["choices"]["by_way"]["today"]["none by all"] == 1
-    assert (out / "judge_answers.jsonl").exists()
+    assert finding(None, ["state"]) == (cg.AFFIRMED, "uncertain", ["state"])            # today: an emptied state
+    assert finding(None, ["state"], state="absent") == (cg.NEGATED, "certain", [])      # settled with the term
+    assert finding("absent", state="absent") == (cg.NEGATED, "certain", [])
+    assert finding("present", state="absent") == (cg.NEGATED, "uncertain", ["state_of_the_term_differs"])
+    assert finding("absent", state="") == (cg.NEGATED, "uncertain", ["state_of_the_term"])
 
 
 def test_the_interpreters_say_how_to_look_a_finding_up():
-    """28 December 2026: a name only searches; the interpreters then choose among HPO's terms as today."""
+    """28 December 2026, a reserve since 29 December: only for a finding without a code; a name only searches."""
     from melampo.reading.normalize import read_names
 
     terms = dp.Terms.from_obo((OBO + """
@@ -457,8 +279,12 @@ is_a: HP:0000118
         return f'[{{"item": 1, "same": {int(line.strip().split(".")[0])}}}]'
 
     got = normalize_all([card], "case", hpo, Thesaurus(), ask, ["a", "b"], search=True)
-    assert got[0]["code"] == "HP:0001259" and got[0]["how"] == "kind_of_in_context"
+    assert got[0]["code"] == "HP:0001259" and got[0]["how"] == "found_by_name"
     assert "1. Coma (HP:0001259)" in asked[-1]                  # the exact term of a name, first
+    fever = {**card, "name": "fever", "what": "fever"}          # a finding with a code is never looked up
+    asked.clear()
+    assert normalize_all([fever], "case", hpo, Thesaurus(), ask, ["a", "b"], search=True)[0]["how"] == "hpo_name"
+    assert asked == []
     assert normalize_all([card], "case", hpo, Thesaurus(), ask, ["a", "b"])[0]["code"] == ""   # off: not found
     assert read_names('[{"item": 1, "names": ["a", "b", "c", "d"]}, {"item": 9, "names": ["x"]}]', 2) == {
         1: ["a", "b", "c"]}
@@ -485,29 +311,3 @@ def test_an_answer_cut_is_asked_again_and_the_controls_stand_among_the_items(tmp
     assert all(len(i["verdicts"]) == 2 for i in items)
     first = json.loads((tmp_path / "judge_answers.jsonl").read_text().splitlines()[1])["items"]
     assert any(k.startswith("0") for k in first) and any(k.startswith("f") for k in first)
-
-
-def test_a_statement_says_the_state_of_the_card(tmp_path):
-    """28 December 2026: "negative antinuclear antibody", present, coded as a positivity the patient does not have."""
-    bench = _bench()
-    terms = dp.Terms.from_obo(RISKY_OBO.splitlines())
-    item = {"gold": "HP:0001324", "second": "HP:0025406", "gold_is_a": True, "state": "absent",
-            "subject": "family_member", "sentence": "No weakness in his father.", "words": "No weakness"}
-    prompt = bench.statement_prompt([item], terms, {})
-    assert "A: Muscle weakness -- absent in a family member" in prompt
-    exam = tmp_path / "exam"
-    exam.mkdir()
-    rows = ["StringID\tParticipantCount\tText\tTerm\tNegated\tSpans"]
-    rows += [f"p{i}\t1\tNEURO {i}: muscle weakness\tHP:0001324\tNA\t{8 + len(str(i - i))}-{23 + len(str(i - i))}"
-             for i in range(6)]
-    rows += [f"n{i}\t1\tNEURO {i}: no muscle weakness\tHP:0001324\tX\t9-27" for i in range(8)]
-    (exam / "train.tsv").write_text("\n".join(rows) + "\n")
-    hpo = HpoIndex(terms)
-    controls = bench.statement_controls(exam, terms, {}, hpo)
-    kinds = {(c["of"], c["state"], c["known"]) for c in controls}
-    assert ("wrong state", "present", "neither") in kinds           # a denied finding said present
-    assert ("right term, absent", "absent", "gold") in kinds
-    for c in controls:
-        c["verdicts"] = {"x": c["known"], "y": c["known"]}
-    got = bench.on_the_controls(controls, {"x": "", "y": ""})
-    assert got["wrong"] == 0 and got["agreed"] == sum(c["of"] not in bench.APART for c in controls)

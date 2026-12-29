@@ -109,7 +109,7 @@ def test_a_de_identified_sentence_trains_only_when_the_interpreters_read_it_to_t
     for r in (good, wrong, measured):
         store.add(r)
     [row] = store.rows("train")
-    assert json.loads(row["completion"][0]["content"])[0]["side"] == "left"
+    assert json.loads(row["completion"][0]["content"])[0]["card"]["side"] == "left"
     assert "[NOME] presenta ectasia" in row["prompt"][0]["content"]
     assert len(store.rows("measure")) == 1                               # measured, never trained
     with pytest.raises(ValueError):

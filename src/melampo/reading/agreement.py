@@ -32,6 +32,7 @@ from collections.abc import Callable
 from typing import Any
 
 from . import card as c
+from .prompt import form_of_the_denied
 
 COMPARED = ("category", "specific", "interpretation", "value", "threshold", "side", "observed_by", "part")
 # the fields every card must give (26 November 2026, declared after the seventh run: in 270 second readings one
@@ -141,10 +142,11 @@ def merged(cards: list[tuple[str, dict]], context: str) -> dict:
     return out
 
 
-def crosscheck_prompt(context: str, theirs: list[dict], mine: list[dict]) -> str:
+def crosscheck_prompt(context: str, theirs: list[dict], mine: list[dict], one_form: bool | None = None) -> str:
     """What one interpreter is shown: the findings only the other named (name and sentence), and its own not yet
     paired in those sentences (name and sentence), lettered."""
     where = "a document of one patient" if context == "case" else "a medical publication"
+    form = form_of_the_denied(context, one_form)
     first = "\n".join(f"{i}. \"{x.get('quote', '')}\" -- {x.get('name', '')}" for i, x in enumerate(theirs, 1))
     own = "\n".join(f"{_letter(j)}. {x.get('name', '')} -- \"{x.get('quote', '')}\""
                      for j, x in enumerate(mine)) or "(none)"
@@ -160,7 +162,7 @@ def crosscheck_prompt(context: str, theirs: list[dict], mine: list[dict]) -> str
             "your findings, as a list, when together they are this finding (\"radius and ulna fracture\" is your "
             "\"radius fracture\" and \"ulna fracture\"); otherwise your own card for it, read from its sentence, "
             "complete -- every field of this form, the category too:\n"
-            + c.example(context) + "\n"
+            + c.example(context) + "\n" + (f"In your card:\n{form}" if form else "") +
             "or null when the sentence does not state such a finding. "
             "Answer only JSON: [{\"item\": 1, \"same_as\": \"a\" or [\"a\", \"b\"] or null, \"card\": {...} or null}, "
             "...]")
@@ -233,7 +235,7 @@ def _named_alike(a: dict, b: dict) -> bool:
 
 def agree(readings: dict[str, list[dict]], context: str,
           ask: Callable[[str, str], str] | None = None,
-          expected: list[str] | None = None) -> tuple[list[dict], list[dict]]:
+          expected: list[str] | None = None, one_form: bool | None = None) -> tuple[list[dict], list[dict]]:
     """The agreed cards and every question asked. ``readings``: each interpreter's cards (``card.read``);
     ``ask(reader, prompt)``: the interpreter's answer (None: no question is asked, and cards with different names
     stay apart); ``expected``: every interpreter that should have read the text (25 November 2026, declared after
@@ -277,10 +279,10 @@ def agree(readings: dict[str, list[dict]], context: str,
         mine_b = near(left_b, B, A, left_a)      # B's unpaired cards in the sentences of A's unpaired ones
         mine_a = near(left_a, A, B, left_b)
         answer_b = read_crosscheck(ask(two, crosscheck_prompt(context, [A[i] for i in left_a],
-                                                              [B[j] for j in mine_b])) if left_a else "[]",
+                                                              [B[j] for j in mine_b], one_form)) if left_a else "[]",
                                    len(left_a), len(mine_b), context)
         answer_a = read_crosscheck(ask(one, crosscheck_prompt(context, [B[j] for j in left_b],
-                                                              [A[i] for i in mine_a])) if left_b else "[]",
+                                                              [A[i] for i in mine_a], one_form)) if left_b else "[]",
                                    len(left_b), len(mine_a), context)
         asked.append({"reader": two, "items": len(left_a), "answers": len(answer_b)})
         asked.append({"reader": one, "items": len(left_b), "answers": len(answer_a)})

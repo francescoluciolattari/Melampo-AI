@@ -156,6 +156,22 @@ def add_cards(graph: cg.CaseGraph, document_id: str, text: str, cards: Iterable[
                                         "image", "part", "part_heading", "problem_why") if card.get(k)}
         if doubts:
             details["doubts"] = doubts
+        if code and "state" in concept:
+            # the term and whether the patient has what it names, decided together (29 December 2026,
+            # ``normalize.TERM_AND_STATE``): the state of the coded finding is the term's. The two interpreters
+            # differing on it, or its difference from the state agreed on the card, is a doubt, never decided here
+            said = concept["state"]
+            if said and not state:
+                doubts = [d for d in doubts if d not in ("state", "state_given_by_one")]
+            elif not said:
+                doubts.append("state_of_the_term")
+            elif said != state:
+                doubts.append("state_of_the_term_differs")
+                details["card_state"] = state
+            state = said or state
+            details.pop("doubts", None)
+            if doubts:
+                details["doubts"] = doubts
         if code and concept.get("how"):     # how the code was given (24 December 2026): the step of the codes
             details["coded_how"] = str(concept["how"])      # measured on the diagnosis (published-cases)
         finding = cg.Finding(

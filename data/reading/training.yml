@@ -1,0 +1,13 @@
+# The recipe of the interpreters' adapters (LoRA, Hu et al. 2021), one for every model, recorded with each adapter
+# (``scripts/reader_training.py``; COMPLIANCE_RISK, section 5). Declared before the first training; a change is a new
+# recipe, measured like a new adapter. Nothing has been trained yet.
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: all-linear    # every architecture has its own names; the output layer is left out by PEFT
+epochs: 2
+learning_rate: 0.0001
+batch_size: 1
+gradient_accumulation: 16
+seed: 20261229

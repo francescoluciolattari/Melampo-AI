@@ -41,7 +41,8 @@ def objects(answer: str) -> list[dict] | None:
 def read_text(sections: list[tuple[str, str]], context: str, chats: dict[str, Callable[[str], str]], *,
               subject: str = "", hpo: HpoIndex | None = None, thesaurus: Thesaurus | None = None,
               evidence: dict | None = None, answers: dict[str, str] | None = None,
-              public: bool = False, knowledge: Any = None, exam: str = "") -> dict[str, Any]:
+              public: bool = False, knowledge: Any = None, exam: str = "",
+              one_form: bool | None = None) -> dict[str, Any]:
     """The reading of one text. ``chats``: interpreter name -> chat (prompt -> answer); for a patient's text every
     chat must be ``local_only``. ``public``: the text is a case of a public corpus, published de-identified for
     research (CT-RATE, Radiopaedia; 9 December 2026), read as a case and allowed to OpenRouter -- never a patient
@@ -49,7 +50,8 @@ def read_text(sections: list[tuple[str, str]], context: str, chats: dict[str, Ca
     same text is not asked again). ``knowledge``: a ``reading.knowledge.Knowledge`` -- what each interpreter is
     given besides the text, knowledge that holds whatever the text says: the manual and the atlas (12 December
     2026; no examples since 14 December). After the agreement, for every text, the reader's checks (``reading.checks``) empty, with a doubt, what it
-    knows for certain is not in the text. Returns the agreed cards, each with its concept, and what was asked."""
+    knows for certain is not in the text. ``one_form``: what is denied written in one form (None: as
+    ``prompt.ONE_FORM``). Returns the agreed cards, each with its concept, and what was asked."""
     if context not in c.CONTEXTS:
         raise ValueError(f"context {context!r}")
     if context == "case" and not public:
@@ -60,7 +62,8 @@ def read_text(sections: list[tuple[str, str]], context: str, chats: dict[str, Ca
     thesaurus = thesaurus if thesaurus is not None else Thesaurus()
     full = "\n".join(x for _, x in sections)
     given = knowledge.block(full, list(chats)) if knowledge is not None else {}
-    prompts = {name: reading_prompt(context, sections, subject, given.get(name, ""), exam) for name in chats}
+    prompts = {name: reading_prompt(context, sections, subject, given.get(name, ""), exam, one_form)
+               for name in chats}
     readings: dict[str, list[dict]] = {}
     out: dict[str, Any] = {"context": context, "format": {}, "not_read": {}, "asked": [], "cards": []}
     if knowledge is not None:
@@ -91,7 +94,7 @@ def read_text(sections: list[tuple[str, str]], context: str, chats: dict[str, Ca
     def ask(name: str, question: str) -> str:
         return chats[name](question)
 
-    agreed, asked = agree(readings, context, ask, expected=list(chats))
+    agreed, asked = agree(readings, context, ask, expected=list(chats), one_form=one_form)
     out["asked"] += asked
     from .checks import check, discordances
 
@@ -99,7 +102,8 @@ def read_text(sections: list[tuple[str, str]], context: str, chats: dict[str, Ca
     out["discordances"] = discordances(agreed, full)
     readers = list(chats)
     coded = [card for card in agreed if "one_interpreter" not in card["doubts"] and card.get("specific", True)]
-    concepts = normalize_all(coded, context, hpo, thesaurus, ask, readers, evidence, out["asked"])
+    concepts = normalize_all(coded, context, hpo, thesaurus, ask, readers, evidence, out["asked"],
+                             manual=getattr(knowledge, "manual", ""))
     by_id = {id(card): concept for card, concept in zip(coded, concepts)}
     for card in agreed:
         card["concept"] = by_id.get(id(card)) or {"concept": "", "code": "", "how": "not_coded:" + (

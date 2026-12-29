@@ -4,17 +4,23 @@ Only the reading the interpreters agree on is coded, and coding never decides wh
 the same code to three findings in four: codes that differ often mean the same thing). In order:
 
 1. the thesaurus already holds this label with this description: its concept;
-2. the name is HPO's own name or exact synonym of one term: that term (with ``RISKY_SYNONYMS``, 25 December 2026,
-   not an exact synonym whose words HPO also uses for terms outside its branch: its term is the first candidate of 3);
+2. the name is HPO's own name or exact synonym of one term: that term;
 3. otherwise the candidates sharing content words (the thesaurus's concepts and HPO's phenotypic terms) are shown
    to every interpreter, on its own, with the sentence: the reading is that candidate only when every interpreter
    chooses the same one (entity linking: candidates first, then the decision in context). A publication's finding
    takes only the same meaning, since its choice becomes a label of the thesaurus; a case's finding takes the most
    specific term it is a kind of (13 December 2026), and never writes the thesaurus;
-4. otherwise, from a publication, a new concept of the thesaurus; from a patient's document, no concept (the
+   With ``TERM_AND_STATE`` (29 December 2026, off until measured) the same answer says, of a case's finding, whether
+   the patient has what the term names;
+4. a case's finding still without a code is looked up under the names a clinician would use, and the interpreters
+   choose again among the terms found (``SEARCH_NAMES``, off until measured);
+5. otherwise, from a publication, a new concept of the thesaurus; from a patient's document, no concept (the
    finding keeps its words).
 
 A publication's agreed choice becomes a label of the thesaurus, with its sentence and the answers.
+
+Removed on 29 December 2026, their criterion not passed (VALIDATION, "The codes in context"): the risky synonyms, the
+candidates of the whole card, the directive on the findings stated absent.
 """
 
 from __future__ import annotations
@@ -29,29 +35,26 @@ from .thesaurus import Concept, Thesaurus
 
 CANDIDATES = 8
 ITEMS = 20          # findings in one question of the codes (23 December 2026)
-# (25 December 2026) off until measured: an exact synonym whose words HPO also uses for terms outside its branch
-# ("weakness", exact synonym of Asthenia, also in Muscle weakness, Facial weakness) is not taken as certain: its term
-# becomes the first candidate and the interpreters choose reading the sentence. As in comprehension: every meaning
-# of a word is first activated, the context then selects (Swinney 1979; Kintsch 1998, 5.1.2)
-RISKY_SYNONYMS = False
-# (28 December 2026) off until measured. A finding stated absent or uncertain is coded as the finding itself: in the
-# measure of the risky synonyms, "without eosinophilia" and "no muscle atrophy" were left without a code by both
-# interpreters with the right term among the candidates (Increased total eosinophil count): the question asks which
-# candidate "is this finding", and an absent finding did not seem to be "eosinophilia". Its state stays on the card.
-STATED_FINDING = False
-STATED = (" A finding stated absent or uncertain is coded as the finding itself: its state stays on the card "
-          "(\"without eosinophilia\" is coded as the eosinophilia that is absent).")
-# (28 December 2026) off until measured. The candidates of the whole card too: after today's (name and what), those
-# of the text's own words and the site, up to as many again. An interpreter wrote "progressive generalized weakness"
-# as the name "weakness" and the site "generalized", and "Generalized muscle weakness" was not among the candidates;
-# the whole card alone loses today's (Muscle weakness, Hemiparesis for "right-sided weakness").
-WHOLE_CARD = False
-# (28 December 2026) off until measured. The interpreters say how to look a finding up: each writes, for the findings
-# HPO's exact names did not code, up to three names under which a clinician would look it up in HPO; the candidates
-# of those names (their exact term first) join today's, and the interpreters then choose among HPO's terms as today.
-# A name only searches, it is never a code. In the measure of the codes in context, of 30 findings of the patients
-# left without a code the right term was mostly not among the 8 candidates sharing words with the card ("secondary
-# epilepsy": Secondary hyperparathyroidism, not Seizure; "semicoma": Hyperkalemia, not Stupor).
+# (29 December 2026) off until measured. The term and whether the patient has what it names, decided together, in one
+# answer, reading the sentence, the whole card and the manual. Until then the question asked for the term alone and the
+# state stayed on the card, written for the card's own words: a negative result, read rightly as "negative, present",
+# given the term of the positivity it denies, entered the case as a positivity the patient has. The proposition is the
+# term with its state (Kintsch 1998, chapter 3: a negation belongs to the predicate; Phenopacket: a feature looked for
+# and not found is that feature, excluded). No example is given.
+TERM_AND_STATE = False
+TOGETHER = (" Decide with it, in the same answer, whether the patient has what that candidate names, as the sentence "
+            "says: present, absent or uncertain. The state is said of the candidate as it is named, not of the "
+            "finding's own words: read the sentence and the whole finding, understand what is stated and what is "
+            "denied, then say both. A finding the patient does not have is still coded, by the term of what the "
+            "patient does not have, absent. A candidate that names something else than what the sentence affirms or "
+            "denies is not the finding, whatever its state.")
+STATES = ("present", "absent", "uncertain")
+# (28 December 2026; a reserve since 29 December) off until measured. How to look a finding up: only for a finding
+# of a case left without a code by everything above, each interpreter writes up to three names under which a clinician
+# would look it up in HPO; HPO is searched for those names, and the interpreters choose among the terms found with the
+# same question as before. A name only searches, it is never a code; a code given above is never asked again, so
+# never lost. (As first measured, its names joined the first question: 34 won, 26 lost, 18 of them codes of today
+# dropped or changed.)
 SEARCH_NAMES = False
 SEARCH = ("Findings agreed by two readers in sentences of a patient's case. For each, write up to three names "
           "under which a clinician would look it up in the Human Phenotype Ontology, among its phenotypic "
@@ -83,37 +86,6 @@ class HpoIndex:
                     if len(w) > 2:
                         self.words.setdefault(w, set()).add(term)
 
-    def risky(self, name: str, code: str) -> bool:
-        """``name`` is an exact synonym of ``code`` (no term's own name) whose words HPO also uses, whole, in the name
-        of a phenotypic term neither above nor below ``code``: the words alone do not say which term."""
-        if self.terms is None or not code:
-            return False
-        if getattr(self, "_risky", None) is None:
-            self._risky = self._risky_synonyms()
-        return self._risky.get(letters(name)) == code
-
-    def _risky_synonyms(self) -> dict[str, str]:
-        names: dict[str, str] = {}
-        by_word: dict[str, set[str]] = {}
-        for term, name in self.terms.names.items():
-            if term.startswith("HP:") and self._phenotype(term):
-                names[term] = letters(name)
-                for w in set(names[term].split()):
-                    by_word.setdefault(w, set()).add(term)
-        own = set(names.values())
-        out: dict[str, str] = {}
-        for term in names:
-            for synonym in self.terms.synonyms.get(term, []):
-                label = letters(synonym)
-                if not label or label in own:
-                    continue
-                pool = set.intersection(*[by_word.get(w, set()) for w in label.split()])
-                above = set(self.terms.ancestors(term))
-                if any(o != term and o not in above and term not in self.terms.ancestors(o)
-                       and f" {label} " in f" {names[o]} " for o in pool):
-                    out[label] = term
-        return out
-
     def _phenotype(self, term: str) -> bool:
         parents = getattr(self.terms, "parents", None)
         if not parents:                  # a vocabulary without its hierarchy: every term, as before
@@ -124,17 +96,13 @@ class HpoIndex:
         term = self.terms.find(name, prefix="HP:") if self.terms is not None and name else ""
         return term if term and self._phenotype(term) else ""
 
-    def candidates(self, card: dict, limit: int = CANDIDATES, whole: bool | None = None) -> list[tuple[str, str]]:
+    def candidates(self, card: dict, limit: int = CANDIDATES) -> list[tuple[str, str]]:
+        return self.named_like(f"{card.get('name', '')} {card.get('what', '')}", limit)
+
+    def named_like(self, text: str, limit: int = CANDIDATES) -> list[tuple[str, str]]:
+        """The terms sharing words with ``text``, the closest first."""
         if self.terms is None:
             return []
-        out = self._candidates(f"{card.get('name', '')} {card.get('what', '')}", limit)
-        if WHOLE_CARD if whole is None else whole:     # today's candidates, then those of the whole card
-            more = self._candidates(f"{card.get('name', '')} {card.get('what', '')} {card.get('words', '')} "
-                                    f"{card.get('site', '')}", limit)
-            out += [x for x in more if x not in out]
-        return out
-
-    def _candidates(self, text: str, limit: int) -> list[tuple[str, str]]:
         words = {w for w in letters(text).split() if len(w) > 2}
         count: dict[str, int] = {}
         for w in words:
@@ -147,9 +115,11 @@ class HpoIndex:
         return [(t, self.terms.names[t]) for t in best]
 
 
-def choice_prompt(context: str, items: list[tuple[dict, list[str]]], stated: bool | None = None) -> str:
+def choice_prompt(context: str, items: list[tuple[dict, list[str]]], together: bool | None = None,
+                  manual: str = "") -> str:
     """One question for a whole text: every agreed finding still without a code, with its sentence and its
-    candidates (25 November 2026, declared after the sixth run: one question per finding took 148 questions)."""
+    candidates (25 November 2026, declared after the sixth run: one question per finding took 148 questions).
+    ``together``: the state asked with the term (None: as ``TERM_AND_STATE``), the manual before the question."""
     where = "a document of one patient" if context == "case" else "a medical publication"
     blocks = []
     for i, (card, options) in enumerate(items, 1):
@@ -171,25 +141,45 @@ def choice_prompt(context: str, items: list[tuple[dict, list[str]]], stated: boo
     else:
         ask = ("which of its candidates is the same finding, the same thing with the same meaning (not a broader, "
                "narrower or related one)?")
-    if context == "case" and (STATED_FINDING if stated is None else stated):
-        ask += STATED
-    return (f"Findings agreed by two readers in sentences of {where}. For each, {ask}\n\n"
-            + "\n\n".join(blocks) + "\n\n"
-            "Answer only JSON: [{\"item\": 1, \"same\": the number of the candidate, or null when none is}, ...]")
+    both = with_state(context, together)
+    before = ("How a sentence states what it states (what the sources say; a rule of reading, not a reading of these "
+              f"sentences):\n{manual.strip()}\n\n" if both and manual else "")
+    form = ('{"item": 1, "same": the number of the candidate, or null when none is, "state": "present", "absent" or '
+            '"uncertain", or null when none is}' if both
+            else '{"item": 1, "same": the number of the candidate, or null when none is}')
+    return (f"{before}Findings agreed by two readers in sentences of {where}. For each, {ask}"
+            + (TOGETHER if both else "") + "\n\n" + "\n\n".join(blocks) + f"\n\nAnswer only JSON: [{form}, ...]")
 
 
-def read_choices(answer: str, sizes: list[int], key: str = "same") -> dict[int, int | None]:
-    """Each item's chosen number (``key``), or None; an item answered twice keeps its first answer."""
+def with_state(context: str, together: bool | None) -> bool:
+    return context == "case" and (TERM_AND_STATE if together is None else together)
+
+
+def read_states(answer: str, size: int) -> dict[int, str]:
+    """Each item's state ("" when it is none of the three), an item answered twice keeping its first answer."""
+    out: dict[int, str] = {}
+    for row in _rows(answer):
+        i = row.get("item")
+        if isinstance(i, int) and 1 <= i <= size and i - 1 not in out:
+            state = str(row.get("state") or "").strip().lower()
+            out[i - 1] = state if state in STATES else ""
+    return out
+
+
+def _rows(answer: str) -> list[dict]:
     text = re.sub(r"<think>.*?</think>", "", answer or "", flags=re.S)
     m = re.search(r"\[.*\]", text, re.S)
     try:
         rows = json.loads(m.group(0)) if m else []
     except json.JSONDecodeError:
-        rows = []
+        return []
+    return [x for x in rows if isinstance(x, dict)] if isinstance(rows, list) else []
+
+
+def read_choices(answer: str, sizes: list[int], key: str = "same") -> dict[int, int | None]:
+    """Each item's chosen number (``key``), or None; an item answered twice keeps its first answer."""
     out: dict[int, int | None] = {}
-    for row in rows if isinstance(rows, list) else []:
-        if not isinstance(row, dict):
-            continue
+    for row in _rows(answer):
         try:
             i = int(row.get("item")) - 1
         except (TypeError, ValueError):
@@ -212,11 +202,14 @@ def _add(thesaurus: Thesaurus, concept: Concept, card: dict, evidence: dict) -> 
 
 def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: Thesaurus,
                   ask: Callable[[str, str], str] | None, readers: list[str], evidence: dict | None = None,
-                  asked: list | None = None, risky: bool | None = None, stated: bool | None = None,
-                  whole: bool | None = None, search: bool | None = None) -> list[dict]:
+                  asked: list | None = None, together: bool | None = None, search: bool | None = None,
+                  manual: str = "") -> list[dict]:
     """The concept of each agreed card of one text: ``{"concept": id or "", "code": HPO id or "", "how": ...}``.
     The thesaurus and HPO's exact names first; the rest in one question per interpreter for the whole text. Only
-    a publication's reading (``context == "publication"``) writes to the thesaurus."""
+    a publication's reading (``context == "publication"``) writes to the thesaurus. With ``together`` (None: as
+    ``TERM_AND_STATE``) a code chosen in context has a ``state`` too, said of the term: the one both interpreters
+    gave, "" when they differ (the term stays, its state is a doubt). With ``search`` (None: as ``SEARCH_NAMES``)
+    what is still without a code is looked up under other names (``how``: "found_by_name")."""
     write = context == "publication"
     out: list[dict | None] = [None] * len(cards)
     pending: list[tuple[int, list[tuple[str, str, str]]]] = []
@@ -227,49 +220,31 @@ def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: The
             out[n] = {"concept": found.id, "code": found.code, "how": "thesaurus"}
             continue
         code = hpo.find(card.get("name", ""))
-        first: list[tuple[str, str, str]] = []
-        if code and (RISKY_SYNONYMS if risky is None else risky) and hpo.risky(card.get("name", ""), code):
-            first, code = [(code, code, f"{hpo.terms.names.get(code, code)} ({code})")], ""
         if code:
             concept = thesaurus.by_code(code) or Concept(code, hpo.terms.names.get(code, card.get("name", "")), code)
             if write:
                 _add(thesaurus, concept, card, {**ev, "how": "hpo_name"})
             out[n] = {"concept": concept.id, "code": code, "how": "hpo_name"}
             continue
-        options: list[tuple[str, str, str]] = list(first)
+        options: list[tuple[str, str, str]] = []
         for concept in thesaurus.candidates(card):
-            if any(o[1] and o[1] == concept.code for o in options):
-                continue
             options.append((concept.id, concept.code, concept.name + (f" ({concept.code})" if concept.code else "")))
-        for term, name in hpo.candidates(card, whole=whole):
+        for term, name in hpo.candidates(card):
             if not any(o[1] == term for o in options):
                 options.append((term, term, f"{name} ({term})"))
-        pending.append((n, options))
-    cap = 2 * CANDIDATES if (WHOLE_CARD if whole is None else whole) else CANDIDATES
-    if context == "case" and ask is not None and (SEARCH_NAMES if search is None else search):
-        cap = 3 * CANDIDATES            # today's, and those of up to three names (CANDIDATES // 2 each)
-        names: dict[int, list[str]] = {}
-        for start in range(0, len(pending), ITEMS):
-            _names([n for n, _ in pending[start:start + ITEMS]], cards, ask, readers, names, asked)
-        for k, (n, options) in enumerate(pending):
-            exact, near = [], []
-            for name in names.get(n, []):
-                code = hpo.find(name)
-                if code and hpo._phenotype(code):
-                    exact.append((code, code, f"{hpo.terms.names.get(code, code)} ({code})"))
-                near += [(t, t, f"{label} ({t})") for t, label in hpo._candidates(name, CANDIDATES // 2)]
-            head = first_of(options, hpo, cards[n], risky)     # a risky synonym's term stays first, then the
-            merged: list[tuple[str, str, str]] = []             # exact terms of the names, today's, the names'
-            for option in head + exact + options + near:
-                if not any((o[1] or o[0]) == (option[1] or option[0]) for o in merged):
-                    merged.append(option)
-            pending[k] = (n, merged)
-    pending = [(n, options[:cap]) for n, options in pending if options]
+        pending.append((n, options[:CANDIDATES]))
+    chosen = _Choice(cards, context, thesaurus, ask, readers, evidence, asked, write, out, together, manual)
     # (23 December 2026) at most ITEMS findings in one question: a GeneReviews chapter's 80 findings in one
     # question ran out of room ("length") with their reasoning
-    for start in range(0, len(pending) if ask is not None else 0, ITEMS):
-        _choose(pending[start:start + ITEMS], cards, context, thesaurus, ask, readers, evidence, asked, write, out,
-                stated)
+    chosen.all([(n, options) for n, options in pending if options],
+               "chosen_in_context" if write else "kind_of_in_context")
+    if context == "case" and ask is not None and (SEARCH_NAMES if search is None else search):
+        left = [(n, options) for n, options in pending if out[n] is None]      # the reserve: only what has no code
+        names: dict[int, list[str]] = {}
+        for start in range(0, len(left), ITEMS):
+            _names([n for n, _ in left[start:start + ITEMS]], cards, ask, readers, names, asked)
+        chosen.all([(n, found) for n, options in left if (found := _looked_up(names.get(n, []), options, hpo))],
+                   "found_by_name")
     for n, card in enumerate(cards):
         if out[n] is None:
             if write:
@@ -282,12 +257,18 @@ def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: The
     return out  # type: ignore[return-value]
 
 
-def first_of(options: list, hpo: HpoIndex, card: dict, risky: bool | None) -> list:
-    """The risky synonym's term, when it heads the options."""
-    code = hpo.find(card.get("name", ""))
-    if code and options and options[0][1] == code and (RISKY_SYNONYMS if risky is None else risky):
-        return options[:1]
-    return []
+def _looked_up(names: list[str], options: list, hpo: HpoIndex) -> list[tuple[str, str, str]]:
+    """The terms HPO has under some names: those called so first, then the closest of each name in turn (every name
+    has its own); none already refused in the first question."""
+    exact = [(code, hpo.terms.names.get(code, code)) for name in names if (code := hpo.find(name))]
+    near = [hpo.named_like(name, CANDIDATES) for name in names]
+    turns = [row[k] for k in range(CANDIDATES) for row in near if k < len(row)]
+    refused, out = {o[1] for o in options}, []
+    for term, label in exact + turns:
+        if term not in refused:
+            refused.add(term)
+            out.append((term, term, f"{label} ({term})"))
+    return out[:CANDIDATES]
 
 
 def read_names(answer: str, size: int) -> dict[int, list[str]]:
@@ -331,50 +312,68 @@ def _names(indexes: list[int], cards: list[dict], ask, readers: list[str], names
             pool = names.setdefault(indexes[k - 1], [])
             pool += [x for x in got if x.lower() not in {y.lower() for y in pool}]
     if asked is not None:
-        asked.append({"names": len(indexes)})
+        asked.append({"names": len(indexes), "of": {n: names.get(n, []) for n in indexes}})
 
 
-def _choose(pending, cards, context, thesaurus, ask, readers, evidence, asked, write, out, stated=None) -> None:
-    """One question per interpreter for some findings of a text; each chosen code into ``out``."""
-    if not pending:
-        return
-    prompt = choice_prompt(context, [(cards[n], [o[2] for o in opts]) for n, opts in pending], stated)
-    sizes = [len(opts) for _, opts in pending]
-    try:
-        raw = {r: ask(r, prompt) for r in readers}
-    except RuntimeError as error:
-        # (24 December 2026) a question out of room ("length") is asked again in two halves; a single finding
-        # still out of room keeps its words, and is counted
-        if "length" not in str(error):
-            raise
-        if len(pending) == 1:
-            if asked is not None:
-                asked.append({"choices": 1, "out_of_room": True})
+class _Choice:
+    """The question of the candidates, asked for the findings of a text; each chosen code into ``out``."""
+
+    def __init__(self, cards, context, thesaurus, ask, readers, evidence, asked, write, out, together, manual):
+        self.cards, self.context, self.thesaurus, self.ask, self.readers = cards, context, thesaurus, ask, readers
+        self.evidence, self.asked, self.write, self.out = evidence, asked, write, out
+        self.together, self.manual = with_state(context, together), manual
+
+    def all(self, pending, how: str) -> None:
+        for start in range(0, len(pending) if self.ask is not None else 0, ITEMS):
+            self.some(pending[start:start + ITEMS], how)
+
+    def some(self, pending, how: str) -> None:
+        """One question per interpreter for some findings."""
+        cards, readers, asked = self.cards, self.readers, self.asked
+        prompt = choice_prompt(self.context, [(cards[n], [o[2] for o in opts]) for n, opts in pending],
+                               self.together, self.manual)
+        sizes = [len(opts) for _, opts in pending]
+        try:
+            raw = {r: self.ask(r, prompt) for r in readers}
+        except RuntimeError as error:
+            # (24 December 2026) a question out of room ("length") is asked again in two halves; a single finding
+            # still out of room keeps its words, and is counted
+            if "length" not in str(error):
+                raise
+            if len(pending) == 1:
+                if asked is not None:
+                    asked.append({"choices": 1, "out_of_room": True})
+                return
+            half = len(pending) // 2
+            for part in (pending[:half], pending[half:]):
+                self.some(part, how)
             return
-        half = len(pending) // 2
-        for part in (pending[:half], pending[half:]):
-            _choose(part, cards, context, thesaurus, ask, readers, evidence, asked, write, out, stated)
-        return
-    answers = {r: read_choices(raw[r], sizes) for r in readers}
-    if asked is not None:
-        # each interpreter's choice for each finding ("" for none), for a bench that looks for the cause of a finding
-        # left without a code (28 December 2026)
-        asked.append({"choices": len(pending), "answers": {r: len(a) for r, a in answers.items()},
-                      "findings": [{"card": n, "candidates": [o[1] or o[0] for o in opts],
-                                    "picks": {r: (opts[answers[r][k] - 1][1] or opts[answers[r][k] - 1][0])
-                                              if answers[r].get(k) else "" for r in readers}}
-                                   for k, (n, opts) in enumerate(pending)]})
-    for k, (n, opts) in enumerate(pending):
-        chosen = {answers[r].get(k) for r in readers}
-        if len(chosen) == 1 and None not in chosen:
+        answers = {r: read_choices(raw[r], sizes) for r in readers}
+        states = {r: read_states(raw[r], len(pending)) if self.together else {} for r in readers}
+        if asked is not None:
+            # each interpreter's choice for each finding ("" for none), for a bench that looks for the cause of a
+            # finding left without a code (28 December 2026)
+            asked.append({"choices": len(pending), "answers": {r: len(a) for r, a in answers.items()}, "how": how,
+                          "findings": [{"card": n, "candidates": [o[1] or o[0] for o in opts],
+                                        "picks": {r: (opts[answers[r][k] - 1][1] or opts[answers[r][k] - 1][0])
+                                                  if answers[r].get(k) else "" for r in readers},
+                                        **({"states": {r: states[r].get(k, "") for r in readers}}
+                                           if self.together else {})}
+                                       for k, (n, opts) in enumerate(pending)]})
+        for k, (n, opts) in enumerate(pending):
+            chosen = {answers[r].get(k) for r in readers}
+            if len(chosen) != 1 or None in chosen:
+                continue
             cid, code, shown = opts[chosen.pop() - 1]
-            concept = thesaurus.concepts.get(cid) or Concept(cid, shown.rsplit(" (", 1)[0], code)
-            if write:
-                _add(thesaurus, concept, cards[n], {**(evidence or {}), "quote": cards[n].get("quote", ""),
-                                                    "readers": readers, "how": "chosen_in_context",
-                                                    "answers": {r: answers[r].get(k) for r in readers}})
-            out[n] = {"concept": concept.id, "code": code,
-                      "how": "chosen_in_context" if write else "kind_of_in_context"}
+            concept = self.thesaurus.concepts.get(cid) or Concept(cid, shown.rsplit(" (", 1)[0], code)
+            if self.write:
+                _add(self.thesaurus, concept, cards[n], {**(self.evidence or {}), "quote": cards[n].get("quote", ""),
+                                                         "readers": readers, "how": how,
+                                                         "answers": {r: answers[r].get(k) for r in readers}})
+            self.out[n] = {"concept": concept.id, "code": code, "how": how}
+            if self.together:
+                said = {states[r].get(k, "") for r in readers}
+                self.out[n]["state"] = said.pop() if len(said) == 1 else ""
 
 
 def normalize(card: dict, context: str, hpo: HpoIndex, thesaurus: Thesaurus,
@@ -384,4 +383,4 @@ def normalize(card: dict, context: str, hpo: HpoIndex, thesaurus: Thesaurus,
     return normalize_all([card], context, hpo, thesaurus, ask, readers, evidence, asked)[0]
 
 
-__all__ = ["HpoIndex", "choice_prompt", "normalize", "normalize_all", "read_choices"]
+__all__ = ["HpoIndex", "choice_prompt", "normalize", "normalize_all", "read_choices", "read_states"]

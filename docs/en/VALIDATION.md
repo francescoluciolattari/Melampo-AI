@@ -248,6 +248,10 @@ PARROT has no varied sample left (62 items from 42 reports, mostly brain and aor
     exists: on a new sample, the probe runs without and with the adapter, with the same manual and memory; the
     adapter enters if every criterion passes with it and its errors (as counts) are fewer; otherwise it stays
     out, and the reason is written in `data/reading/training_log.yml`.
+  - Of these, the memory and the adapters served the reader before the one procedure and were removed with it on 15
+    December 2026 (no verified example is given to the interpreters since 14 December); the workflow
+    `reader-training-due` too. The training of the interpreters of the one procedure is a new script with the same
+    name since 29 December 2026: "The training of the interpreters" below.
 - **What a class of the atlas is, and the samples drawn as they were** (11 November 2026). A class of the
   atlas is a structure if it is anchored to UBERON; one with no UBERON anchor whose name, without its side, is a
   phenotypic abnormality of HPO is a finding, whose site is the structure HPO says the abnormality is of
@@ -636,7 +640,7 @@ weakness"), 20 hypotheses, another person's findings or a vaccine, 6 findings wh
 and the criterion counted them lost. The measure is rebuilt; its result is not a decision.
 
 **The measure rebuilt (27 December 2026)**: as a patient's text is read. 120 sentences never seen (MedCaseReasoning's
-train split; the first run's 254 cases left out, `data/reading/synonyms_seen_cases.txt`, identifiers only), at most 2
+train split; the first run's 254 cases left out, `data/reading/seen_cases.txt`, identifiers only), at most 2
 for each risky synonym, each read with the sentence before and after it by the one procedure (two interpreters, the
 reader's knowledge, agreement); the agreed cards named by a risky synonym are coded without the directive (the
 synonym's term) and with it, the question of the codes seeing each card whole (state, subject, what, site). The
@@ -658,7 +662,7 @@ chose a term for 35% of the 570 findings asked. Two more directives, off until m
 question says a finding stated absent or uncertain is coded as the finding itself, its state staying on the card)
 and `WHOLE_CARD` (after today's candidates, those of the text's own words and the site, up to as many again). The
 measure (`coding-bench`, mode `context`): 50 texts never seen (the cases of both synonyms runs left out,
-`data/reading/context_seen_cases.txt`), each read by the one procedure; every agreed card coded as today and with
+`data/reading/seen_cases.txt`), each read by the one procedure; every agreed card coded as today and with
 each directive alone; a changed code settled by the two judges, blind, among 300 hidden controls from BioCreative
 VIII Track 3 (denied findings included; the judges told, as HPO annotates excluded phenotypes, that a denied finding
 is named by its own term). **Criterion, for each directive**: the judges count and it wins more cards than it loses
@@ -707,6 +711,58 @@ reported apart, their known answer not certain. **The criterion is the one fixed
 the controls under 2% (95% bound); each directive won more than lost, sign test p < 0.05; nothing left unjudged. Each
 interpreter's choice for every finding is rebuilt from the answers kept (`choices.jsonl`), to tell a finding left
 without a code by both from one the two coded differently.
+
+**The codes in context: the result (28 December 2026, 0.34 USD)**: every finding judged, 349 controls settled by both
+judges alike. None of the four directives passed:
+
+| Directive | Won | Lost | p |
+|---|---|---|---|
+| `STATED_FINDING` | 18 | 17 | 1.0 |
+| `WHOLE_CARD` | 14 | 15 | 1.0 |
+| `RISKY_SYNONYMS` | 2 | 4 | 0.69 |
+| `SEARCH_NAMES` | 34 | 26 | 0.37 |
+
+The judges did not count either: 7 wrong on the controls (bound 3.7%), 6 of them terms nearly equivalent. On a state
+said wrong Claude Sonnet 5 accepted 38 of 80, Gemma 1. The first three directives were removed on 29 December, with
+their measures (`coding-bench`, modes `synonyms` and `context`). `SEARCH_NAMES` gave a code to 42 findings that had
+none (34 right, 1 wrong, 7 in doubt); its other losses were 18 codes of today dropped or changed, because its
+candidates joined the first question. **The cause behind the denied findings** is before the codes: both interpreters
+understand a negative result, and write it in different fields of the card ("negative" and present; "positive" and
+absent), so the comparison empties its state (33 of 605 cards, about 22 of them negative tests); and the question of
+the codes asked for a term without its state.
+
+**Three directives, one at a time (29 December 2026)**, off until each passes its own measure
+(`scripts/directives_bench.py`, workflow `directives-bench`); no example is given in any of them:
+
+1. *form* -- `ONE_FORM` (`reading/prompt.py`) and section 8 of the manual (`data/reading/manual_denied.md`: Kintsch
+   1998, chapter 3; GA4GH Phenopacket Schema, `excluded`): name, what and interpretation say the thing as if found,
+   the state alone says whether the patient has it;
+2. *state* -- `TERM_AND_STATE` (`reading/normalize.py`): the HPO term and whether the patient has what it names,
+   decided in one answer by each interpreter, the manual before the question; the same term with two states keeps the
+   term, its state a doubt; a state that differs from the card's is a doubt too;
+3. *reserve* -- `SEARCH_NAMES`, now only for a finding every other step left without a code: it can no longer change a
+   code of today.
+
+Texts: 12 passages of case reports never seen (MedCaseReasoning's train split; one for each case, the 332 cases of the
+earlier measures left out, `data/reading/seen_cases.txt`), each with a result reported as not found; *form* reads them
+twice, *state* and *reserve* use its readings. The judges answer yes or no to one statement, not knowing which way gave
+it, among 240 controls of known answer (BioCreative VIII Track 3, 60 for each kind: present and absent, said rightly
+and wrongly); the state is judged by Gemma alone in *form*, by both judges elsewhere. **Criteria, fixed before any
+run**: the judges count with wrong verdicts on the controls under 5% (95% bound; they judge both ways alike, and are
+not Melampo); *form*: fewer emptied states, Fisher's exact test p < 0.05, the wrong states and the findings read by one
+interpreter alone not significantly more; *state* and *reserve*: more won than lost, exact sign test p < 0.05. Fewer
+than 6 changes: "too few", no decision. **A pass is not the switch**: 12 texts cannot show an error rate under 2%; every
+statement judged wrong is read again on its sentence, and the effect on the diagnosis is measured apart.
+
+**The training of the interpreters (29 December 2026)**, `scripts/reader_training.py`, built and never run on a
+patient's data: there is no confirmed reading yet. The criterion is that of COMPLIANCE_RISK §5: on the questions of the
+measuring part (one case in five, never trained on) the errors with the adapter under 2% (95% bound), fewer than
+without it, none new; no training sentence returned word for word when its first half is given, unless the model in use
+returns it too. With no error at all the bound asks for 149 measured confirmations, so about 750 in all. Defect found
+and corrected in the rows prepared since 27 November: a row was the whole directive on a sentence with one card as its
+answer, and a sentence stating three findings would have taught to write one; a row is now the question on one finding
+that each interpreter already answers in the comparison. The script was run once on a toy model of random weights and
+invented sentences, to verify that it trains, offline, and writes the fingerprints.
 
 ## 6. Known limits
 

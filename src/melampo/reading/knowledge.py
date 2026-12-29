@@ -29,11 +29,13 @@ side, as a check after the reading (``reading.checks``).
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass, field
 from typing import Any
 
 from ..memory import reading_memory as rm
+from . import prompt
 
 
 @dataclass
@@ -45,15 +47,17 @@ class Knowledge:
     _organ_ids: dict[str, str] = field(default_factory=dict)
 
     @classmethod
-    def load(cls, uberon: Any = None, manual: bool = True) -> Knowledge:
-        """``uberon``: path of ``uberon.obo`` (or None: no atlas)."""
+    def load(cls, uberon: Any = None, manual: bool = True, one_form: bool | None = None) -> Knowledge:
+        """``uberon``: path of ``uberon.obo`` (or None: no atlas). ``one_form``: the manual with its section 8, on
+        what is denied (None: as ``prompt.ONE_FORM``)."""
+        denied = prompt.ONE_FORM if one_form is None else one_form
         anatomy, names = None, {}
         if uberon:
             from .anatomy import Anatomy
 
             anatomy = Anatomy.from_uberon(uberon)
             names = dict(getattr(anatomy.uberon, "labels", {}) or {})
-        return cls(rm.manual_text() if manual else "", anatomy, names)
+        return cls(rm.manual_text(denied=denied) if manual else "", anatomy, names)
 
     def _organ_of(self, uid: str) -> str:
         """The nearest organ (UBERON's ``organ_slim``) the structure is a part of: reached through at least one
@@ -128,7 +132,7 @@ class Knowledge:
         return out
 
     def version(self) -> dict[str, Any]:
-        return {"manual": rm.manual_version() if self.manual else "", "atlas": self.anatomy is not None}
+        return {"manual": hashlib.sha256(self.manual.encode("utf-8")).hexdigest()[:12] if self.manual else "", "atlas": self.anatomy is not None}
 
 
 __all__ = ["Knowledge"]

@@ -80,12 +80,12 @@ def reports(rows: list[dict], count: int = NOTES, start: int = 0) -> list[dict]:
     return out
 
 
-def load_knowledge(uberon: Path | None):
+def load_knowledge(uberon: Path | None, one_form: bool | None = None):
     """The knowledge of the interpreters (``reading.knowledge``): the manual, and the atlas when ``uberon`` is
-    given. No examples since 14 December 2026."""
+    given. No examples since 14 December 2026. ``one_form``: the manual with its section 8 (None: as in place)."""
     from melampo.reading.knowledge import Knowledge
 
-    return Knowledge.load(uberon)
+    return Knowledge.load(uberon, one_form=one_form)
 
 
 def estimate(notes: list[dict], free: bool = False) -> dict:
