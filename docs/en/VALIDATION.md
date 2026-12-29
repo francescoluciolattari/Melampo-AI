@@ -735,16 +735,16 @@ the codes asked for a term without its state.
 (`scripts/directives_bench.py`, workflow `directives-bench`); no example is given in any of them:
 
 1. *form* -- `ONE_FORM` (`reading/prompt.py`) and section 8 of the manual (`data/reading/manual_denied.md`: Kintsch
-   1998, chapter 3; GA4GH Phenopacket Schema, `excluded`): name, what and interpretation say the thing as if found,
-   the state alone says whether the patient has it;
+   1998, chapter 3; GA4GH Phenopacket Schema; Altman and Bland 1994): the result of a test is one finding, written as
+   the result (first wording withdrawn, below);
 2. *state* -- `TERM_AND_STATE` (`reading/normalize.py`): the HPO term and whether the patient has what it names,
    decided in one answer by each interpreter, the manual before the question; the same term with two states keeps the
-   term, its state a doubt; a state that differs from the card's is a doubt too;
+   term, its state a doubt; the card's own state, said of its own words, is kept beside it;
 3. *reserve* -- `SEARCH_NAMES`, now only for a finding every other step left without a code: it can no longer change a
    code of today.
 
 Texts: 12 passages of case reports never seen (MedCaseReasoning's train split; one for each case, the 332 cases of the
-earlier measures left out, `data/reading/seen_cases.txt`), each with a result reported as not found; *form* reads them
+earlier measures then left out, `data/reading/seen_cases.txt`), each with a result reported as not found; *form* reads them
 twice, *state* and *reserve* use its readings. The judges answer yes or no to one statement, not knowing which way gave
 it, among 240 controls of known answer (BioCreative VIII Track 3, 60 for each kind: present and absent, said rightly
 and wrongly); the state is judged by Gemma alone in *form*, by both judges elsewhere. **Criteria, fixed before any
@@ -753,6 +753,20 @@ not Melampo); *form*: fewer emptied states, Fisher's exact test p < 0.05, the wr
 interpreter alone not significantly more; *state* and *reserve*: more won than lost, exact sign test p < 0.05. Fewer
 than 6 changes: "too few", no decision. **A pass is not the switch**: 12 texts cannot show an error rate under 2%; every
 statement judged wrong is read again on its sentence, and the effect on the diagnosis is measured apart.
+
+**The first wording of *form* withdrawn (29 December 2026, 3.00 USD)**: 11 of the 12 texts read both ways, then the
+budget; nothing judged, and not completed. The findings with an emptied state did not decrease clearly (5 of 75 today, 4
+of 85 with the directive); the negations written in the interpretation did (12 to 1). The reason to withdraw it is
+another: asked for "the thing the test looks for, absent", both interpreters wrote statements the text does not make --
+from a negative Mantoux test, tuberculosis absent; from negative cultures, bacteremia and bacteriuria absent; from
+negative serologies, HIV, hepatitis B and hepatitis C infection absent: 6 findings in 2 texts, 5 of them with an HPO
+code, some beside a second finding for the same test. The error was in the directive and in section 8 of the manual, not
+in the reading: a negative result is not the absence of the disease (Altman and Bland, BMJ 1994;309:102), and the
+Phenopacket Schema records a test's result as a measurement, not as an excluded feature. Both are rewritten: the result
+of a test is one finding, the test with its result; a disease is written only when the text speaks of it. They were
+never on for a patient. The new wording is to be measured on new texts (the 11 read are among the 343 left out).
+**On these texts today's reading gave no code to any negative test**: an emptied state did not reach a coded finding, so
+its effect on the diagnosis is to be shown before spending more on it.
 
 **The training of the interpreters (29 December 2026)**, `scripts/reader_training.py`, built and never run on a
 patient's data: there is no confirmed reading yet. The criterion is that of COMPLIANCE_RISK §5: on the questions of the

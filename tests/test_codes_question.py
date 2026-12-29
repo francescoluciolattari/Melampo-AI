@@ -244,7 +244,7 @@ def test_the_state_said_with_the_term_reaches_the_case():
     assert finding(None, ["state"]) == (cg.AFFIRMED, "uncertain", ["state"])            # today: an emptied state
     assert finding(None, ["state"], state="absent") == (cg.NEGATED, "certain", [])      # settled with the term
     assert finding("absent", state="absent") == (cg.NEGATED, "certain", [])
-    assert finding("present", state="absent") == (cg.NEGATED, "uncertain", ["state_of_the_term_differs"])
+    assert finding("present", state="absent") == (cg.NEGATED, "certain", [])   # a negative result, stated; its term absent
     assert finding("absent", state="") == (cg.NEGATED, "uncertain", ["state_of_the_term"])
 
 

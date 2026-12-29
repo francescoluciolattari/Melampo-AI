@@ -7,7 +7,7 @@
 
 Three directives, off until each passes its own measure:
 
-* ``form`` (``reading/prompt.ONE_FORM``, with the manual's section 8): what a text denies written in one form. Each
+* ``form`` (``reading/prompt.ONE_FORM``, with the manual's section 8): the result of a test written in one form. Each
   text is read twice by the one procedure, as today and with the directive;
 * ``state`` (``reading/normalize.TERM_AND_STATE``): the HPO term and whether the patient has what it names, decided
   together, the manual before the question;
@@ -63,15 +63,17 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from coding_bench import definitions, digest, replaced  # noqa: E402
 
 from melampo.memory import disease_profiles as dp  # noqa: E402
+from melampo.memory.reading_memory import manual_text  # noqa: E402
 from melampo.reading import read_text  # noqa: E402
 from melampo.reading.normalize import HpoIndex, normalize_all  # noqa: E402
+from melampo.reading.prompt import FORM  # noqa: E402
 from melampo.reading.thesaurus import Thesaurus  # noqa: E402
 from melampo.utils.bounds import upper_error_bound  # noqa: E402
 
 SEEN = ROOT / "data" / "reading" / "seen_cases.txt"     # the cases of every earlier measure (PMCIDs)
 SAMPLE = re.compile(r"\b(negative|non-?reactive|undetectable|not detected|no growth|sterile)\b", re.I)
 TEXTS = 12
-READ_USD = 0.12         # one reading of such a text (0.117 USD measured on 36 texts, 27 December 2026)
+READ_USD = 0.14         # one reading of such a text (3.00 USD for 22 readings and part of two, 29 December 2026)
 CODES_USD = 0.03        # one more question of the codes for a text (about 6 USD for 210, 28 December 2026)
 JUDGE_RESERVE = {"form": 0.1, "state": 0.4, "reserve": 0.4}
 JUDGE_ROOM = 4000
@@ -139,15 +141,12 @@ def of_the_card(card: dict) -> dict | None:
 
 
 def of_the_code(card: dict, concept: dict, terms) -> dict | None:
-    """What the case will hold of a coded finding: the term, in the state said with it or in the card's; an emptied
-    state, and two that differ, enter the case as uncertain (``case_graph_builder``). None without a code."""
+    """What the case will hold of a coded finding: the term, in the state said with it (uncertain when the interpreters
+    differ on it) or in the card's (uncertain when emptied), as in ``case_graph_builder``. None without a code."""
     code = concept.get("code") or ""
     if code not in terms.names:
         return None
-    state = card.get("state") or ""
-    if "state" in concept:
-        said = concept["state"]
-        state = said if said and state in ("", said) else "uncertain"
+    state = concept["state"] if "state" in concept else card.get("state")
     return _statement(card, terms.names[code], code, state or "uncertain")
 
 
@@ -160,8 +159,8 @@ def _statement(card: dict, thing: str, code: str, state: str) -> dict:
 def judges_prompt(batch: list[dict], defs: dict[str, str]) -> str:
     lines = ["Each item gives a sentence from a clinical text, the words of a finding in it, and one statement. Is the "
              "statement what those words say in that sentence? Answer no when the thing stated is not what the words "
-             "are about, or when the sentence says otherwise whether the patient has it; a thing more general than "
-             "the words is not wrong for that.",
+             "are about, when the sentence says otherwise whether the patient has it, or when the statement says "
+             "more than the sentence does; a thing more general than the words is not wrong for that.",
              'Answer with JSON only: [{"item": 1, "answer": "yes" or "no"}, ...], one object per item.', ""]
     for n, item in enumerate(batch, start=1):
         meaning = defs.get(item["code"], "")
@@ -260,7 +259,13 @@ class Measure:
         self.out, self.lock, self.start = args.out, threading.Lock(), time.monotonic()
         self.stopped, self.not_read = "", []
         self.kept = {r["key"]: r["answer"] for r in self.lines("questions.jsonl")}
-        self.readings = {(r["key"], r["way"]): r for r in self.lines("readings.jsonl")}
+        # a reading made with another wording of the directive is not this directive's
+        self.directive = digest(FORM, manual_text(denied=True))[:12]
+        self.readings = {(r["key"], r["way"]): r for r in self.lines("readings.jsonl")
+                         if r["way"] == "today" or r.get("directive") == self.directive}
+        if args.stage != "form":        # what was read, whatever sample it was drawn in
+            self.texts = [{"key": k, "case": r["case"]} for (k, way), r in sorted(self.readings.items())
+                          if way == "today"]
         self.chats = {r: self._chat(r) for r in self.names}
 
     def lines(self, name: str) -> list[dict]:
@@ -337,7 +342,7 @@ def form(m: Measure) -> int:
                             one_form=way == "with")
             if got.get("status") != "read":
                 raise RuntimeError(f"{way}: {got.get('status')}")
-            row = {"key": t["key"], "case": t["case"], "way": way,
+            row = {"key": t["key"], "case": t["case"], "way": way, "directive": m.directive if way == "with" else "",
                    "cards": [{k: v for k, v in c.items() if k != "readings"} for c in got["cards"]]}
             with m.lock:
                 m.readings[(t["key"], way)] = row

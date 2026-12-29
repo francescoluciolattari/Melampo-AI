@@ -775,11 +775,11 @@ la domanda dei codici chiedeva un termine senza il suo stato.
 (`scripts/directives_bench.py`, workflow `directives-bench`); in nessuna c'è un esempio:
 
 1. *form* -- `ONE_FORM` (`reading/prompt.py`) e la sezione 8 del manuale (`data/reading/manual_denied.md`: Kintsch
-   1998, capitolo 3; GA4GH Phenopacket Schema, `excluded`): nome, cosa e interpretazione dicono la cosa come se fosse
-   stata trovata, solo lo stato dice se il paziente ce l'ha;
+   1998, capitolo 3; GA4GH Phenopacket Schema; Altman e Bland 1994): il risultato di un esame è un solo reperto,
+   scritto come risultato (prima formulazione ritirata, più sotto);
 2. *state* -- `TERM_AND_STATE` (`reading/normalize.py`): il termine HPO e se il paziente ha ciò che il termine nomina,
    decisi in una sola risposta da ogni interprete, con il manuale prima della domanda; lo stesso termine con due stati
-   tiene il termine e il suo stato è un dubbio; è un dubbio anche uno stato diverso da quello della scheda;
+   tiene il termine e il suo stato è un dubbio; lo stato della scheda, detto delle sue parole, resta scritto accanto;
 3. *reserve* -- `SEARCH_NAMES`, ora solo per un reperto che ogni altro passo ha lasciato senza codice: non può più
    cambiare un codice di oggi.
 
@@ -794,6 +794,21 @@ reperti letti da un solo interprete non significativamente di più; *state* e *r
 segno esatto p < 0,05. Meno di 6 cambiamenti: «troppo pochi», nessuna decisione. **Superare la misura non accende la
 direttiva**: 12 testi non possono mostrare un errore sotto il 2%; ogni affermazione giudicata sbagliata si rilegge sulla
 sua frase, e l'effetto sulla diagnosi si misura a parte.
+
+**La prima formulazione di *form* ritirata (29 dicembre 2026, 3,00 USD)**: letti nei due modi 11 testi su 12, poi il
+budget; nulla è stato giudicato, e la misura non si completa. I reperti con lo stato svuotato non sono diminuiti in modo
+chiaro (5 su 75 oggi, 4 su 85 con la direttiva); le negazioni scritte nell'interpretazione sì (da 12 a 1). Il motivo del
+ritiro è un altro: alla richiesta di scrivere «la cosa che l'esame cerca, assente», i due interpreti hanno scritto
+affermazioni che il testo non fa -- da una Mantoux negativa, tubercolosi assente; da colture negative, batteriemia e
+batteriuria assenti; da sierologie negative, infezioni da HIV, epatite B ed epatite C assenti: 6 reperti in 2 testi, 5
+con un codice HPO, alcuni accanto a un secondo reperto per lo stesso esame. L'errore era nella direttiva e nella sezione
+8 del manuale, non nella lettura: un risultato negativo non è l'assenza della malattia (Altman e Bland, BMJ
+1994;309:102), e lo schema Phenopacket registra il risultato di un esame come una misura, non come un segno escluso.
+Entrambe sono riscritte: il risultato di un esame è un solo reperto, l'esame con il suo risultato; una malattia si scrive
+solo quando il testo ne parla. Non sono mai state accese per un paziente. La formulazione nuova va misurata su testi
+nuovi (gli 11 letti sono tra i 343 esclusi). **In questi testi la lettura di oggi non ha dato un codice a nessun esame
+negativo**: uno stato svuotato non è arrivato a un reperto codificato, quindi il suo effetto sulla diagnosi va mostrato
+prima di spenderci altro.
 
 **L'addestramento degli interpreti (29 dicembre 2026)**, `scripts/reader_training.py`, costruito e mai eseguito su dati
 di un paziente: non c'è ancora nessuna lettura confermata. Il criterio è quello di COMPLIANCE_RISK §5: sulle domande

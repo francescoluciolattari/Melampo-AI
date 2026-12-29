@@ -39,8 +39,7 @@ ITEMS = 20          # findings in one question of the codes (23 December 2026)
 # answer, reading the sentence, the whole card and the manual. Until then the question asked for the term alone and the
 # state stayed on the card, written for the card's own words: a negative result, read rightly as "negative, present",
 # given the term of the positivity it denies, entered the case as a positivity the patient has. The proposition is the
-# term with its state (Kintsch 1998, chapter 3: a negation belongs to the predicate; Phenopacket: a feature looked for
-# and not found is that feature, excluded). No example is given.
+# term with its state (Kintsch 1998, chapter 3: a negation belongs to the predicate). No example is given.
 TERM_AND_STATE = False
 TOGETHER = (" Decide with it, in the same answer, whether the patient has what that candidate names, as the sentence "
             "says: present, absent or uncertain. The state is said of the candidate as it is named, not of the "

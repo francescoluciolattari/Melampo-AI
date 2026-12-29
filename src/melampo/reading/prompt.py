@@ -74,19 +74,21 @@ STATE = {
         "- nature: pathological, or physiological (a normal response, such as a raised heart rate with fever);\n"),
 }
 
-# (29 December 2026) off until measured. One form for what a text denies. The two interpreters understood every
+# (29 December 2026) off until measured. One form for the result of a test. The two interpreters understood every
 # negative result alike and wrote it in different fields ("negative" and present; "positive" and absent; "negative"
-# and absent): the comparison took it for a disagreement and emptied the state of 21 cards of the 95 in sentences
-# with a negative result (50 texts of the codes in context), and a finding without a state enters the case as
-# affirmed and uncertain. No example is given (the owner's rule): the principle, as the manual's section 8 has it.
+# and absent): the comparison took it for a disagreement and emptied the state, and a finding without a state enters
+# the case as affirmed and uncertain. The first wording, read on 11 texts the same day and withdrawn, asked for the
+# thing the test looks for, absent: from a negative skin test both interpreters wrote that the patient does not have
+# tuberculosis, which the text does not say and a negative test does not prove. The result is what the text states, and
+# it is written as the result. No example is given (the owner's rule): the principle, as the manual's section 8 has it.
 ONE_FORM = False
 FORM = (
-    "- one form for what is denied: name, what and interpretation say the thing the text speaks of as if it had been "
-    "found, and the state alone says whether the patient has it. A test, a culture, a stain or a serology that did "
-    "not find what it looks for states that thing, absent; its negative result is not a finding of its own that is "
-    "present. The denial is written in one place only, the state: never in the name, in what or in the "
-    "interpretation. A measured value or an examination described as normal denies nothing named: it is an "
-    "observation, with interpretation normal, present;\n")
+    "- one form for the result of a test (an examination that looks for something and answers whether it found it): "
+    "it is ONE finding, a manifestation, never two, one for the test and one for its result. What is the test, the "
+    "interpretation is the result as the text gives it, the name says both, and the state says whether the text "
+    "states that result: a negative result that is stated is negative, and present. A result says what the test "
+    "found, not what disease the patient has or does not have: a disease is written only when the text itself speaks "
+    "of it. What the text denies of the patient without a test's result stays as above: the thing denied, absent;\n")
 
 TASK = {
     "case": ("You read a document of one patient (a report, a note, a letter, in any language). List every finding "
