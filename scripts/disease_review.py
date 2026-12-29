@@ -526,7 +526,10 @@ def main(argv=None) -> int:
             try:
                 if since:                # the sources of the index carry no date: read in the full review
                     raise StopIteration
-                reading = lc.read_sources(name, names, index, research=args.research, get=rs.get)
+                # its Italian names (Wikidata, CC0) find it in the Italian books and documents of the folders
+                others = _script("sources_check").italian_names({name: mondo_id}, mondo).get(name, []) if any(
+                    s.connector == "pdf_folder" and lc.PdfFolder(s).files() for s in index.sources) else []
+                reading = lc.read_sources(name, names, index, research=args.research, get=rs.get, other_names=others)
                 row["index"] = {"documents": len(reading.documents), "per_source": dict(reading.per_source),
                                 "skipped": [f"{x.source}: {x.reason}"[:200] for x in reading.skipped][:20]}
                 print(json.dumps({"disease": name, "index": row["index"]}), flush=True)
@@ -534,7 +537,9 @@ def main(argv=None) -> int:
                     if leaks(d.citation.get("pmid"), d.citation.get("year")):
                         row["left_out_for_circularity"] = row.get("left_out_for_circularity", 0) + 1
                         continue
-                    if not lc.title_names(d.citation.get("title", ""), names):   # a text of another disease
+                    # a text of another disease; what a connector found for this one (a book's part, a file the
+                    # index names it for: ``about``) may have a title in another language, or of its own
+                    if not d.citation.get("about") and not lc.title_names(d.citation.get("title", ""), names):
                         row["not_about_the_disease"] = row.get("not_about_the_disease", 0) + 1
                         continue
                     ident = str(d.citation.get("id") or d.citation.get("pmcid") or d.citation.get("doi") or "")

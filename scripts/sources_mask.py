@@ -4,8 +4,9 @@ and accept or reject the documents the weekly search found.
 
 Since 18 November 2026 it also says which sources the disease profiles read: each source is switched on or off
 for the profiles with one button, given its connector (how it is read) and its number of documents per disease;
-a source is removed; a document is added by its link (PMID, PMCID, DOI or address) for the diseases it names; a
-PDF is added from this computer: an open one (CC0, CC BY, CC BY-SA) goes to ``data/reference/documents`` and is
+a source is removed; a document is added by its link (PMID, PMCID, DOI or address) for the diseases it names; since 29
+December 2026 a whole book, or a document in PDF, EPUB, Word, HTML or text, is added from this computer, a site by its
+address, a publisher by the name of the variable that holds its key, and the sources are tried on a disease at no cost: an open one (CC0, CC BY, CC BY-SA) goes to ``data/reference/documents`` and is
 versioned, any other to ``data/private/pdfs``, which is never committed and is read only on this computer.
 
     python scripts/sources_mask.py [--port 8765]      # then open http://localhost:8765
@@ -32,6 +33,7 @@ sys.path.insert(0, str(ROOT / "scripts"))   # mask_common: the masks' one look a
 
 from mask_common import STYLE, multipart
 
+from melampo.memory import library_files as lf
 from melampo.memory import sources_index as si
 
 LABELS = {
@@ -46,12 +48,17 @@ LABELS = {
     "connector": {"": "—", "europe_pmc_reviews": "Europe PMC: review e linee guida aperte",
                   "pubmed_abstracts": "PubMed: abstract (solo ricerca)",
                   "ncbi_bookshelf": "NCBI Bookshelf: capitoli (StatPearls)",
-                  "documents": "documenti aggiunti col link", "pdf_folder": "cartella di PDF",
+                  "documents": "documenti aggiunti col link",
+                  "pdf_folder": "cartella di libri e documenti (PDF, EPUB, Word, HTML, testo)",
+                  "website": "sito web (indirizzo con {disease} o {slug})",
+                  "medlineplus": "MedlinePlus: schede della National Library of Medicine",
+                  "springer_open": "Springer Nature: accesso aperto (chiave gratuita)",
+                  "elsevier": "Elsevier: articoli dell'abbonamento (chiave, solo ricerca)",
                   "wikipedia_index": "Wikipedia come indice delle pubblicazioni citate"},
 }
 OPEN_PDFS = ROOT / "data" / "reference" / "documents"
 PRIVATE_PDFS = ROOT / "data" / "private" / "pdfs"
-MAX_UPLOAD = 80 * 1024 * 1024
+MAX_UPLOAD = 400 * 1024 * 1024      # a textbook
 
 
 
@@ -150,8 +157,13 @@ leggi questa fonte per i profili</label>
 value="{c.max_documents or 0}"></label>
 <label class="check"><input type="checkbox" name="research_only" value="1"{" checked" if c.research_only else ""}>
 licenza solo per ricerca (letta solo con --research)</label>
-<label>Cartella o file (per i PDF)<input name="path" value="{html.escape(c.path)}"></label>
-<label>Restringi la ricerca (query)<input name="query" value="{html.escape(c.query)}"></label>
+<label>Cartella o file (per libri e documenti)<input name="path" value="{html.escape(c.path)}"></label>
+<label>Restringi la ricerca; per un sito, l'indirizzo con {{disease}} o {{slug}}<input name="query"
+value="{html.escape(c.query)}"></label>
+<label>Sito: quali collegamenti seguire dalla pagina di ricerca (espressione regolare; vuoto = la pagina stessa)
+<input name="links" value="{html.escape(c.links)}"></label>
+<label>Nome della variabile che contiene la chiave (mai la chiave)<input name="key_env"
+value="{html.escape(c.key_env)}" placeholder="SPRINGER_API_KEY"></label>
 <label>Malattie (solo per un documento, separate da virgola)<input name="diseases"
 value="{html.escape(', '.join(c.diseases))}"></label></fieldset>
 <div class="wide"><button type="submit">Salva</button> <a href="/">nuova fonte</a></div>
@@ -182,30 +194,77 @@ def _add_forms(index: si.SourcesIndex) -> str:
 <label>Raccolta<select name="of">{of}</select></label>
 <div><button type="submit">Aggiungi</button></div></form>
 <form class="edit" method="post" action="/pdf" enctype="multipart/form-data" style="grid-template-columns:1fr">
-<b>Aggiungi un PDF da questo computer</b>
-<label>File PDF<input type="file" name="file" accept="application/pdf,.pdf" required></label>
+<b>Aggiungi un libro o un documento da questo computer</b>
+<label>File (PDF, EPUB, Word, HTML, testo)<input type="file" name="file" accept="{','.join(lf.FORMATS)}"
+required></label>
 <label>Titolo<input name="title" required></label>
 <label>PMID, DOI o ISBN e pagine<input name="identifier"></label>
 <label>Anno<input name="year"></label>
 <label>Malattie (separate da virgola; vuoto = quelle nominate nel titolo)<input name="diseases"></label>
 <label>Licenza<input name="licence" placeholder="CC BY 4.0, oppure: abbonamento personale"></label>
 <label>Cartella<select name="folder">{folders}</select></label>
-<small>Un PDF con licenza aperta (CC0, CC BY, CC BY-SA) va nella cartella del repository e viene versionato;
+<small>Un libro intero si carica in un solo file: per ogni malattia si legge la parte sotto il suo titolo. Un file
+con licenza aperta (CC0, CC BY, CC BY-SA) va nella cartella del repository e viene versionato;
 qualunque altro va nella cartella privata, che non viene mai inviata a GitHub e si legge solo su questo computer.</small>
-<div><button type="submit">Carica</button></div></form></div>"""
+<div><button type="submit">Carica</button></div></form>
+<form class="edit" method="get" action="/try" style="grid-template-columns:1fr">
+<b>Prova le fonti su una malattia (nessun modello, nessun costo)</b>
+<label>Malattia, in inglese<input name="disease" required placeholder="acute cholecystitis"></label>
+<label>Altri nomi, anche in italiano (separati da virgola)<input name="names" placeholder="colecistite acuta"></label>
+<label class="check"><input type="checkbox" name="research" value="1" checked> anche le fonti solo per ricerca</label>
+<small>Dice che cosa dà ogni fonte accesa, o perché non dà niente. Può durare qualche minuto: la prima volta ogni libro
+viene letto per intero.</small>
+<div><button type="submit">Prova</button></div></form></div>"""
+
+
+def tried(index: si.SourcesIndex, query: dict[str, list[str]], get=None) -> str:
+    """The page of a trial: what every source gives for a disease, and the state of every file of the folders."""
+    import sources_check as sc
+
+    from melampo.memory import literature_connectors as lc
+
+    one = {k: v[0].strip() for k, v in query.items() if v}
+    name = one.get("disease", "")
+    others = [x.strip() for x in one.get("names", "").split(",") if x.strip()]
+    [got] = sc.check([(name, [name], others)], index, research=one.get("research") == "1", get=get or lc.fetch)
+    e = html.escape
+    read = "".join(f"<tr><td>{e(d['source'])}</td><td><b>{e(d['title'])}</b><br><small>{e(d.get('book', ''))}"
+                   f"{' · p. ' + e(d['pages']) if d.get('pages') else ''}</small></td><td>{e(', '.join(d['sections']))}"
+                   f"</td><td>{d['characters']}</td><td><small>{e(d.get('licence', ''))} {e(d.get('use', ''))}</small>"
+                   "</td></tr>" for d in got["read"])
+    none = "".join(f"<li>{e(s)}: {e(why)}</li>" for s, why in sorted(
+        {**{s: "nessun testo su questa malattia" for s, n in got["per_source"].items() if not n},
+         **got["skipped"]}.items()))
+    files = "".join(f"<tr><td>{e(f['title'])}<br><small>{e(f['file'])}</small></td><td>{f['pages']}</td>"
+                    f"<td>{f['headings']}</td><td>{f['scanned_pages']}</td><td>{e(f['problem']) or 'nessuno'}</td></tr>"
+                    for f in sc.library(index))
+    return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Prova delle fonti</title>
+<style>{STYLE}</style></head><body><header><h1>Che cosa danno le fonti per «{e(name)}»</h1>
+<p>{got['documents']} testi. Nessun modello, nessun costo.</p></header><main><div class="bar"><a href="/">indietro</a></div>
+<table><thead><tr><th>Fonte</th><th>Testo</th><th>Sezioni</th><th>Caratteri</th><th>Licenza</th></tr></thead>
+<tbody>{read}</tbody></table><h2 style="font-size:16px;margin:0">Non hanno dato niente</h2><ul>{none}</ul>
+<h2 style="font-size:16px;margin:0">I file delle cartelle</h2><table><thead><tr><th>File</th><th>Pagine</th>
+<th>Titoli trovati</th><th>Pagine scansionate</th><th>Problema</th></tr></thead><tbody>{files}</tbody></table>
+</main></body></html>"""
 
 
 def safe_name(name: str) -> str:
     stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(name or "document.pdf").stem).strip("._")[:80] or "document"
-    return stem + ".pdf"
+    kind = Path(name or "").suffix.lower()
+    return stem + (kind if kind in lf.FORMATS else ".pdf")
 
 
 def save_pdf(index: si.SourcesIndex, form: dict[str, str], data: bytes, filename: str) -> tuple[str, bool]:
     """Write an uploaded PDF and its citation beside it. An open licence (CC0, CC BY, CC BY-SA) goes to a versioned
     folder, any other to a research-only one (never committed), whatever folder was chosen: a closed PDF can never
     end up in the public repository by mistake. Returns the message and whether it failed."""
-    if not data.startswith(b"%PDF"):
-        return "non salvato: il file non è un PDF", True
+    kind = Path(filename or "").suffix.lower() or ".pdf"
+    if kind not in lf.FORMATS:
+        return f"non salvato: formato {kind} non letto ({', '.join(lf.FORMATS)})", True
+    begins = {".pdf": b"%PDF", ".epub": b"PK", ".docx": b"PK"}.get(kind, b"")
+    if not data or not data.startswith(begins):
+        return f"non salvato: il file non è un {kind[1:].upper()}", True
     title = form.get("title", "").strip()
     if not title:
         return "non salvato: il titolo è obbligatorio", True
@@ -222,7 +281,7 @@ def save_pdf(index: si.SourcesIndex, form: dict[str, str], data: bytes, filename
     target = folder / safe_name(filename or title)
     base, n = target.stem, 1
     while target.exists():
-        target = folder / f"{base}-{n}.pdf"
+        target = folder / f"{base}-{n}{target.suffix}"
         n += 1
     target.write_bytes(data)
     import yaml
@@ -271,6 +330,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         u = urlparse(self.path)
+        if u.path == "/try" and parse_qs(u.query).get("disease"):
+            self._send(tried(si.SourcesIndex.load(self.index_path), parse_qs(u.query)))
+            return
         if u.path != "/":
             self._send("non trovato", 404)
             return
@@ -281,7 +343,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/pdf":
             n = int(self.headers.get("Content-Length") or 0)
             if n > MAX_UPLOAD:
-                self._send(page(index, {}, "non salvato: il file supera 80 MB", True), 413)
+                self._send(page(index, {}, "non salvato: il file supera 400 MB", True), 413)
                 return
             fields, data, filename = multipart(self.headers.get("Content-Type", ""), self.rfile.read(n))
             message, bad = save_pdf(index, fields, data, filename)
@@ -337,6 +399,7 @@ class Handler(BaseHTTPRequestHandler):
         source.profiles, source.research_only = extra.profiles, extra.research_only
         source.max_documents, source.diseases = extra.max_documents, extra.diseases
         source.connector, source.path, source.query = f.get("connector", ""), f.get("path", ""), f.get("query", "")
+        source.links, source.key_env = f.get("links", ""), f.get("key_env", "")
         problems = index.put(source)
         if problems:
             self._send(page(index, {}, "non salvato: " + "; ".join(problems), True, draft=source), 400)

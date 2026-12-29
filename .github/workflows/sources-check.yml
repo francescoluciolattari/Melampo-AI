@@ -1,0 +1,66 @@
+name: sources-check
+
+# What every source of the index gives for a disease, before spending anything (29 December 2026): no model, no cost,
+# no key of OpenRouter. With `common`, the 141 common diseases (data/common_diseases_reference.tsv) and the queue of
+# their review: those without a profile first, with what reading them should cost. Counts, titles and pages only, never a
+# text. The user's own books are tried in the private library (scripts/private_library.sh), never here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      diseases:
+        description: "in English, separated by commas (empty with common)"
+        default: ""
+      common:
+        description: "the common diseases"
+        type: boolean
+        default: true
+      research:
+        description: "also the sources for research only"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/poppler
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The terminologies and what is known today
+        run: |
+          set -e
+          python3 -m pip install --quiet pyyaml
+          curl -sSL --fail -o mondo.obo https://purl.obolibrary.org/obo/mondo.obo
+          curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
+          curl -sSL --fail -o phenotype.hpoa \
+            https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/phenotype.hpoa
+          curl -sSL --fail -o doid.owl https://purl.obolibrary.org/obo/doid.owl
+          curl -sSL --fail -o symp.obo https://purl.obolibrary.org/obo/symp.obo
+          python3 scripts/curated_profiles.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.hpoa --doid-owl doid.owl \
+            --symp symp.obo --out curated
+      - name: Try the sources
+        env:
+          DISEASES: ${{ github.event.inputs.diseases }}
+          COMMON: ${{ github.event.inputs.common }}
+          RESEARCH: ${{ github.event.inputs.research }}
+          SPRINGER_API_KEY: ${{ secrets.SPRINGER_API_KEY }}
+        run: |
+          EXTRA=()
+          [ "$COMMON" = "true" ] && EXTRA+=(--common)
+          [ "$RESEARCH" = "true" ] && EXTRA+=(--research)
+          [ -n "$DISEASES" ] && EXTRA+=(--diseases "$DISEASES")
+          python3 scripts/sources_check.py --mondo mondo.obo --curated curated/profiles/curated.json --out out "${EXTRA[@]}"
+          cat out/sources_check.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sources-check
+          path: out
+          retention-days: 90

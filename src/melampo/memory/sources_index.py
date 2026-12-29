@@ -46,7 +46,7 @@ STATUS = ("in_use", "available", "to_register", "not_reachable", "candidate", "r
 # the connectors of memory/literature_connectors.py (kept here so that the index is checked without importing them)
 # (wikipedia_index is read by the profiles script itself: an index of publications, never a source of text)
 CONNECTOR_NAMES = ("europe_pmc_reviews", "pubmed_abstracts", "ncbi_bookshelf", "documents", "pdf_folder",
-                   "wikipedia_index")
+                   "website", "medlineplus", "springer_open", "elsevier", "wikipedia_index")
 FIELDS = ("anatomy", "physiology", "pathology", "radiology", "reference_values", "clinical", "terminology",
           "guidelines", "oncology", "cardiology", "laboratory")
 
@@ -78,8 +78,10 @@ class Source:
     connector: str = ""         # one of CONNECTOR_NAMES
     max_documents: int = 0      # documents per disease (0: the connector's default)
     research_only: bool = False  # its licence allows research only
-    path: str = ""              # a folder of PDFs, or a document's file
-    query: str = ""             # what narrows the connector's search
+    path: str = ""              # a folder of books and documents, or a document's file
+    query: str = ""             # what narrows the connector's search; a website's address, with {disease} or {slug}
+    links: str = ""             # a website's search page: the links to follow (a regular expression)
+    key_env: str = ""           # the variable that holds the key (its name, never the key)
     diseases: list[str] = field(default_factory=list)   # for a document: the diseases it is read for
 
     def problems(self) -> list[str]:
@@ -106,6 +108,14 @@ class Source:
             out.append("connector: a source read for the profiles says how it is read")
         if self.connector == "pdf_folder" and not self.path.strip():
             out.append("path: the folder of the PDFs")
+        if self.connector == "website" and not re.match(r"https?://\S*\{(disease|slug)\}", self.query):
+            out.append("query: the address of the site's page on a disease, with {disease} or {slug} in it")
+        try:
+            re.compile(self.links)
+        except re.error as error:
+            out.append(f"links: not a regular expression ({error})")
+        if self.key_env and not re.fullmatch(r"[A-Z][A-Z0-9_]{2,60}", self.key_env):
+            out.append("key_env: the NAME of the variable that holds the key (capitals, digits, _), never the key")
         if not 0 <= int(self.max_documents or 0) <= 100:
             out.append("max_documents: from 0 to 100")
         if self.path and re.match(r"https?://", self.path):
@@ -117,7 +127,7 @@ class Source:
         return {k: d[k] for k in ("id", "kind", "title", "publisher", "url", "access", "licence", "status",
                                   "fields", "how_to_reach", "of", "identifier", "note", "added", "added_by",
                                   "last_checked", "profiles", "connector", "max_documents", "research_only", "path",
-                                  "query", "diseases") if k in d and d[k] is not False and d[k] != 0}
+                                  "query", "links", "key_env", "diseases") if k in d and d[k] is not False and d[k] != 0}
 
 
 def _flag(value: Any) -> bool:

@@ -296,6 +296,10 @@ sources:
   access: subscription
   licence: subscription; the open-access articles under their licence
   status: to_register
+  connector: elsevier
+  max_documents: 5
+  research_only: true
+  profiles: true
   fields:
   - clinical
   - radiology
@@ -1393,8 +1397,9 @@ sources:
   - clinical
   - pathology
   - radiology
-  how_to_reach: PDFs obtained lawfully by the user (subscription, purchase, institutional access), put in data/private/pdfs
-    through the mask; never committed, so read only by a run on the computer that has them.
+  how_to_reach: Books and documents obtained lawfully by the user (subscription, purchase, institutional access), put in
+    data/private/pdfs through the mask, or in the user's private repository (scripts/private_library.sh); never in this
+    public one.
   added: '2026-11-18'
   added_by: claude
   profiles: true
@@ -1417,3 +1422,72 @@ sources:
     AND thickness'
   added: '2026-11-20'
   added_by: search
+- id: medlineplus
+  kind: reference_site
+  title: MedlinePlus health topics
+  publisher: U.S. National Library of Medicine
+  url: https://medlineplus.gov/healthtopics.html
+  access: open
+  licence: public domain (the summaries of the health topics; not the encyclopedia nor the drug monographs)
+  status: available
+  fields:
+  - clinical
+  note: 'Its web service gives the topic of a disease; terms read on 29 December 2026 (medlineplus.gov/copyright.html):
+    free, at most 85 requests a minute, MedlinePlus.gov is credited. Written for patients: common symptoms and tests.'
+  added: '2026-12-29'
+  added_by: claude
+  profiles: true
+  connector: medlineplus
+  max_documents: 1
+- id: nhs-conditions
+  kind: reference_site
+  title: NHS, conditions A to Z
+  publisher: National Health Service (United Kingdom)
+  url: https://www.nhs.uk/conditions/
+  access: open
+  licence: Open Government Licence with the website's own terms (attribution; copied content refreshed)
+  status: available
+  fields:
+  - clinical
+  note: 'For research until the terms on copied content (refreshed every seven days, attribution) are read by a lawyer
+    for the product (nhs.uk/our-policies/terms-and-conditions, 29 December 2026).'
+  added: '2026-12-29'
+  added_by: claude
+  profiles: true
+  connector: website
+  max_documents: 1
+  research_only: true
+  query: https://www.nhs.uk/conditions/{slug}/
+- id: springer-nature-open
+  kind: database
+  title: Springer Nature Open Access
+  publisher: Springer Nature
+  url: https://dev.springernature.com
+  access: free_registration
+  licence: each article its own (CC BY; the others for research only)
+  status: available
+  fields:
+  - clinical
+  - pathology
+  - radiology
+  how_to_reach: a free key from dev.springernature.com (basic plan), in the variable or repository secret SPRINGER_API_KEY
+  added: '2026-12-29'
+  added_by: claude
+  profiles: true
+  connector: springer_open
+  max_documents: 5
+- id: openstax-medical-surgical-nursing
+  kind: open_textbook
+  title: Medical-Surgical Nursing
+  publisher: OpenStax, Rice University
+  url: https://openstax.org/details/books/medical-surgical-nursing
+  access: open
+  licence: CC BY 4.0 (its preface)
+  status: available
+  fields:
+  - clinical
+  - pathology
+  note: a complete textbook on the common diseases of the adult; its PDF is put in a folder of the library like any other
+    book
+  added: '2026-12-29'
+  added_by: claude

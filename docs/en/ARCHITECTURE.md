@@ -80,7 +80,7 @@ retrieval (the router computes it, nothing executes it) and training (DPO, LoRA:
 | Kintsch reader | `memory/ci_reader.py`, `memory/spatial_relation.py` | working; second stage reads the landmark role |
 | Reference library | `memory/reference_values.py`, `data/reference/` | working: reference values with their sources; only rows whose words were found on their page (`verified`) are given to the models, a row whose words do not say what it says is `doubt`; the reader recomputes the comparison of the cited row, and the measure enters the graph of the case as a value with its row (`add_measures`), so that "spleen 15 cm" makes Splenomegaly present (20 November 2026). In the one procedure (27 November 2026, `reading/case_sides.py`): a card with a structure and a value the sentence writes is shown with the verified rows of its structure, exam and unit to every interpreter, one question per document; the row counts only when every interpreter chooses it, the comparison is made with the sentence's number, and interpreters that choose differently leave the measure without a row, with the doubt for a person |
 | Pathology diagnosis to its finding | `data/pathology_findings.py` | working in both readers (the one procedure since 27 November 2026, `reading/case_sides.py`, `place_items`: the same rule): the diagnosis with its TNM, grade, margins, nodes and markers on its card. In the one procedure the pathology report has no rule of its own: what a card of the clinical information is (the question, a symptom) is said by the card, as in every text |
-| Index of the sources | `memory/sources_index.py`, `data/reference/sources.yml`, `scripts/sources_mask.py` | working: the literature, textbooks and documentation Melampo reads, how each is reached and under which licence; a mask on this computer to add, edit and remove sources, switch them on for the disease profiles and add PDFs; a weekly search adds candidate documents; the reference rows are verified by their words found on their pages |
+| Index of the sources | `memory/sources_index.py`, `data/reference/sources.yml`, `scripts/sources_mask.py` | working: the literature, textbooks and documentation Melampo reads, how each is reached and under which licence; a mask on this computer to add, edit and remove sources, switch them on for the disease profiles, add whole books and documents, sites and publishers, and try them at no cost (29 December 2026); a weekly search adds candidate documents; the reference rows are verified by their words found on their pages |
 | Sections of the report | `memory/report_sections.py` | working: indication, history, comparison, technique, findings, impression (the LOINC report sections). In the one procedure (27 November 2026) the interpreters read the part of each sentence on the whole document, as a radiologist does, with or without a heading (`part`, a field of the one card, required, compared like the others); the headings the report writes check it, and a part they contradict is a doubt kept in the path. A suspicion of the question asked is a hypothesized disease of the requester, never a current finding; a card of the question, the history, the comparison or the technique is not looked for in the image |
 | Image interpreter | `imaging/segmenters.py`, `imaging/findings.py`, `reading/case_sides.py` | working when a volume and the segmenters are configured; in the one procedure (27 November 2026) each card of the imaging report paired with its one volume is looked for with its sentence (VoxTell) in its structure (TotalSegmentator), with the same checks; otherwise each card says why there is no image |
 | Finding → HPO term | `memory/hpo_candidates.py`, `scripts/hpo_probe.py` | probes only (90% safe, threshold 95%); replaced by the codes after agreement |
@@ -299,6 +299,55 @@ chosen in the same reading (each reader proposes one, it must exist in HPO, the 
 they already answer) and is added beside the source's words, which never disappear; what the readers call a risk
 factor, a subtype or a mechanism is not a manifestation; the same finding in other words is one manifestation.
 
+### The knowledge of the common diseases: every source usable (29 December 2026)
+
+**What is missing.** The curated sources (HPO annotations, Disease Ontology) describe 11,071 diseases, almost all rare.
+Of the 141 common diseases of `data/common_diseases_reference.tsv`, 76 have no manifestation at all (heart failure,
+pulmonary embolism, acute cholecystitis, tuberculosis, breast cancer...) and 16 have at least one with a weight. A
+disease without a profile cannot be ranked, whatever is read of the patient. It is the literature that describes them.
+
+**What was wrong with the sources.** A PDF was read only when its title named the disease: a textbook, one file on
+hundreds of diseases, gave nothing. PDFs were read "as laid out", which writes two columns side by side and breaks
+their sentences. A scanned page gave nothing, in silence. The review dropped a document whose title did not name the
+disease in English, even when the index said it was about it.
+
+**What can be used now.** Every source is switched on, added and configured in the index (`data/reference/sources.yml`)
+or its mask, with no code to write:
+
+| Source | How it is configured | Used in |
+|---|---|---|
+| Books, treatises, documents, publications in files: PDF (scans too), EPUB, Word, HTML, Markdown, text | the file, in a folder of the library; a whole book is one file (`memory/library_files.py`) | open licence: product; any other: research |
+| A single publication | its PMID, PMCID, DOI or address | by its licence |
+| Any web site | its address with `{disease}` or `{slug}`, and the links to follow | by its licence; research when not open |
+| Europe PMC (guidelines, reviews, series, case reports), PubMed, StatPearls, GeneReviews | on or off, documents per disease | Europe PMC's open texts: product; the others: research |
+| MedlinePlus health topics | on | product (public domain) |
+| Springer Nature, open access | a free key, `SPRINGER_API_KEY` | by the licence of each article |
+| Elsevier | a key and a subscriber's rights, `ELSEVIER_API_KEY`, `ELSEVIER_INSTTOKEN` | research only |
+
+In a book the disease is looked for in the headings (the PDF's bookmarks, the size and weight of its characters, the
+styles of a document), by its names in English and Italian (MONDO, Wikidata); the part under its heading is read, up to
+the next heading of the same level, its sections on the presentation, examination, laboratory and imaging first. The
+citation says the book and the pages of the file. What was read of a file is kept, by its fingerprint, in
+`data/private/library_cache`. A file that cannot be read says why (a password, DRM, no text, no headings).
+
+**Trying a source costs nothing.** `scripts/sources_check.py` (workflow `sources-check`, the button of the mask) says
+what every source gives for a disease, or why it gives nothing, with no model; with `--common`, for the common diseases,
+the queue of their review and its cost.
+
+**Books under copyright never enter this repository**, which is public: not even encrypted (18 November 2026's choice,
+changed), nor do the results of reading them, since anyone can download a public repository's artifacts. They live in a
+private repository of the user (`scripts/private_library.sh`), whose own workflow
+(`data/reference/private_library/libreria.yml`) reads them with this public code. What is read there is for research
+only, sends the passages on the disease to the interpreters on OpenRouter, and is subject to the terms of each book: to
+be verified with a lawyer before the product.
+
+**Limits.** The connectors of Springer Nature, Elsevier and MedlinePlus and the NHS site were tested on answers built by
+hand, not yet on the live services. The book reader was tested on books built by hand and on eight real files (a scanned
+book among them), none of them a medical textbook: `sources-check` or the trial of the private library says, for each
+book, how many headings it found. For a book with neither bookmarks nor
+recognisable headings the pages of each disease are written in its `.yml` (`parts: {acute cholecystitis: 120-131}`). A
+scanned book takes about three seconds a page on one processor: 486 pages, 12 minutes on two.
+
 ### The research partition of the knowledge (18 December 2026)
 
 The owner's decision: every source available, publications, research, PubMed, books, but apart from the product.
@@ -310,7 +359,7 @@ Melampo will be a product, and what enters its knowledge must be usable in it; m
 | Europe PMC, CC BY-NC / -NC-SA / -NC-ND full texts (PMC's non-commercial collection, BMJ's default CC BY-NC) | yes, marked research only | no |
 | PubMed abstracts (the publishers' copyright) | yes, marked research only | no |
 | StatPearls (CC BY-NC-ND) and GeneReviews (University of Washington: noncommercial research only, no modifications) on NCBI Bookshelf | yes, marked research only | no, without the publisher's licence |
-| Textbooks (Harrison's, Kumar & Clark, Smith's, radiology) and subscription journals | only from PDFs the owner holds lawfully (``data/private/``, never committed; read on the computer that has them), marked research only | only with the publisher's licence |
+| Textbooks (Harrison's, Kumar & Clark, Smith's, radiology) and subscription journals | only from PDFs the owner holds lawfully (``data/private/``, never committed, or the user's private repository, ``scripts/private_library.sh``), marked research only | only with the publisher's licence |
 
 How it works: ``disease_review.py --research`` reads the research-only sources of the index (``data/reference/
 sources.yml``: ``pubmed``, ``ncbi-bookshelf``, ``genereviews``, ``private-pdfs``) and Europe PMC's non-commercial
@@ -595,7 +644,7 @@ confirms it.
 
 | Mask | Start | What a person does there | Where it writes |
 |---|---|---|---|
-| Sources index (8 November 2026) | `python scripts/sources_mask.py` → `http://localhost:8765` | sees the sources Melampo reads (literature, textbooks, guidelines, terminologies) with how each is reached and its licence; adds, edits or removes a source; switches a source on or off for the disease profiles, with its connector and documents per disease; adds a document by its link (PMID, PMCID, DOI, address) for the diseases it names; adds a PDF; accepts or rejects the documents the periodic search found | `data/reference/sources.yml` (through the checks of `memory/sources_index.py`); open PDFs in `data/reference/documents` (versioned), any other PDF in `data/private/pdfs` (never committed) |
+| Sources index (8 November 2026) | `python scripts/sources_mask.py` → `http://localhost:8765` | sees the sources Melampo reads (literature, textbooks, guidelines, terminologies) with how each is reached and its licence; adds, edits or removes a source; switches a source on or off for the disease profiles, with its connector and documents per disease; adds a document by its link (PMID, PMCID, DOI, address) for the diseases it names; adds a book or a document (PDF, EPUB, Word, HTML, text); tries every source on a disease at no cost; accepts or rejects the documents the periodic search found | `data/reference/sources.yml` (through the checks of `memory/sources_index.py`); open PDFs in `data/reference/documents` (versioned), any other PDF in `data/private/pdfs` (never committed) |
 | Review (27 November 2026), page of the cases | `python scripts/review_mask.py` → `http://localhost:8766` | lists the cases and whether each is read; opens a case with its identifiers (surname, name, fiscal code, date of birth) | `data/private/cases/<case>/patient.json` |
 | Review, documents of a case | the case's page | adds a document (PDF, image, DICOM); sees the identifier check of each; says whether a document is used (yes given when it has no identifiers or the patient's), whose it is (identifiers in contrast) or what it is (no recognised kind); another patient's document is discarded and locked | `documents/`, `review.json` |
 | Review, reading | the case's page | reads the case with the documents used and an optional note of the physician | `reading.json`, `graph.json` |

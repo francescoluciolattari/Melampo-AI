@@ -81,7 +81,7 @@ etichetta confermata).
 | Lettore Kintsch | `memory/ci_reader.py`, `memory/spatial_relation.py` | funziona; il secondo stadio legge il ruolo di riferimento |
 | Biblioteca di riferimento | `memory/reference_values.py`, `data/reference/` | funziona: valori di riferimento con le fonti; ai modelli vanno solo le righe le cui parole sono state trovate sulla pagina (`verified`), una riga le cui parole non dicono ciò che dice la riga è `doubt`; il lettore ricalcola il confronto della riga citata, e la misura entra nel grafo del caso come valore con la sua riga (`add_measures`), così "milza 15 cm" rende presente la splenomegalia (20 novembre 2026). Nella procedura unica (27 novembre 2026, `reading/case_sides.py`): una scheda con una struttura e un valore scritto nella frase è mostrata a ogni interprete con le righe verificate della sua struttura, esame e unità, una domanda per documento; la riga conta solo se ogni interprete la sceglie, il confronto è fatto con il numero della frase, e interpreti che scelgono diversamente lasciano la misura senza riga, con il dubbio per una persona |
 | Diagnosi di anatomia patologica al suo reperto | `data/pathology_findings.py` | funziona in entrambi i lettori (nella procedura unica dal 27 novembre 2026, `reading/case_sides.py`, `place_items`: stessa regola): la diagnosi con TNM, grado, margini, linfonodi e marcatori sulla sua scheda. Nella procedura unica il referto istologico non ha una regola sua: che cosa sia una scheda delle notizie cliniche (il quesito, un sintomo) lo dice la scheda, come in ogni testo |
-| Indice delle fonti | `memory/sources_index.py`, `data/reference/sources.yml`, `scripts/sources_mask.py` | funziona: letteratura, trattati e documentazione che Melampo legge, come si raggiunge ciascuna e con quale licenza; una maschera su questo computer per aggiungere, modificare e rimuovere le fonti, attivarle per i profili delle malattie e aggiungere PDF; una ricerca settimanale aggiunge documenti candidati; le righe dei riferimenti sono verificate dalle loro parole trovate sulle loro pagine |
+| Indice delle fonti | `memory/sources_index.py`, `data/reference/sources.yml`, `scripts/sources_mask.py` | funziona: letteratura, trattati e documentazione che Melampo legge, come si raggiunge ciascuna e con quale licenza; una maschera su questo computer per aggiungere, modificare e rimuovere le fonti, attivarle per i profili delle malattie, aggiungere libri interi e documenti, siti ed editori, e provarle senza costo (29 dicembre 2026); una ricerca settimanale aggiunge documenti candidati; le righe dei riferimenti sono verificate dalle loro parole trovate sulle loro pagine |
 | Sezioni del referto | `memory/report_sections.py` | funziona: indicazione, storia, confronto, tecnica, reperti, conclusioni (le sezioni LOINC dei referti). Nella procedura unica (27 novembre 2026) gli interpreti leggono la parte di ogni frase sul documento intero, come il radiologo, con o senza titolo (`part`, campo della scheda unica, obbligatorio, confrontato come gli altri); i titoli scritti nel referto la controllano, e una parte che contraddicono è un dubbio che resta nel percorso. Un sospetto del quesito è una malattia ipotizzata dal richiedente, mai un reperto attuale; una scheda del quesito, dell'anamnesi, del confronto o della tecnica non è cercata nell'immagine |
 | Interprete d'immagine | `imaging/segmenters.py`, `imaging/findings.py`, `reading/case_sides.py` | funziona quando volume e segmentatori sono configurati; nella procedura unica (27 novembre 2026) ogni scheda del referto d'immagine appaiato al suo unico volume è cercata con la sua frase (VoxTell) nella sua struttura (TotalSegmentator), con gli stessi controlli; altrimenti ogni scheda dice perché non c'è immagine |
 | Reperto → termine HPO | `memory/hpo_candidates.py`, `scripts/hpo_probe.py` | solo prove (90% sicuro, soglia 95%); sostituito dai codici dopo l'accordo |
@@ -308,6 +308,56 @@ HPO, i giudici lo confermano nella domanda a cui già rispondono) e si aggiunge 
 non scompaiono mai; ciò che i lettori chiamano fattore di rischio, sottotipo o meccanismo non è una manifestazione;
 lo stesso reperto in altre parole è una sola manifestazione.
 
+### La conoscenza delle malattie comuni: ogni fonte utilizzabile (29 dicembre 2026)
+
+**Che cosa manca.** Le fonti curate (annotazioni HPO, Disease Ontology) descrivono 11.071 malattie, quasi tutte rare.
+Delle 141 malattie comuni di `data/common_diseases_reference.tsv`, 76 non hanno nessuna manifestazione (scompenso
+cardiaco, embolia polmonare, colecistite acuta, tubercolosi, tumore della mammella...) e 16 ne hanno almeno una con un
+peso. Una malattia senza profilo non può entrare in classifica, qualunque cosa si legga del paziente. È la letteratura
+che le descrive.
+
+**Che cosa non andava nelle fonti.** Un PDF si leggeva solo se il suo titolo nominava la malattia: un trattato, un file
+solo su centinaia di malattie, non dava niente. I PDF si leggevano «come impaginati», il che scrive due colonne una
+accanto all'altra e ne spezza le frasi. Una pagina scansionata non dava niente, in silenzio. La revisione scartava un
+documento il cui titolo non nominava la malattia in inglese, anche quando l'indice diceva che ne parlava.
+
+**Che cosa si può usare ora.** Ogni fonte si accende, si aggiunge e si configura nell'indice
+(`data/reference/sources.yml`) o nella sua maschera, senza scrivere codice:
+
+| Fonte | Come si configura | Dove si usa |
+|---|---|---|
+| Libri, trattati, documenti, pubblicazioni in file: PDF (anche scansioni), EPUB, Word, HTML, Markdown, testo | il file, in una cartella della libreria; un libro intero è un file solo (`memory/library_files.py`) | licenza aperta: prodotto; ogni altra: ricerca |
+| Una singola pubblicazione | il suo PMID, PMCID, DOI o indirizzo | secondo la sua licenza |
+| Qualunque sito web | il suo indirizzo con `{disease}` o `{slug}`, e i collegamenti da seguire | secondo la licenza; ricerca se non è aperta |
+| Europe PMC (linee guida, revisioni, serie, casi), PubMed, StatPearls, GeneReviews | accesa o spenta, documenti per malattia | i testi aperti di Europe PMC: prodotto; gli altri: ricerca |
+| Schede di MedlinePlus | accesa | prodotto (pubblico dominio) |
+| Springer Nature, accesso aperto | una chiave gratuita, `SPRINGER_API_KEY` | secondo la licenza di ogni articolo |
+| Elsevier | una chiave e i diritti di un abbonato, `ELSEVIER_API_KEY`, `ELSEVIER_INSTTOKEN` | solo ricerca |
+
+In un libro la malattia si cerca nei titoli (i segnalibri del PDF, la grandezza e il peso dei suoi caratteri, gli stili
+di un documento), con i suoi nomi in inglese e in italiano (MONDO, Wikidata); si legge la parte sotto il suo titolo, fino
+al titolo successivo dello stesso livello, prima le sezioni su presentazione, esame obiettivo, laboratorio e immagini. La
+citazione dice il libro e le pagine del file. Ciò che si è letto di un file resta, con la sua impronta, in
+`data/private/library_cache`. Un file che non si può leggere dice perché (password, DRM, nessun testo, nessun titolo).
+
+**Provare una fonte non costa niente.** `scripts/sources_check.py` (workflow `sources-check`, il pulsante della maschera)
+dice che cosa dà ogni fonte per una malattia, o perché non dà niente, senza nessun modello; con `--common`, per le
+malattie comuni, la coda della loro revisione e il suo costo.
+
+**I libri sotto copyright non entrano mai in questo repository**, che è pubblico: nemmeno cifrati (la scelta del 18
+novembre 2026, cambiata), e nemmeno i risultati della loro lettura, perché chiunque può scaricare gli artifact di un
+repository pubblico. Stanno in un repository privato dell'utente (`scripts/private_library.sh`), il cui workflow
+(`data/reference/private_library/libreria.yml`) li legge con questo codice pubblico. Ciò che si legge lì è solo per
+ricerca, manda i passaggi sulla malattia agli interpreti su OpenRouter ed è soggetto alle condizioni di ogni libro: da
+verificare con un legale prima del prodotto.
+
+**Limiti.** I connettori di Springer Nature, Elsevier e MedlinePlus e il sito NHS sono provati su risposte costruite a
+mano, non ancora sui servizi veri. Il lettore dei libri è provato su libri costruiti a mano e su otto file veri (tra cui
+un libro scansionato), nessuno dei quali è un trattato di medicina: `sources-check`, o la prova della libreria privata,
+dice per ogni libro quanti titoli ha trovato. Per un libro senza segnalibri né titoli riconoscibili le
+pagine di ogni malattia si scrivono nel suo `.yml` (`parts: {acute cholecystitis: 120-131}`). Un libro scansionato
+richiede circa tre secondi a pagina per processore: 486 pagine, 12 minuti su due.
+
 ### La partizione di ricerca della conoscenza (18 dicembre 2026)
 
 Decisione di Frank: tutte le fonti disponibili, pubblicazioni, ricerche, PubMed, libri, ma separate dal prodotto.
@@ -320,7 +370,7 @@ ricerca.
 | Europe PMC, testi completi CC BY-NC / -NC-SA / -NC-ND (collezione non commerciale di PMC, CC BY-NC predefinita di BMJ) | sì, marcati solo ricerca | no |
 | Abstract di PubMed (copyright degli editori) | sì, marcati solo ricerca | no |
 | StatPearls (CC BY-NC-ND) e GeneReviews (Università di Washington: solo ricerca non commerciale, senza modifiche) su NCBI Bookshelf | sì, marcati solo ricerca | no, senza la licenza dell'editore |
-| Libri di testo (Harrison's, Kumar & Clark, Smith's, radiologia) e riviste in abbonamento | solo dai PDF che Frank possiede legittimamente (``data/private/``, mai committati; letti sul computer che li ha), marcati solo ricerca | solo con la licenza dell'editore |
+| Libri di testo (Harrison's, Kumar & Clark, Smith's, radiologia) e riviste in abbonamento | solo dai PDF che Frank possiede legittimamente (``data/private/``, mai committati, oppure il repository privato dell'utente, ``scripts/private_library.sh``), marcati solo ricerca | solo con la licenza dell'editore |
 
 Come funziona: ``disease_review.py --research`` legge le fonti solo ricerca dell'indice (``data/reference/
 sources.yml``: ``pubmed``, ``ncbi-bookshelf``, ``genereviews``, ``private-pdfs``) e i testi completi non
@@ -622,7 +672,7 @@ conferma solo quando una seconda persona la conferma.
 
 | Maschera | Avvio | Che cosa vi fa una persona | Dove scrive |
 |---|---|---|---|
-| Indice delle fonti (8 novembre 2026) | `python scripts/sources_mask.py` → `http://localhost:8765` | vede le fonti che Melampo legge (letteratura, trattati, linee guida, terminologie) con come si raggiunge ciascuna e la sua licenza; aggiunge, modifica o toglie una fonte; accende o spegne una fonte per i profili delle malattie, con il suo connettore e i documenti per malattia; aggiunge un documento dal suo collegamento (PMID, PMCID, DOI, indirizzo) per le malattie che nomina; aggiunge un PDF; accetta o scarta i documenti trovati dalla ricerca periodica | `data/reference/sources.yml` (attraverso i controlli di `memory/sources_index.py`); i PDF aperti in `data/reference/documents` (versionati), ogni altro PDF in `data/private/pdfs` (mai nel repository) |
+| Indice delle fonti (8 novembre 2026) | `python scripts/sources_mask.py` → `http://localhost:8765` | vede le fonti che Melampo legge (letteratura, trattati, linee guida, terminologie) con come si raggiunge ciascuna e la sua licenza; aggiunge, modifica o toglie una fonte; accende o spegne una fonte per i profili delle malattie, con il suo connettore e i documenti per malattia; aggiunge un documento dal suo collegamento (PMID, PMCID, DOI, indirizzo) per le malattie che nomina; aggiunge un libro o un documento (PDF, EPUB, Word, HTML, testo); prova ogni fonte su una malattia senza costo; accetta o scarta i documenti trovati dalla ricerca periodica | `data/reference/sources.yml` (attraverso i controlli di `memory/sources_index.py`); i PDF aperti in `data/reference/documents` (versionati), ogni altro PDF in `data/private/pdfs` (mai nel repository) |
 | Revisione (27 novembre 2026), pagina dei casi | `python scripts/review_mask.py` → `http://localhost:8766` | elenca i casi e se ciascuno è letto; apre un caso con i suoi identificativi (cognome, nome, codice fiscale, data di nascita) | `data/private/cases/<caso>/patient.json` |
 | Revisione, documenti di un caso | la pagina del caso | aggiunge un documento (PDF, immagine, DICOM); vede il controllo degli identificativi di ciascuno; dice se un documento si usa (sì già dato quando non ha identificativi o ha quelli del paziente), di chi è (identificativi in contrasto) o che cosa è (nessun tipo riconosciuto); il documento di un altro paziente è scartato e bloccato | `documents/`, `review.json` |
 | Revisione, lettura | la pagina del caso | legge il caso con i documenti usati e una nota facoltativa del medico | `reading.json`, `graph.json` |

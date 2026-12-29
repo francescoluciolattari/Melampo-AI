@@ -1,0 +1,113 @@
+name: libreria
+
+# The private library of Melampo: this file lives in the user's PRIVATE repository (scripts/private_library.sh of
+# Melampo-AI puts it there), beside the books, the files of the release "libri". It reads them with Melampo's public
+# code. Everything it writes stays in this private repository. The knowledge read here is for research only: it never
+# enters a knowledge Release.
+#
+# prova: what the books and the other sources give for the diseases, no model, no cost.
+# leggi: the two interpreters read them and the judges verify, within the budget (at most 5 USD), resumed from the
+#   last run.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [prova, leggi]
+        default: prova
+      diseases:
+        description: "in inglese, separate da virgola"
+        required: true
+      budget:
+        description: "USD, al massimo 5"
+        default: "2"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  libreria:
+    if: github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: francescoluciolattari/Melampo-AI
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: ./.github/actions/poppler
+      - name: The recognition of scanned pages
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-ita || \
+            { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-ita; }
+          python3 -m pip install --quiet pyyaml
+      - name: The books
+        run: |
+          mkdir -p data/private/pdfs
+          gh release download libri --repo "$GITHUB_REPOSITORY" --dir data/private/pdfs || echo "no books yet"
+          ls data/private/pdfs | wc -l
+      - uses: actions/cache@v4      # what was already read of the books
+        with:
+          path: data/private/library_cache
+          key: library-${{ github.run_id }}
+          restore-keys: library-
+      - name: The terminologies
+        run: |
+          set -e
+          curl -sSL --fail -o mondo.obo https://purl.obolibrary.org/obo/mondo.obo
+          curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
+          curl -sSL --fail -o phenotype.hpoa \
+            https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/phenotype.hpoa
+          curl -sSL --fail -o doid.owl https://purl.obolibrary.org/obo/doid.owl
+          curl -sSL --fail -o symp.obo https://purl.obolibrary.org/obo/symp.obo
+      - name: Try
+        env:
+          DISEASES: ${{ github.event.inputs.diseases }}
+          SPRINGER_API_KEY: ${{ secrets.SPRINGER_API_KEY }}
+          ELSEVIER_API_KEY: ${{ secrets.ELSEVIER_API_KEY }}
+          ELSEVIER_INSTTOKEN: ${{ secrets.ELSEVIER_INSTTOKEN }}
+        run: |
+          mkdir -p out
+          python3 scripts/sources_check.py --diseases "$DISEASES" --research --mondo mondo.obo --out out
+          cat out/sources_check.md >> "$GITHUB_STEP_SUMMARY"
+      - name: What the last reading left
+        if: github.event.inputs.mode == 'leggi'
+        run: |
+          for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow libreria.yml --status completed --limit 30 \
+                        --json databaseId -q '.[].databaseId'); do
+            rm -rf previous && mkdir previous
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -n libreria -D previous || continue
+            [ -s previous/readings.jsonl ] && echo "resumed from run $id" && exit 0
+          done
+          rm -rf previous
+      - name: Read
+        if: github.event.inputs.mode == 'leggi'
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          DISEASES: ${{ github.event.inputs.diseases }}
+          BUDGET: ${{ github.event.inputs.budget }}
+          SPRINGER_API_KEY: ${{ secrets.SPRINGER_API_KEY }}
+          ELSEVIER_API_KEY: ${{ secrets.ELSEVIER_API_KEY }}
+          ELSEVIER_INSTTOKEN: ${{ secrets.ELSEVIER_INSTTOKEN }}
+        run: |
+          set -o pipefail
+          awk -v b="$BUDGET" 'BEGIN{exit !(b+0 > 0 && b+0 <= 5)}' || { echo "budget over 5 USD: refused"; exit 1; }
+          EXTRA=""
+          [ -d previous ] && EXTRA="--resume previous"
+          python3 scripts/disease_review.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.hpoa --doid-owl doid.owl \
+            --symp symp.obo --diagnoses "$DISEASES" --research --index-only --targeted 0 --budget "$BUDGET" \
+            --out out/profiles.json $EXTRA 2>&1 | tee out/run.log
+          [ -f out/summary.json ] && cat out/summary.json >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: libreria
+          path: out
+          if-no-files-found: error
+          retention-days: 90
