@@ -82,10 +82,24 @@ class ProfileLibrary:
         return lib
 
     @classmethod
+    def from_memory(cls, memory, day: str = "") -> ProfileLibrary:
+        """The profiles that follow from the evidence that stands (``memory.evidence_memory``), today or as they were on
+        a day. The version is the fingerprint of what is held, so a case says what it was read with."""
+        lib = cls()
+        diseases = memory.profiles(day)
+        for d in diseases:
+            lib.add(d)
+        digest = hashlib.sha256(json.dumps([d.as_dict() for d in diseases], sort_keys=True).encode())
+        lib.version = digest.hexdigest()[:16] if diseases else ""
+        lib.files = [f"evidence:{day or memory.today}:{lib.version}"] if diseases else []
+        return lib
+
+    @classmethod
     def from_env(cls) -> ProfileLibrary | None:
         """``MELAMPO_DISEASE_PROFILES``: a file or a folder; the ``knowledge.db`` of a knowledge Release; or ``falkordb`` (the current version of the knowledge
         graph, on the server of ``data/falkordb_config.toml`` or ``MELAMPO_FALKORDB_SERVICE``), or
-        ``falkordb:<version>`` to read a named version again."""
+        ``falkordb:<version>`` to read a named version again; the file of the memory of the evidence, or
+        ``falkordb:evidence`` (on the server), ``falkordb:evidence:<day>`` as it was on a day."""
         path = os.environ.get(ENV, "").strip()
         if not path:
             return None
@@ -94,8 +108,21 @@ class ProfileLibrary:
             from redislite.falkordb_client import FalkorDB
 
             from . import disease_knowledge_graph as kg
+            from . import evidence_memory as em
 
-            lib = cls.from_graph(FalkorDB(path).select_graph(kg.GRAPH))
+            db = FalkorDB(path)
+            if em.GRAPH in db.list_graphs():        # the memory of the evidence (30 December 2026)
+                lib = cls.from_memory(em.EvidenceMemory(db.select_graph(em.GRAPH), db=db))
+                names = os.environ.get(ENV_NAMES, "").strip()
+                if names:
+                    lib.add_names(json.loads(Path(names).read_text("utf-8")))
+                return lib if lib.profiles else None
+            lib = cls.from_graph(db.select_graph(kg.GRAPH))
+            return lib if lib.profiles else None
+        if path == "falkordb:evidence" or path.startswith("falkordb:evidence:"):
+            from .evidence_memory import EvidenceMemory
+
+            lib = cls.from_memory(EvidenceMemory.open(), path.removeprefix("falkordb:evidence").strip(":"))
             return lib if lib.profiles else None
         if path == "falkordb" or path.startswith("falkordb:"):
             from . import disease_knowledge_graph as kg

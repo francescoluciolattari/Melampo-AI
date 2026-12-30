@@ -75,6 +75,7 @@ calls billed models or downloads large data.
 | `pin-model-revisions` | pins model weights to an exact commit and hash | manual |
 | `sample-reading` | the one procedure on the reports of a public sample (RaTE-NER Radiopaedia), with the Kintsch reader's knowledge (input `knowledge`), from the `start`-th report of the draw; its output goes to the output mask (since 9 December 2026) | manual |
 | `disease-review` | the systematic review of named diseases, with the one procedure of reading; publishes a knowledge Release when the content changes (input `publish`) | manual |
+| `evidence-memory` | the memory of the evidence: learns, asks PubMed and Crossref about retractions and new editions, checks every conclusion, counts what was published since; no model, no key, no cost | every Monday and manual |
 | `disease-review-update` | the same, only what was published after each disease's last review, from the latest Release | quarterly (1 January, April, July, October) and manual; it was weekly until 26 November 2026 |
 | `literature-reader-bench`, `reference-sources`, `sources-index`, `source-coverage`, `link-coverage` | the readers of the literature, the reference library and the index of the sources | manual |
 | `disease-profiles`, `disease-frequencies`, `drug-sources` | the curated profiles, the frequencies of the first runs, the local drug cache | manual |

@@ -1,0 +1,73 @@
+name: evidence-memory
+
+# The memory of the evidence (30 December 2026): free, no model is asked and no key is given to it. Every Monday, and by
+# hand: the memory of the last time is downloaded, it learns what the latest knowledge Release holds and the curated
+# sources (HPO, Disease Ontology) as they are today, it asks PubMed and Crossref whether a source was retracted,
+# corrected or replaced, every conclusion is checked against its evidence, and the memory is saved for the next time and
+# for whoever reads it (the pre-release "evidence-memory": one file of FalkorDBLite, its whole history inside). It also
+# says what was published since the last review and what reading it would cost: reading is another workflow, which spends.
+# Open sources only: the books are in the private library's memory (scripts/private_library.sh), never here.
+
+on:
+  schedule:
+    - cron: "43 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write      # the pre-release "evidence-memory" only
+concurrency:
+  group: evidence-memory     # one writer at a time
+
+jobs:
+  memory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install --quiet pyyaml falkordblite
+      - name: The memory on invented cases, each with what must come out
+        run: |
+          set -o pipefail
+          python3 scripts/evidence_memory.py trial | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The memory of the last time, the latest knowledge, the curated sources of today
+        run: |
+          set -e
+          mkdir -p memory current
+          gh release download evidence-memory -D memory -p memory.db || echo "no memory yet: this is the first"
+          [ -f memory/memory.db ] && cp memory/memory.db memory/before.db
+          latest=$(gh release list --limit 200 --json tagName,createdAt \
+            -q '[.[] | select(.tagName | startswith("knowledge-"))] | sort_by(.createdAt) | last | .tagName // ""')
+          [ -n "$latest" ] && gh release download "$latest" -D current
+          curl -sSL --fail -o mondo.obo https://purl.obolibrary.org/obo/mondo.obo
+          curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
+          curl -sSL --fail -o phenotype.hpoa \
+            https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/phenotype.hpoa
+          curl -sSL --fail -o doid.owl https://purl.obolibrary.org/obo/doid.owl
+          curl -sSL --fail -o symp.obo https://purl.obolibrary.org/obo/symp.obo
+          python3 scripts/curated_profiles.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.hpoa --doid-owl doid.owl \
+            --symp symp.obo --out curated
+      - name: Learn, check the sources, verify
+        run: |
+          set -eo pipefail
+          version=$(grep -m1 '^#version' phenotype.hpoa | cut -d' ' -f2)
+          {
+            python3 scripts/evidence_memory.py learn --db memory/memory.db --knowledge current \
+              --curated curated/profiles/curated.json --curated-version "hpoa ${version:-$(date +%F)}"
+            python3 scripts/evidence_memory.py check --db memory/memory.db
+            python3 scripts/evidence_memory.py verify --db memory/memory.db
+            echo; echo "## Published since the last review (nothing is read here)"; echo
+            python3 scripts/evidence_memory.py waiting --knowledge current
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the memory
+        run: |
+          set -e
+          gh release view evidence-memory >/dev/null 2>&1 || gh release create evidence-memory --prerelease \
+            --title "The memory of the evidence" --notes "One file of FalkorDBLite, with its whole history inside. Open sources only."
+          files=(memory/memory.db)
+          [ -f memory/before.db ] && files+=(memory/before.db)
+          gh release upload evidence-memory "${files[@]}" --clobber

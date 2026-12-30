@@ -135,6 +135,10 @@ def merged(cards: list[tuple[str, dict]], context: str) -> dict:
             out["problem"] = "possible"
             doubts.append("problem")
         out["problem_why"] = {reader: card.get("problem_why", "") for reader, card in cards if card.get("problem_why")}
+    if any("disease" in card for _, card in cards):    # a text read for every disease: whose the finding is
+        names = {reader: card.get("disease", "") for reader, card in cards}
+        out["diseases"] = names                         # two names of one disease meet in MONDO, afterwards
+        out["disease"] = next(iter(names.values())) if len(set(map(letters, names.values()))) == 1 else ""
     out["labels"] = {reader: card.get("name", "") for reader, card in cards}
     out["readings"] = {reader: card for reader, card in cards}
     out["readers"] = [reader for reader, _ in cards]
@@ -147,8 +151,11 @@ def crosscheck_prompt(context: str, theirs: list[dict], mine: list[dict], one_fo
     paired in those sentences (name and sentence), lettered."""
     where = "a document of one patient" if context == "case" else "a medical publication"
     form = form_of_the_denied(context, one_form)
-    first = "\n".join(f"{i}. \"{x.get('quote', '')}\" -- {x.get('name', '')}" for i, x in enumerate(theirs, 1))
-    own = "\n".join(f"{_letter(j)}. {x.get('name', '')} -- \"{x.get('quote', '')}\""
+    def named(x: dict) -> str:
+        return x.get("name", "") + (f" (of {x['disease']})" if x.get("disease") else "")
+
+    first = "\n".join(f"{i}. \"{x.get('quote', '')}\" -- {named(x)}" for i, x in enumerate(theirs, 1))
+    own = "\n".join(f"{_letter(j)}. {named(x)} -- \"{x.get('quote', '')}\""
                      for j, x in enumerate(mine)) or "(none)"
     return (f"You and another reader read the same {where}, each on your own. The other reader named the findings "
             "below, which you did not name the same way; each with the sentence it is in:\n" + first + "\n\n"
@@ -230,7 +237,8 @@ def _placed_within(site: str, agreed: str) -> bool:
 
 def _named_alike(a: dict, b: dict) -> bool:
     return letters(b.get("name", "")) == letters(a.get("name", "")) and \
-        letters(b.get("what", "")) == letters(a.get("what", ""))
+        letters(b.get("what", "")) == letters(a.get("what", "")) and \
+        letters(b.get("disease", "")) == letters(a.get("disease", ""))
 
 
 def agree(readings: dict[str, list[dict]], context: str,

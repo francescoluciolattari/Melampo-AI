@@ -56,6 +56,7 @@ with a physician.
 | R27 | the same finding enters the case twice | parts paired one by one; the same words read once by each are one finding; a descriptor more or less is the same finding | partial: duplicates in 20 of 60 reports before the control; to measure on the next run |
 | R28 | a person confirms an output without reading it (automation bias) | two people in turn, the second blind; a card of another report put in, one report in three, voids the answers of whoever calls it right; the labels written before the reading send contradictions and missed findings to a third person | partial: the review of two people is to run |
 | R29 | a problem judged no problem leaves the diagnosis (since 14 December 2026 only problems are findings to explain) | "no" only when every interpreter says it, otherwise "possible", a doubt in the path; the reason in the card; the output review counts a problem called harmless as wrong for the patient and a missing problem as a failure | partial: the review of two people is to run |
+| R30 | the diagnosis rests on knowledge medicine no longer holds: a retracted study, a replaced guideline, a refuted finding | the memory of the evidence asks PubMed and Crossref about every source, closes what was retracted, computes again what depended on it, marks to verify what is in doubt, gives the diagnosis only what is held today; a person's change needs a second person | partial: right on invented cases (22 of 22); known changes on real texts to be tried |
 
 ## 3. Software of unknown provenance and external models
 

@@ -38,7 +38,6 @@ import argparse
 import hashlib
 import importlib.util
 import json
-import math
 import os
 import re
 import sys
@@ -54,6 +53,7 @@ _spec.loader.exec_module(rs)
 
 from melampo.clinical import case_graph as cg  # noqa: E402
 from melampo.memory import disease_profiles as dp  # noqa: E402
+from melampo.memory.evidence_weight import pool, weigh  # noqa: E402,F401
 
 TEXTS = {"accuracy": 4, "descriptive": 4}
 VERDICTS = "v3:"          # the judges' questionnaire: states (one cause or form is not the disease, 22 Nov), category, same manifestation
@@ -344,88 +344,6 @@ def read_verdict(answer: str) -> dict:
 
 
 # -- pooling ---------------------------------------------------------------------------------------------------------
-
-def pool(pairs: list[tuple[float, float]]) -> dict | None:
-    """Random-effects pooled proportion (DerSimonian-Laird, logit scale) of (events, total); 0.5 added only to a
-    study with no event or all events."""
-    pairs = [(x, n) for x, n in pairs if n and n > 0]
-    if not pairs:
-        return None
-    ys, vs = [], []
-    for x, n in pairs:
-        # the 0.5 correction only where a study has 0 or all events (its logit is otherwise infinite)
-        x0, n0 = (x + 0.5, n + 1.0) if x <= 0 or x >= n else (x, n)
-        ys.append(math.log(x0 / (n0 - x0)))
-        vs.append(1 / x0 + 1 / (n0 - x0))
-    w = [1 / v for v in vs]
-    fixed = sum(wi * yi for wi, yi in zip(w, ys)) / sum(w)
-    q = sum(wi * (yi - fixed) ** 2 for wi, yi in zip(w, ys))
-    k = len(pairs)
-    c = sum(w) - sum(wi * wi for wi in w) / sum(w)
-    tau2 = max(0.0, (q - (k - 1)) / c) if k > 1 and c > 0 else 0.0
-    wr = [1 / (v + tau2) for v in vs]
-    mean = sum(wi * yi for wi, yi in zip(wr, ys)) / sum(wr)
-    se = math.sqrt(1 / sum(wr))
-    inv = lambda t: 1 / (1 + math.exp(-t))  # noqa: E731
-    return {"value": round(inv(mean), 4), "ci": [round(inv(mean - 1.96 * se), 4), round(inv(mean + 1.96 * se), 4)],
-            "studies": k, "patients": int(sum(n for _, n in pairs)),
-            "i2": round(max(0.0, (q - (k - 1)) / q), 3) if k > 1 and q > 0 else 0.0}
-
-
-def weigh(measures: list[dict]) -> dict:
-    """The weight of one manifestation from its accepted measures, by the order of strength fixed before the run."""
-    out: dict = {}
-    by_setting: dict[str, list[dict]] = {}
-    for m in measures:
-        if any(k in m for k in ("sensitivity", "specificity", "lr_positive", "lr_negative")):
-            by_setting.setdefault(m["setting"], []).append(m)
-    if by_setting:
-        strata = {}
-        for setting, ms in by_setting.items():
-            pooled = [m for m in ms if m["pooled"] or m["design"] == "meta_analysis"]
-            if pooled:
-                best = max(pooled, key=lambda m: m.get("patients") or 0)
-                acc = {k: best[k] for k in ("sensitivity", "specificity", "lr_positive", "lr_negative") if k in best}
-                acc.update(design="meta_analysis", studies=None, patients=best.get("patients"))
-            else:
-                acc = {"design": "pooled_studies" if len(ms) > 1 else ms[0]["design"]}
-                for k in ("sensitivity", "specificity"):
-                    pairs = [(m[k] * m["patients"], m["patients"]) for m in ms if k in m and m.get("patients")]
-                    p = pool(pairs)
-                    if p:
-                        acc[k], acc[f"{k}_ci"], acc["studies"], acc["patients"] = (p["value"], p["ci"], p["studies"],
-                                                                                    p["patients"])
-                        acc[f"{k}_i2"] = p["i2"]
-                    elif any(k in m for m in ms):
-                        acc[k] = next(m[k] for m in ms if k in m)
-                for k in ("lr_positive", "lr_negative"):
-                    if k in acc or ("sensitivity" in acc and "specificity" in acc):
-                        continue
-                    vals = [m[k] for m in ms if k in m]
-                    if vals:
-                        acc[k] = sorted(vals)[len(vals) // 2]         # the median of the studies' ratios
-            acc["setting"] = setting
-            acc["comparator"] = next((m["comparator"] for m in ms if m["comparator"]), "")
-            acc["sources"] = [m["source"] for m in ms][:6]
-            strata[setting] = acc
-        main = max(strata.values(), key=lambda a: a.get("patients") or 0)
-        out["accuracy"] = {**main, "other_settings": [s for s in strata if s != main["setting"]]}
-    freq = [((m["with_disease"]["count"], m["with_disease"]["total"]) if "count" in m.get("with_disease", {}) else
-             (m["with_disease"]["proportion"] * m["with_disease"]["total"], m["with_disease"]["total"]))
-            for m in measures if m.get("with_disease") and (m["with_disease"].get("total"))]
-    freq += [(m["sensitivity"] * m["patients"], m["patients"]) for m in measures
-             if "sensitivity" in m and m.get("patients") and not m.get("with_disease")]
-    p = pool(freq)
-    if p:
-        out["frequency"], out["frequency_ci"] = p["value"], p["ci"]
-        out["frequency_basis"] = "pooled_studies" if p["studies"] > 1 else "one_study"
-        out["frequency_studies"], out["frequency_patients"], out["frequency_i2"] = p["studies"], p["patients"], p["i2"]
-    elif any("verbal" in m for m in measures):
-        v = [m["verbal"] for m in measures if "verbal" in m]
-        f = sorted(x["frequency"] for x in v)[len(v) // 2]
-        out["frequency"], out["frequency_basis"], out["verbal_words"] = f, "verbal", sorted({x["word"] for x in v})
-    return out
-
 
 # -- run --------------------------------------------------------------------------------------------------------------
 

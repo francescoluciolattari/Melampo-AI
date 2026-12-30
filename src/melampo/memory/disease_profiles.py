@@ -216,7 +216,8 @@ def from_hpoa(lines: Iterable[str], disease_ids: set[str], hpo: Terms) -> list[c
         excluded = parts[2].strip().upper() == "NOT"
         frequency = 0.0 if excluded else hpoa_frequency(parts[7])
         citation = {"source": "HPO annotations", "id": parts[0], "reference": parts[4], "evidence": parts[5],
-                    "licence": "HPO licence (open, attribution)"}
+                    "licence": "HPO licence (open, attribution)",
+                    **({"frequency": "0" if excluded else parts[7].strip()} if excluded or parts[7].strip() else {})}
         m = out.get(term)
         if m is None:
             out[term] = cg.Manifestation(
@@ -225,9 +226,33 @@ def from_hpoa(lines: Iterable[str], disease_ids: set[str], hpo: Terms) -> list[c
                 typicality="excluding" if excluded else "", frequency=frequency, citations=[citation])
         else:
             m.citations.append(citation)
-            if frequency is not None and (m.frequency is None or frequency > m.frequency):
-                m.frequency = frequency
+            if not excluded:                # excluding only when every annotation says it is not there
+                m.typicality = ""
+            m.frequency = curated_frequency(m.citations)
     return list(out.values())
+
+
+def curated_frequency(citations: Iterable[dict[str, Any]]) -> float | None:
+    """The frequency several curated annotations give together (30 December 2026). Until then the highest won: "1 of
+    1" and "0 of 7" made 100%, where one patient in eight had it. The patients counted are added up; without counts
+    the median of what is stated, as for the words of frequency."""
+    counted, stated, seen = [], [], set()
+    for c in citations:
+        value = str(c.get("frequency") or "")
+        key = (c.get("reference") or c.get("id"), value)
+        if not value or key in seen:            # one publication annotated twice counts once
+            continue
+        seen.add(key)
+        m = re.fullmatch(r"(\d+)\s*/\s*(\d+)", value)
+        if m and int(m.group(2)):
+            counted.append((int(m.group(1)), int(m.group(2))))
+        elif value == "0":
+            stated.append(0.0)
+        elif hpoa_frequency(value) is not None:
+            stated.append(hpoa_frequency(value))
+    if counted:
+        return sum(x for x, _ in counted) / sum(n for _, n in counted)
+    return sorted(stated)[len(stated) // 2] if stated else None
 
 
 def from_doid(doid: str, symptom_ids: Iterable[str], symp: Terms, hpo: Terms) -> list[cg.Manifestation]:
@@ -609,14 +634,15 @@ def source_key(citation: dict[str, Any]) -> str:
 
 
 def evidence_of(m: cg.Manifestation) -> str:
-    """``established`` when two independent sources or more state it, ``reported`` when one does."""
-    keys = {source_key(c) for c in m.citations if source_key(c)}
+    """``established`` when two independent sources or more state it, ``reported`` when one does. Two publications of
+    one study (``study``) are one source (30 December 2026)."""
+    keys = {str(c.get("study") or "") or source_key(c) for c in m.citations if source_key(c)}
     return "established" if len(keys) >= 2 else ("reported" if keys else "")
 
 
 def merge_profile(disease_id: str, words: str, parts: Iterable[cg.Manifestation]) -> cg.Disease:
-    """One manifestation per concept (or per words when there is none), every citation kept; the highest stated
-    frequency, a typicality only when the sources do not contradict each other, and the level of evidence by the
+    """One manifestation per concept (or per words when there is none), every citation kept; the frequency the
+    annotations give together (``curated_frequency``), a typicality only when the sources do not contradict each other, and the level of evidence by the
     number of independent sources (``evidence_of``)."""
     merged: dict[str, cg.Manifestation] = {}
     for m in parts:
@@ -628,7 +654,10 @@ def merge_profile(disease_id: str, words: str, parts: Iterable[cg.Manifestation]
             continue
         have.citations += m.citations
         have.verified_by += [v for v in m.verified_by if v not in have.verified_by]
-        if m.frequency is not None and (have.frequency is None or m.frequency > have.frequency):
+        together = curated_frequency(have.citations)
+        if together is not None:
+            have.frequency = together
+        elif have.frequency is None:
             have.frequency = m.frequency
         if m.typicality and have.typicality and m.typicality != have.typicality:
             have.typicality = ""

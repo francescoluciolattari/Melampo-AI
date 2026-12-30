@@ -139,6 +139,12 @@ class LibraryMemory:
             f"SELECT {', '.join(columns)} FROM documents WHERE file LIKE ? ESCAPE '\\' ORDER BY file",
             (_under(folder),))]
 
+    def passages(self, file: str) -> list[Passage]:
+        """The whole of a book, passage by passage, in its order."""
+        return [Passage(*row) for row in self.db.execute(
+            "SELECT p.file, d.title, p.heading, p.first, p.last, p.text FROM passages p JOIN documents d ON "
+            "d.file = p.file WHERE p.file = ? ORDER BY p.rowid", (file,))]
+
     def find(self, names: Iterable[str], folder: Path) -> list[Passage]:
         """Every passage of a folder that writes one of the names, those that write it most first."""
         wanted = list(dict.fromkeys(w for w in (dp.norm(n) for n in names) if len(w) > 3))

@@ -58,6 +58,15 @@ jobs:
             https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/phenotype.hpoa
           curl -sSL --fail -o doid.owl https://purl.obolibrary.org/obo/doid.owl
           curl -sSL --fail -o symp.obo https://purl.obolibrary.org/obo/symp.obo
+      - name: Only the evidence that stands (what was retracted, replaced or closed by people is left out)
+        if: steps.kb.outputs.found == 'yes'
+        run: |
+          mkdir -p memory
+          if gh release download evidence-memory -D memory -p memory.db; then
+            python3 scripts/evidence_memory.py standing --db memory/memory.db --knowledge current | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No memory of the evidence yet (workflow evidence-memory): every measure is used." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Update
         if: steps.kb.outputs.found == 'yes'
         env:

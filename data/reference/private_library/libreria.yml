@@ -8,24 +8,36 @@ name: libreria
 # prova: what the books and the other sources give for the diseases, no model, no cost.
 # leggi: the two interpreters read them and the judges verify, within the budget (at most 5 USD), resumed from the
 #   last run.
+# libro: a book read whole, once, for every disease it speaks of (scripts/library_reading.py): not measured yet, a few
+#   texts first.
+# What is read goes into the private memory of the evidence, the file memoria.db of the release "memoria".
 
 on:
   workflow_dispatch:
     inputs:
       mode:
         type: choice
-        options: [prova, leggi]
+        options: [prova, leggi, libro]
         default: prova
       diseases:
-        description: "in inglese, separate da virgola"
-        required: true
+        description: "in inglese, separate da virgola (prova, leggi)"
+        default: ""
+      book:
+        description: "libro: una parte del nome del file"
+        default: ""
+      texts:
+        description: "libro: al massimo questi testi (0: tutti, entro il budget)"
+        default: "3"
       budget:
         description: "USD, al massimo 5"
         default: "2"
 
 permissions:
-  contents: read
+  contents: write      # the release "memoria" of this private repository
   actions: read
+
+concurrency:
+  group: libreria      # one writer of the memory at a time
 
 jobs:
   libreria:
@@ -46,7 +58,7 @@ jobs:
         run: |
           sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-ita || \
             { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-ita; }
-          python3 -m pip install --quiet pyyaml
+          python3 -m pip install --quiet pyyaml falkordblite
       - name: The books
         run: |
           mkdir -p data/private/pdfs
@@ -87,8 +99,12 @@ jobs:
           ELSEVIER_INSTTOKEN: ${{ secrets.ELSEVIER_INSTTOKEN }}
         run: |
           mkdir -p out
-          python3 scripts/sources_check.py --diseases "$DISEASES" --research --mondo mondo.obo --out out
-          cat out/sources_check.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$DISEASES" ]; then
+            python3 scripts/sources_check.py --diseases "$DISEASES" --research --mondo mondo.obo --out out
+            cat out/sources_check.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          python3 scripts/library_reading.py --estimate --folder data/private/pdfs | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release download memoria --repo "$GITHUB_REPOSITORY" -D data/private -p memoria.db || echo "no memory yet"
       - name: What the last reading left
         if: github.event.inputs.mode == 'leggi'
         run: |
@@ -117,6 +133,27 @@ jobs:
             --symp symp.obo --diagnoses "$DISEASES" --research --index-only --targeted 0 --budget "$BUDGET" \
             --out out/profiles.json $EXTRA 2>&1 | tee out/run.log
           [ -f out/summary.json ] && cat out/summary.json >> "$GITHUB_STEP_SUMMARY" || true
+          python3 scripts/evidence_memory.py learn --db data/private/memoria.db --private --knowledge out | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Read a book, once
+        if: github.event.inputs.mode == 'libro'
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          BOOK: ${{ github.event.inputs.book }}
+          TEXTS: ${{ github.event.inputs.texts }}
+          BUDGET: ${{ github.event.inputs.budget }}
+        run: |
+          set -o pipefail
+          [ -n "$BOOK" ] || { echo "which book?"; exit 1; }
+          python3 scripts/library_reading.py --folder data/private/pdfs --book "$BOOK" --texts "$TEXTS" --budget "$BUDGET" \
+            --db data/private/memoria.db --private --mondo mondo.obo --hpo hp.obo 2>&1 | tee out/libro.log
+          tail -1 out/libro.log >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the memory
+        if: always() && github.event.inputs.mode != 'prova'
+        run: |
+          [ -s data/private/memoria.db ] || exit 0
+          gh release view memoria --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create memoria \
+            --repo "$GITHUB_REPOSITORY" --title "Memoria" --notes "La memoria di ciò che si è letto: privata."
+          gh release upload memoria data/private/memoria.db --repo "$GITHUB_REPOSITORY" --clobber
       - uses: actions/upload-artifact@v4
         if: always()
         with:

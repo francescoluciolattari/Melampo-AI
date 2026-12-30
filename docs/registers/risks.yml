@@ -473,3 +473,18 @@ risks:
           - tests/test_output_review.py::test_only_what_changes_something_for_the_patient_is_a_criterion
     measured_by: the output review of two people (VALIDATION.md, to run on reports never seen by a correction)
     status: partial
+  - id: R30
+    hazard: The diagnosis rests on knowledge medicine no longer holds (a retracted study, a replaced guideline, a refuted finding)
+    situation: The profiles of the diseases are read from publications that change after they were read
+    harm: Wrong weight of a finding; a disease ranked too high or too low
+    severity: 4
+    probability: 3
+    controls:
+      - control: The memory of the evidence asks PubMed and Crossref what became of every source, closes the evidence of a retracted one, computes again what depended on it, marks to verify what the studies or a new edition put in doubt, and gives the diagnosis only what is held today; a person's change counts only when a second person confirms it
+        tests:
+          - tests/test_evidence_memory.py::test_every_invented_case_comes_out_as_it_must
+          - tests/test_evidence_memory.py::test_the_registers_say_what_became_of_a_source_and_silence_is_not_valid
+          - tests/test_evidence_memory.py::test_the_next_review_computes_on_what_stands
+          - tests/test_evidence_memory.py::test_the_diagnosis_reads_the_memory_as_its_knowledge
+    measured_by: invented cases (22 of 22, 30 December 2026); known changes of medicine on real texts still to be tried
+    status: partial

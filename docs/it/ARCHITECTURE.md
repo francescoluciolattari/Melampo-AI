@@ -71,6 +71,8 @@ etichetta confermata).
 | Tesauro | `reading/thesaurus.py` | funziona: scritto solo dalle pubblicazioni, versionato nella Release e nel grafo della conoscenza |
 | Revisione sistematica per malattia | `scripts/disease_review.py`, workflow `disease-review`, `disease-review-update` | funziona, primi run: strati PRISMA, saturazione come parametro, giudici che verificano soltanto, pesi dall'accuratezza misurata, dalla frequenza aggregata, dalla direzione |
 | Conoscenza versionata | `scripts/knowledge_release.py`, `memory/disease_knowledge_graph.py` | funziona: una pre-release di GitHub solo quando il contenuto cambia; file FalkorDBLite e grafo FalkorDB |
+| Memoria delle prove | `memory/evidence_memory.py`, `memory/evidence_weight.py`, `memory/source_status.py`, `scripts/evidence_memory.py`, workflow `evidence-memory` | funziona su casi inventati (22 su 22) e sulla conoscenza di oggi (269.822 prove); i registri non ancora interrogati davvero; nessun cambiamento vero della medicina ancora provato |
+| Un libro letto una volta per tutte le malattie | `scripts/library_reading.py`, `reading/prompt.py` (`EVERY_DISEASE`) | costruito, **non misurato**: la sua direttiva non è mai stata data agli interpreti |
 | Orchestratore dei referti | `data/report_router.py` | funziona: indizi deterministici e modello locale del lettore insieme (acceso quando il server locale è configurato; misura del router: 1,1% e 0,4% dei testi con un interprete mancato, contro il 20,4% dei soli indizi); un modello esterno è rifiutato per i testi dei pazienti. La procedura unica segue la sua scelta (27 novembre 2026): un documento solo per l'estrattore del laboratorio non è riletto dagli interpreti, una riga di una lettera già letta dall'estrattore entra nel caso una volta sola, e un allegato di nessun tipo riconosciuto va a una persona (inserito per errore, di un altro paziente, non medico o non pertinente) e non è letto nel caso. Prima, gli identificativi di ogni documento sono confrontati con quelli del paziente (`data/patient_check.py`, R22): il documento di un altro paziente resta fuori dal testo, dalle righe di laboratorio, dalle immagini e da entrambi i lettori, con la sua domanda per una persona |
 | Linker anatomico | `memory/anatomy_linker.py`, `memory/chunk_lattice.py` | funziona; si astiene quando non è sicuro. Nella procedura unica dà dopo la sede di una scheda, con i suoi stadi deterministici e il lato della scheda (`reading/site.py`, 29 novembre 2026: sugli insiemi di collegamento 157/189, 70/87, 62/79 e 23/37 strutture, nessuna errata, come il linker stesso; prima 69%, 64%, 67% e 4%); dà anche le sedi che chiede la pipeline clinica (`read_sites`) |
 | Banco del collegamento | `evaluation/linking_bench.py`, `scripts/run_linking_bench.py`, workflow `linking-bench`, `data/linking/` | funziona (29 novembre 2026), offline, nessuna chiamata a pagamento: il linker deterministico e il codice della sede della procedura unica (come scritto, e con il lato nel suo campo) sugli insiemi di collegamento, quattro esiti e il limite superiore dell'errore al 95%; 34 quasi-errori (lato, nome vicino o simile, segmento epatico, livello vertebrale), nessuno sbagliato. Tolte le modalità con embedding e la metà con i modelli di ottobre |
@@ -380,6 +382,53 @@ nominarla non si trova dal nome: lo trova solo un interprete che legge il libro 
 of Medicine non è ancora stato scaricato: il suo lettore è provato su capitoli costruiti a mano. Per un libro senza segnalibri né titoli riconoscibili le
 pagine di ogni malattia si scrivono nel suo `.yml` (`parts: {acute cholecystitis: 120-131}`). Un libro scansionato
 richiede circa tre secondi a pagina per processore: 486 pagine, 12 minuti su due.
+
+### La memoria delle prove (30 dicembre 2026)
+
+La richiesta di Frank: una memoria persistente in FalkorDB, usata dai lettori e dalla diagnosi, in cui ogni testo si legge
+una volta e i cui pesi e conclusioni si possono rivedere quando nuovi studi li cambiano, come accade in medicina.
+
+**Cinque livelli** (`memory/evidence_memory.py`): la fonte e il suo studio; il passaggio, mai modificato; la prova (che
+cosa dice il passaggio, i numeri, i pazienti, da quando a quando è ritenuta valida); la conclusione, calcolata dalle prove
+in vigore; la revisione (che cosa è cambiato, quando, perché, chi, e chi ha confermato). Niente si cancella: una prova si
+chiude, con il giorno e il motivo, e la memoria si può rileggere com'era in qualunque giorno.
+
+**La logica di Graphiti, con una differenza.** Da Graphiti (arXiv 2501.13956) vengono i due tempi (quando un fatto è stato
+pubblicato, quando Melampo lo ha ritenuto valido), il legame di ogni fatto con l'episodio da cui viene, e il chiudere
+invece di cancellare. In Graphiti è un modello a decidere quale fatto viene superato; qui nessun modello decide. Un nuovo
+studio aggiunge la sua prova e il peso si ricalcola (`memory/evidence_weight.py`); una prova si chiude solo per un fatto:
+una ritrattazione, una nuova edizione che parla della stessa cosa, una fonte curata che non la contiene più, il motivo di
+una persona confermato da una seconda.
+
+| Che cosa accade | Che cosa fa la memoria |
+|---|---|
+| Un nuovo studio conferma | il peso si calcola su tutti i pazienti; due studi indipendenti la rendono consolidata |
+| Un nuovo studio contraddice | il peso si sposta; quando gli intervalli al 95% non si toccano, la conclusione è da verificare e dice perché |
+| Due pubblicazioni di uno stesso studio | contano una volta |
+| Una fonte è ritrattata | la sua prova si chiude e ciò che ne dipendeva si ricalcola; se non resta nulla, è ritirata |
+| Nuova edizione di una linea guida | ciò che dice chiude ciò che la vecchia diceva della stessa cosa; ciò di cui non parla è da verificare |
+| Una persona corregge | solo con un motivo e una seconda persona; un peso non si scrive mai a mano |
+
+**Chi la legge.** La diagnosi (`MELAMPO_DISEASE_PROFILES=memory.db`, oppure `falkordb:evidence` su un server) e un modello a
+cui si chiede di una malattia (`dossier`) ricevono solo ciò che è valido oggi: con il vecchio accanto al nuovo i modelli li
+mescolano (arXiv 2610.30631). Gli interpreti del referto di un paziente non la ricevono: leggerebbero ciò che si aspettano.
+
+**Dove sta.** In sviluppo, un file FalkorDBLite: ogni esecuzione del workflow `evidence-memory` (gratuito, ogni lunedì) lo
+scarica, impara, chiede a PubMed e Crossref (Retraction Watch) che ne è delle sue fonti, controlla che ogni conclusione
+derivi dalle sue prove, e lo salva nella pre-release `evidence-memory`. I libri hanno una memoria propria, privata, nel
+repository della libreria privata; una memoria aperta li rifiuta. In deploy, un server FalkorDB del titolare con
+persistenza, TLS e replica: cambia solo l'indirizzo. Mai un paziente.
+
+**Corretto insieme.** Più annotazioni di una manifestazione davano la frequenza più alta («1 su 1» e «0 su 7»: 100%); ora i
+pazienti si sommano (cambiate 2.956 manifestazioni su 249.557; sui 61 casi pubblicati delle malattie toccate, diagnosi giusta nei primi dieci: 27 prima, 30 dopo, nessuna persa). Due pubblicazioni di uno stesso studio erano due conferme.
+L'aggiornamento a pagamento legge le sue misure attraverso la memoria, senza ciò che è stato chiuso. La prognosi ha il suo
+posto (`prognosis`), separato dalla diagnosi: per ora niente la riempie di proposito.
+
+**Limiti.** I casi provati sono inventati. Le letture fatte prima del 24 novembre 2026 non dicono quale interprete ha letto
+quale numero: i loro 15 pesi restano come frasi e non pesano finché non si rileggono. PubMed segnala ritrattazioni e
+aggiornamenti, ma non ogni nuova edizione di una linea guida: le altre le dichiarano due persone. Due pubblicazioni di uno
+stesso studio si riconoscono quando lo dicono o quando lo dicono due persone. Una conclusione senza uno studio che abbia
+misurato il reperto anche in chi non ha la malattia resta senza rapporto di verosimiglianza.
 
 ### La partizione di ricerca della conoscenza (18 dicembre 2026)
 

@@ -93,6 +93,16 @@ df = _script("disease_frequencies")
 
 from melampo.clinical import case_graph as cg  # noqa: E402
 from melampo.memory import disease_profiles as dp  # noqa: E402
+from melampo.memory.evidence_weight import (  # noqa: E402,F401
+    agreed_directions,
+    agreed_measures,
+    dedupe,
+    direction_summary,
+    for_weights,
+    numbers_of,
+    one_per_study,
+    source_of,
+)
 from melampo.reading import Thesaurus, read_text  # noqa: E402
 from melampo.reading import thesaurus as th  # noqa: E402
 from melampo.reading.card import CATEGORIES, COMPARES, DIRECTIONS, MEASURE_FIELDS, NATURES, OBSERVED_BY  # noqa: E402,F401
@@ -298,91 +308,6 @@ def item_checked(item: dict, sections: list[tuple[str, str]]) -> tuple[dict | No
     if why == "no_measure":       # a manifestation stated without a measure is a manifestation
         return bare, ""
     return {**bare, "measure_refused": why}, why
-
-
-def dedupe(measures: list[dict]) -> list[dict]:
-    """(D) A result stated more than once in one article, with the same numbers, counts once; every sentence stays
-    a citation of the one kept."""
-    out: dict[str, dict] = {}
-    for m in measures:
-        src = m.get("source") or {}
-        wd = m.get("with_disease") or {}
-        key = json.dumps([src.get("pmcid") or src.get("pmid") or src.get("doi") or src.get("title") or "",
-                          *(m.get(k) for k in ("sensitivity", "specificity", "lr_positive", "lr_negative")),
-                          wd.get("count"), wd.get("total"), wd.get("proportion")], sort_keys=True)
-        if key in out:
-            out[key].setdefault("also_stated", []).append(m["quote"])
-        else:
-            out[key] = dict(m)
-    return list(out.values())
-
-
-def for_weights(measures: list[dict], names: list[str]) -> list[dict]:
-    """(C) Only what compares patients with the disease against patients without it weighs the diagnosis: a
-    comparison between forms of the same disease (complicated against uncomplicated) does not."""
-    kept = []
-    for m in measures:
-        if m.get("compares") == "forms_of_the_disease":
-            continue
-        comparator = dp.norm(m.get("comparator", ""))
-        if comparator and any(dp.norm(n) in comparator for n in names) and "without" not in comparator \
-                and "non " not in comparator and "no " not in f" {comparator} ":
-            continue
-        kept.append(m)
-    return kept
-
-
-def source_of(m: dict) -> str:
-    src = m.get("source") or {}
-    return str(src.get("pmcid") or src.get("pmid") or src.get("doi") or src.get("id") or src.get("title") or "")
-
-
-def numbers_of(m: dict) -> dict:
-    wd = m.get("with_disease") or {}
-    out = {k: m.get(k) for k in ("sensitivity", "specificity", "lr_positive", "lr_negative")}
-    out.update(count=wd.get("count"), total=wd.get("total"), proportion=wd.get("proportion"),
-               verbal=(m.get("verbal") or {}).get("class"))
-    return {k: v for k, v in out.items() if v is not None}
-
-
-def agreed_measures(measures: list[dict]) -> list[dict]:
-    """The measures both interpreters read in the same source with the same numbers, one each (a measure one
-    interpreter alone read stays a citation, a doubt); a source whose agreed results for one manifestation differ
-    (not one contained in another) weighs nothing for it: which result is the manifestation's is a doubt."""
-    groups: dict[tuple, list[dict]] = {}
-    for m in measures:
-        groups.setdefault((source_of(m), json.dumps(numbers_of(m), sort_keys=True)), []).append(m)
-    agreed_: dict[str, list[dict]] = {}
-    for (src, _), g in groups.items():
-        readers = sorted({x.get("reader") for x in g if x.get("reader")})
-        if len(readers) < len(rs.READERS):
-            continue
-        first = {**g[0], "readers": readers,
-                 "also_stated": sorted({x["quote"] for x in g[1:]} - {g[0]["quote"]})}
-        agreed_.setdefault(src, []).append(first)
-    out = []
-    for src, ms in agreed_.items():
-        widest = [m for m in ms if not any(numbers_of(m).items() < numbers_of(o).items() for o in ms)]
-        if len(widest) == 1:
-            out.append(widest[0])
-    return out
-
-
-def agreed_directions(records: list[dict]) -> tuple[list[dict], int]:
-    """The statements of direction both interpreters read in the same source (one per source), and how many were
-    read by one alone."""
-    by: dict[tuple, set] = {}
-    words: dict[tuple, str] = {}
-    for m in records:
-        d = m.get("direction")
-        if not d:
-            continue
-        k = (source_of(m), d["when"], d["effect"])
-        by.setdefault(k, set()).add(m.get("reader") or "")
-        words[k] = " ".join(sorted(set((words.get(k, "") + " " + d.get("words", "")).split())))
-    agreed_ = [{"when": k[1], "effect": k[2], "words": words[k]} for k, rd in by.items()
-               if len(rd - {""}) >= len(rs.READERS)]
-    return agreed_, sum(1 for rd in by.values() if len(rd - {""}) < len(rs.READERS))
 
 
 def main(argv=None) -> int:
@@ -812,7 +737,7 @@ def main(argv=None) -> int:
             row["measures_agreed"] = row.get("measures_agreed", 0) + len(agreed_ms)
             row["measures_one_interpreter"] = row.get("measures_one_interpreter", 0) + len(
                 {(source_of(x), json.dumps(numbers_of(x), sort_keys=True)) for x in measured}) - len(agreed_ms)
-            ms = for_weights(dedupe(agreed_ms), names)
+            ms = one_per_study(for_weights(dedupe(agreed_ms), names))
             directions, alone = agreed_directions(records_)
             row["directions_agreed"] = row.get("directions_agreed", 0) + len(directions)
             row["directions_one_interpreter"] = row.get("directions_one_interpreter", 0) + alone
@@ -858,21 +783,6 @@ def main(argv=None) -> int:
     return 0
 
 
-def direction_summary(directions: list[dict]) -> dict:
-    """(B) The statements of direction of one manifestation: for present and for absent, the effect all sources
-    agree on, with how many said it and whether any said it strongly; sources that disagree leave a doubt."""
-    out: dict = {}
-    for when in ("present", "absent"):
-        said = [d for d in directions if d["when"] == when]
-        if not said:
-            continue
-        effects = {d["effect"] for d in said}
-        out[when] = {"effect": effects.pop() if len(effects) == 1 else "doubt", "sources": len(said),
-                     "strong": any(w in d["words"] for d in said for w in STRONG)}
-    return out
-
-
-STRONG = ("strong", "markedly", "highly", "greatly", "very", "most")
 
 
 def write(out: Path, profiles, tests, scores, curves, rows, saturation, stopped, router, measures=(),

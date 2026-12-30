@@ -70,6 +70,8 @@ retrieval (the router computes it, nothing executes it) and training (DPO, LoRA:
 | Thesaurus | `reading/thesaurus.py` | working: written only from publications, versioned in the knowledge Release and graph |
 | Systematic review per disease | `scripts/disease_review.py`, workflows `disease-review`, `disease-review-update` | working, first runs: PRISMA layers, saturation as a parameter, judges that verify only, weights from measured accuracy, pooled frequency, direction |
 | Versioned knowledge | `scripts/knowledge_release.py`, `memory/disease_knowledge_graph.py` | working: a GitHub pre-release only when the content changes; FalkorDBLite file and FalkorDB graph |
+| Memory of the evidence | `memory/evidence_memory.py`, `memory/evidence_weight.py`, `memory/source_status.py`, `scripts/evidence_memory.py`, workflow `evidence-memory` | working on invented cases (22 of 22) and on the knowledge of today (269,822 pieces of evidence); the registers not yet asked for real; no real change of medicine tried yet |
+| A book read once for every disease | `scripts/library_reading.py`, `reading/prompt.py` (`EVERY_DISEASE`) | built, **not measured**: its directive was never given to the interpreters |
 | Report router | `data/report_router.py` | working: the deterministic cues and the reader's local model together (on when the local server is configured; the router probe: 1.1% and 0.4% of the texts with an interpreter missed, against 20.4% with the cues alone); an external model is refused for patients' texts. The one procedure follows its choice (27 November 2026): a document only for the laboratory extractor is not read again by the interpreters, a row of a letter the extractor read enters the case once, and an attachment of no recognised kind goes to a person (put in by mistake, of another patient, not medical or not pertinent) and is not read into the case. Before it, each document's identifiers are compared with the patient's (`data/patient_check.py`, R22): another patient's document is kept out of the text, the laboratory rows, the images and both readers, with its question for a person |
 | Anatomical linker | `memory/anatomy_linker.py`, `memory/chunk_lattice.py` | working; abstains when unsure. In the one procedure it gives the site of a card afterwards, with its deterministic stages and the card's side (`reading/site.py`, 29 November 2026: on the linking sets 157/189, 70/87, 62/79 and 23/37 structures, none wrong, as the linker itself; before, 69%, 64%, 67% and 4%); it also gives the sites the clinical pipeline asks for (`read_sites`) |
 | Linking bench | `evaluation/linking_bench.py`, `scripts/run_linking_bench.py`, workflow `linking-bench`, `data/linking/` | working (29 November 2026), offline, no billed call: the deterministic linker and the site code of the one procedure (as written, and with the side in its own field) on the linking sets, four outcomes and the 95% upper bound of the error; 34 near misses (side, adjacent or similar name, liver segment, vertebral level), none failing. The embedding modes and the half with the October models are removed |
@@ -369,6 +371,52 @@ is not found by its name: only an interpreter reading the whole book finds it. T
 Medicine was not downloaded yet: its reader was tested on chapters built by hand. For a book with neither bookmarks nor
 recognisable headings the pages of each disease are written in its `.yml` (`parts: {acute cholecystitis: 120-131}`). A
 scanned book takes about three seconds a page on one processor: 486 pages, 12 minutes on two.
+
+### The memory of the evidence (30 December 2026)
+
+The owner's request: a persistent memory in FalkorDB, used by the readers and by the diagnosis, in which every text is read
+once and whose weights and conclusions can be revised when new studies change them, as happens in medicine.
+
+**Five levels** (`memory/evidence_memory.py`): the source and its study; the passage, never changed; the evidence (what the
+passage says, its numbers, its patients, from when to when it is held); the conclusion, computed from the evidence that
+stands; the revision (what changed, when, why, by whom, who confirmed it). Nothing is deleted: evidence is closed, with its
+day and its reason, and the memory can be read as it was on any day.
+
+**The logic of Graphiti, with one difference.** From Graphiti (arXiv 2501.13956) come the two times (when a fact was
+published, when Melampo held it), the link of every fact to the episode it comes from, and closing instead of erasing. In
+Graphiti a model decides which fact a new one invalidates; here no model decides. A new study adds its evidence and the
+weight is computed again (`memory/evidence_weight.py`); evidence closes only for a fact: a retraction, a new edition that
+speaks of the same thing, a curated source that no longer holds it, a person's reason confirmed by a second person.
+
+| What happens | What the memory does |
+|---|---|
+| A new study confirms | the weight is computed on all the patients; two independent studies make it established |
+| A new study contradicts | the weight moves; when the 95% intervals do not meet, the conclusion is to verify, and says why |
+| Two publications of one study | they count once |
+| A source is retracted | its evidence closes and what depended on it is computed again; if nothing is left, it is withdrawn |
+| A new edition of a guideline | what it says closes what the old one said of the same; what it does not speak of is to verify |
+| A person corrects | only with a reason and a second person; a weight is never typed |
+
+**Who reads it.** The diagnosis (`MELAMPO_DISEASE_PROFILES=memory.db`, or `falkordb:evidence` on a server), and a model that
+is asked about a disease (`dossier`), are given only what is held today: given the old beside the new, models mix them
+(arXiv 2610.30631). The interpreters of a patient's report are not given it: they would read what they expect.
+
+**Where it is.** In development, one file of FalkorDBLite: each run of the workflow `evidence-memory` (free, every Monday)
+downloads it, learns, asks PubMed and Crossref (Retraction Watch) what became of its sources, checks that every conclusion
+follows from its evidence, and saves it in the pre-release `evidence-memory`. The books have a memory of their own, private,
+in the private library's repository; an open memory refuses them. In deployment, a FalkorDB server of the controller with
+persistence, TLS and a replica: only the address changes. Never a patient.
+
+**Corrected with it.** Several annotations of one manifestation gave the highest frequency ("1 of 1" and "0 of 7": 100%);
+now the patients are added up (2,956 of 249,557 manifestations changed; on the 61 published cases of the diseases it touches, right diagnosis in the first ten 27 before, 30 after, none lost). Two publications of one study were two
+confirmations. The paid update reads its measures through the memory, without what was closed. Prognosis has its place
+(`prognosis`), kept apart from the diagnosis: nothing fills it on purpose yet.
+
+**Limits.** The cases tried are invented. The readings made before 24 November 2026 do not say which interpreter read which
+number: their 15 weights are kept as sentences and do not weigh until they are read again. PubMed marks a retraction and an
+update, but not every new edition of a guideline: the others are declared by two people. Two publications of one study are
+recognised when they say it or two people do. A conclusion without a study that measured the finding in patients who do not
+have the disease stays without a likelihood ratio.
 
 ### The research partition of the knowledge (18 December 2026)
 

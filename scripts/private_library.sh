@@ -10,6 +10,7 @@
 #   bash scripts/private_library.sh togli book.pdf                a book out of it
 #   bash scripts/private_library.sh prova "acute cholecystitis"   what the books and the sources give: no cost
 #   bash scripts/private_library.sh leggi "acute cholecystitis" 2 the reading, at most that many USD (never over 5)
+#   bash scripts/private_library.sh libro harrison 3 1            a book read whole, once: 3 texts, at most 1 USD
 #
 # Needs only the gh command, logged in. The books are the files of the release "libri" of the private repository.
 set -euo pipefail
@@ -75,8 +76,15 @@ case "${1:-}" in
     gh workflow run libreria.yml --repo "$repo" -f mode=leggi -f diseases="${2:?quale malattia}" -f budget="$budget"
     echo "partita. Tra qualche minuto: gh run list --repo $repo --limit 1"
     ;;
+  libro)
+    private
+    budget="${4:-1}"
+    awk -v b="$budget" 'BEGIN{exit !(b+0 > 0 && b+0 <= 5)}' || { echo "budget: da 0 a 5 USD" >&2; exit 1; }
+    gh workflow run libreria.yml --repo "$repo" -f mode=libro -f book="${2:?quale libro}" -f texts="${3:-3}" -f budget="$budget"
+    echo "partita. Tra qualche minuto: gh run list --repo $repo --limit 1"
+    ;;
   *)
-    sed -n '6,13p' "$0" | sed 's/^# *//'
+    sed -n '6,14p' "$0" | sed 's/^# *//'
     exit 1
     ;;
 esac

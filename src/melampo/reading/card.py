@@ -187,6 +187,8 @@ def read(raw: dict, context: str) -> dict:
                     nature=_one_of(raw.get("nature"), NATURES),
                     measures={k: nested[k] for k in MEASURE_FIELDS if k in nested} if isinstance(nested, dict)
                     else {})
+        if raw.get("disease"):          # a text read once for every disease (``prompt.EVERY_DISEASE``)
+            card["disease"] = _text(raw["disease"])
     return card
 
 

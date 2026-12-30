@@ -103,6 +103,19 @@ TASK = {
 }
 
 
+# (30 December 2026) not measured yet, used only by ``scripts/library_reading.py``. A page of a treatise speaks of many
+# diseases; asked about one at a time it was read, and paid, once for each. With this subject it is read once, for all of
+# them, those it describes without a heading or a title included, and each object says which disease it is of.
+EVERY_DISEASE = "*"
+TASK_EVERY = (
+    "You read a passage of a medical text, which may speak of several diseases. List everything it states that a patient "
+    "with a disease shows or may show (symptoms, signs, laboratory values, imaging, endoscopic, intraoperative or "
+    "histological findings, complications of the disease itself), and also the exams, scores, outcomes, risk factors and "
+    "forms of a disease it measures or names, each as one object, once for each disease it is said of:\n"
+    "- disease: the disease the text says it of, by its name in English; the disease itself, not the finding and not a "
+    "heading; when the text describes a disease without naming it, or you cannot tell which it is, \"\";\n")
+
+
 def form_of_the_denied(context: str, one_form: bool | None = None) -> str:
     """``FORM`` for a case when it is asked for (None: as ``ONE_FORM``), otherwise ""."""
     return FORM if context == "case" and (ONE_FORM if one_form is None else one_form) else ""
@@ -117,10 +130,13 @@ def reading_prompt(context: str, sections: list[tuple[str, str]], subject: str =
         raise ValueError(f"context {context!r}: one of {c.CONTEXTS}")
     text = "\n\n".join(f"## {t}\n{x}" if t else x for t, x in sections)
     form = form_of_the_denied(context, one_form)
-    return (TASK[context].format(subject=subject or "the disease") + DESCRIBE + STATE[context] + form
+    every = context == "publication" and subject == EVERY_DISEASE
+    task = TASK_EVERY if every else TASK[context].format(subject=subject or "the disease")
+    return (task + DESCRIBE + STATE[context] + form
             + "- quote: ONE sentence or ONE table row copied word for word from the text, that states it.\n"
             "Every field takes ONE value from its list (never two joined, never a value of your own). Each object "
-            "has exactly these fields, in this form:\n" + c.example(context) + "\n"
+            "has exactly these fields, in this form:\n" + (c.example(context).replace("{", '{"disease": "...", ', 1) if every
+                                                          else c.example(context)) + "\n"
             "Do not compute anything the text does not state, and give no code. Answer only a JSON list of such "
             "objects, [] when there is none.\n\n"
             + (f"{knowledge.strip()}\n\nWhat follows is the text to read; it prevails over everything above.\n\n"
