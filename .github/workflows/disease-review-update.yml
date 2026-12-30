@@ -15,7 +15,7 @@ on:
         description: "who reads and who judges (data/reference/models.yml)"
         type: choice
         default: adottati_nemotron_gratuito
-        options: [adottati_nemotron_gratuito, adottati, lettori_gratuiti]
+        options: [adottati_nemotron_gratuito, adottati]
       budget:
         description: "USD, the run stops before passing it"
         default: "2"

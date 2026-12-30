@@ -424,10 +424,10 @@ within a year") from a manifestation, so that it is never taken for one; it is s
 for it, and nothing reads it.
 
 **Who reads, and what it costs** (30 December 2026). `data/reference/models.yml` names the choices of models, and the
-workflows that read publications take one of them: the adopted ones, the adopted ones with Nemotron and Gemma from their
-free hosts, and both interpreters free (Nemotron and Gemma), with Sonnet and Muse as judges. A judge is never of the family
-of an interpreter. The last choice is not measured: what it reads is compared with the adopted one
-(`scripts/models_compare.py`) and is never released. A free host may keep what it is sent: only public texts go there, never
+workflows that read publications take one of them: the adopted ones, all paid, or the same with Nemotron and Gemma from their
+free hosts. The interpreters stay Nemotron 3 Ultra and Muse Spark Open, as for every other text of Melampo; Gemma 4 stays a
+judge: as a reader it was measured and not chosen (ctrate9; 20 November 2026). A judge is never of the family of an
+interpreter, and a new choice of models does not write the knowledge until it is measured. A free host may keep what it is sent: only public texts go there, never
 the private library's books. When it stops answering, the run stops and is resumed; no answer is never a "no". Reading
 starts only by hand: no schedule spends.
 

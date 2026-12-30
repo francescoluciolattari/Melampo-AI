@@ -32,7 +32,7 @@ on:
         description: "who reads and who judges (data/reference/models.yml)"
         type: choice
         default: adottati_nemotron_gratuito
-        options: [adottati_nemotron_gratuito, adottati, lettori_gratuiti]
+        options: [adottati_nemotron_gratuito, adottati]
       budget:
         description: "USD this run may spend (at most 5)"
         default: "5"
@@ -135,11 +135,6 @@ jobs:
             --saturation "${{ github.event.inputs.saturation }}" --budget "$BUDGET" --out out/profiles.json \
             "${EXTRA[@]}" 2>&1 | tee out/run.log
           [ -f out/summary.json ] && cat out/summary.json >> "$GITHUB_STEP_SUMMARY" || true
-      - name: The models tried beside the previous run's, on the texts both read
-        if: always() && github.event.inputs.resume_run != ''
-        run: |
-          [ -f previous/summary.json ] && [ -f out/summary.json ] && [ -f out/NOT_MEASURED ] || exit 0
-          python3 scripts/models_compare.py --adopted previous --tried out --out out/compare.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

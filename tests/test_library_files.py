@@ -465,7 +465,7 @@ def test_the_private_library_never_goes_to_a_public_repository(tmp_path):
     code, asked = run("PUBLIC", "aggiungi", str(book))
     assert code != 0 and "release upload" not in asked
     code, asked = run("PRIVATE", "aggiungi", str(book))
-    assert code == 0 and f"release upload libri {book} --repo someone/Melampo-fonti --clobber" in asked
+    assert code == 0 and f"release upload libri {book} --repo someone/Melampo-sources --clobber" in asked
     code, asked = run("PRIVATE", "prova", "acute cholecystitis")
     assert code == 0 and "-f mode=prova -f diseases=acute cholecystitis" in asked
     assert run("PRIVATE", "leggi", "gout", "9")[0] != 0                 # over 5 USD: refused

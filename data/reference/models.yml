@@ -1,8 +1,12 @@
 # Which models read the publications and which judge them (30 December 2026, the owner's request: free where possible,
 # with the choice). The workflows of the knowledge take one of these names; a new choice is a new entry here.
 #
-# measured: only the models of a measured choice may write the knowledge. The others read, are compared
-# (scripts/models_compare.py), and their knowledge is not released.
+# The interpreters are the ones that read everything else in Melampo: one procedure, one pair of readers. Gemma 4 as a
+# reader beside Nemotron was measured and not chosen: 3 errors and 11 doubts of 293 on reports against 0 and 3 (ctrate9, 14
+# November 2026), 5 quotations not in the text against 1 on publications, though without reasoning (20 November 2026); and
+# it is the judge that lets the fewest wrong states pass (1 of 80, Claude Sonnet 5 38 of 80: 28 December 2026).
+#
+# measured: only the models of a measured choice may write the knowledge; a new choice starts with "false".
 # The judges are never of the family of an interpreter.
 # A model whose name ends in ":free" is served by a host that may keep what it is sent: only texts anyone can read
 # are given to it, never a book of the private library, never a patient's report. All free models of one account share
@@ -21,10 +25,4 @@ choices:
     measured: true
     readers: {nemotron: 'nvidia/nemotron-3-ultra-550b-a55b:free', muse: meta/muse-spark-open}
     judges: {claude-sonnet-5: anthropic/claude-sonnet-5, gemma-4-31b: 'google/gemma-4-31b-it:free'}
-    screener: 'google/gemma-4-31b-it:free'
-  lettori_gratuiti:
-    note: both interpreters free; the judges, which answer one word, stay paid. Not measured on publications yet
-    measured: false
-    readers: {nemotron: 'nvidia/nemotron-3-ultra-550b-a55b:free', gemma: 'google/gemma-4-31b-it:free'}
-    judges: {claude-sonnet-5: anthropic/claude-sonnet-5, muse: meta/muse-spark-open}
     screener: 'google/gemma-4-31b-it:free'

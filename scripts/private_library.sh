@@ -15,7 +15,7 @@
 # Needs only the gh command, logged in. The books are the files of the release "libri" of the private repository.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
-repo="${MELAMPO_FONTI:-$(gh api user -q .login)/Melampo-fonti}"
+repo="${MELAMPO_SOURCES:-$(gh api user -q .login)/Melampo-sources}"
 
 private() {
   local seen

@@ -400,9 +400,10 @@ def test_the_research_partition_reads_non_commercial_full_texts_and_says_so():
 
 
 def test_who_reads_and_who_judges_is_a_choice_and_a_judge_is_never_of_an_interpreters_family(tmp_path):
-    adopted, free = dr.rs.choice_of(), dr.rs.choice_of("lettori_gratuiti")
+    adopted, free = dr.rs.choice_of(), dr.rs.choice_of("adottati_nemotron_gratuito")
     assert adopted["measured"] and not adopted["free"] and set(adopted["readers"]) == {"nemotron", "muse"}
-    assert free["free"] and not free["measured"] and all(m.endswith(":free") for m in free["readers"].values())
+    plain = lambda c: {k: v.removesuffix(":free") for k, v in (*c["readers"].items(), *c["judges"])}  # noqa: E731
+    assert free["free"] and free["measured"] and plain(free) == plain(adopted)      # the same models, another host
     with pytest.raises(ValueError, match="not one of"):
         dr.rs.choice_of("others")
     wrong = tmp_path / "models.yml"
@@ -412,15 +413,19 @@ def test_who_reads_and_who_judges_is_a_choice_and_a_judge_is_never_of_an_interpr
         dr.rs.choice_of("", wrong)
 
 
-def test_models_being_tried_never_write_the_knowledge(tmp_path, world):
+def test_models_being_tried_never_write_the_knowledge(tmp_path, world, monkeypatch):
     """The run says it was read by models not measured, and the release of the knowledge stops there: it does not even
     look for the last one (no ``gh`` here)."""
     out = tmp_path / "out" / "profiles.json"
-    assert dr.main(_files(tmp_path) + ["--diagnoses", "", "--models", "lettori_gratuiti", "--out", str(out)]) == 0
+    tried = tmp_path / "models.yml"
+    tried.write_text("default: tried\nchoices:\n  tried: {measured: false, screener: d/s, readers: {one: a/1, two: b/2}, "
+                     "judges: {three: c/3, four: d/4}}\n")
+    monkeypatch.setattr(dr.rs, "CHOICES", tried)
+    assert dr.main(_files(tmp_path) + ["--diagnoses", "", "--models", "tried", "--out", str(out)]) == 0
     script = Path(__file__).resolve().parents[1] / "scripts" / "knowledge_release.sh"
     got = subprocess.run(["bash", str(script), str(out.parent)], capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
-    assert got.returncode == 0 and "lettori_gratuiti" in got.stdout
-    assert json.loads(out.with_name("summary.json").read_text())["models"]["readers"].keys() == {"nemotron", "gemma"}
+    assert got.returncode == 0 and "models tried" in got.stdout
+    assert json.loads(out.with_name("summary.json").read_text())["models"]["readers"].keys() == {"one", "two"}
 
 
 def test_a_free_host_that_does_not_answer_stops_the_run_and_is_never_a_no(monkeypatch):
@@ -430,27 +435,3 @@ def test_a_free_host_that_does_not_answer_stops_the_run_and_is_never_a_no(monkey
     with pytest.raises(dr.rs.OverBudget, match="free host"):
         router.chat("a/m:free", "q", reasoning=False, max_tokens=10)
     assert router.chat("a/m", "q", reasoning=False, max_tokens=10) == ("", "")
-
-
-def test_two_choices_of_models_are_compared_on_the_texts_both_read(tmp_path):
-    spec = importlib.util.spec_from_file_location("mc", Path(__file__).resolve().parents[1] / "scripts" / "models_compare.py")
-    mc = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mc)
-
-    def run(name, second, found, texts=("1", "2")):
-        d = tmp_path / name
-        d.mkdir()
-        (d / "summary.json").write_text(json.dumps({"models": {"readers": {"nemotron": "", second: ""}}}))
-        (d / "readings.jsonl").write_text("".join(json.dumps(
-            {"disease": "gout", "text": t, "reader": r, "finish": "stop"}) + "\n" for t in texts for r in ("nemotron", second)))
-        (d / "measures.jsonl").write_text("".join(json.dumps(
-            {"disease": "gout", "key": k, "manifestation": k, "quote": k, "readers": ["nemotron", second],
-             "source": {"pmid": t}, **({"with_disease": {"count": n, "total": 10}} if n else {})}) + "\n" for t, k, n in found))
-        return d
-
-    a = run("a", "muse", [("1", "pain", 5), ("1", "fever", 3), ("2", "tophus", 0)], ("1", "2", "3"))
-    b = run("b", "gemma", [("1", "pain", 5), ("1", "fever", 4), ("1", "chills", 0)])
-    c = mc.compare(a, b)
-    assert (c["texts"], c["adopted"], c["tried"], c["both"]) == (2, 3, 3, 2)
-    assert [x["what"][2] for x in c["different_numbers"]] == ["fever"] and [x["what"][2] for x in c["only_tried"]] == ["chills"]
-    assert "2 of 3 (67%)" in mc.report(c)

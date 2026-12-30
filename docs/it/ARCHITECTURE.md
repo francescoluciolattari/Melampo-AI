@@ -436,10 +436,10 @@ L'aggiornamento a pagamento legge le sue misure attraverso la memoria, senza ci�
 (`prognosis`), nessun testo si cerca per questo, e niente lo legge.
 
 **Chi legge, e quanto costa** (30 dicembre 2026). `data/reference/models.yml` elenca le scelte dei modelli, e i workflow che
-leggono le pubblicazioni ne prendono una: quelli adottati, quelli adottati con Nemotron e Gemma dai loro server gratuiti, ed
-entrambi gli interpreti gratuiti (Nemotron e Gemma), con Sonnet e Muse come giudici. Un giudice non è mai della famiglia di un
-interprete. L'ultima scelta non è misurata: ciò che legge si confronta con quella adottata (`scripts/models_compare.py`) e non
-si pubblica mai. Un server gratuito può conservare ciò che riceve: vi vanno solo testi pubblici, mai i libri della libreria
+leggono le pubblicazioni ne prendono una: quelli adottati, tutti a pagamento, oppure gli stessi con Nemotron e Gemma dai loro
+server gratuiti. Gli interpreti restano Nemotron 3 Ultra e Muse Spark Open, come per ogni altro testo di Melampo; Gemma 4 resta
+giudice: come lettore è stato misurato e non scelto (ctrate9; 20 novembre 2026). Un giudice non è mai della famiglia di un
+interprete, e una nuova scelta di modelli non scrive la conoscenza finché non è misurata. Un server gratuito può conservare ciò che riceve: vi vanno solo testi pubblici, mai i libri della libreria
 privata. Quando smette di rispondere il run si ferma e si riprende; una mancata risposta non è mai un «no». La lettura parte
 solo a mano: nessuna pianificazione spende.
 
