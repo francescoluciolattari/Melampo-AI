@@ -5,14 +5,17 @@ name: disease-review-update
 # two readers, two judges); its weights are computed again on every measure, old and new; a new knowledge Release
 # is made only when the knowledge changed. No saturation is set for the update: every new text is read
 # (saturation 0). The budget stops it; the next run resumes. A push or a merge of code never runs this.
-# Quarterly, and by hand (26 November 2026, the owner's decision: OpenRouter is spent within 5 USD; it ran every
-# Monday with 2 USD): the first day of January, April, July and October; any day with "Run workflow".
+# Only by hand (30 December 2026, the owner's decision: what spends is started by a person; it ran every quarter, and every
+# Monday before 26 November 2026). What there is to read, and its cost, is said every Monday, free, by evidence-memory.
 
 on:
-  schedule:
-    - cron: "17 3 1 1,4,7,10 *"   # quarterly: the 1st of January, April, July, October, 03:17 UTC
   workflow_dispatch:
     inputs:
+      models:
+        description: "who reads and who judges (data/reference/models.yml)"
+        type: choice
+        default: adottati_nemotron_gratuito
+        options: [adottati_nemotron_gratuito, adottati, lettori_gratuiti]
       budget:
         description: "USD, the run stops before passing it"
         default: "2"
@@ -80,7 +83,8 @@ jobs:
           fi
           python3 scripts/disease_review.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.hpoa \
             --doid-owl doid.owl --symp symp.obo --update --knowledge current --resume current/logs \
-            --saturation 0 --targeted 0 --budget "${{ github.event.inputs.budget || '2' }}" \
+            --saturation 0 --targeted 0 --budget "${{ github.event.inputs.budget }}" \
+            --models "${{ github.event.inputs.models }}" \
             --out out/profiles.json 2>&1 | tee out/run.log
           python3 scripts/disease_names.py --profiles out/profiles.json --mondo mondo.obo --out out/names.json \
             2>&1 | tee -a out/run.log || true

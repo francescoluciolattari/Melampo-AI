@@ -110,7 +110,6 @@ from melampo.reading.normalize import HpoIndex  # noqa: E402
 from melampo.reading.prompt import reading_prompt  # noqa: E402
 
 SATURATION_LEAST = 5
-SCREENER = "google/gemma-4-31b-it"
 JUDGED = "v6:"         # the judges verify only (22 November 2026): the interpretation is the interpreters'
 QUESTION_ROOM = 16000  # tokens of the question of the codes for a text, its reasoning included (the look at the other's
                        # findings has the room of a reading: it may give a card for each)
@@ -316,8 +315,7 @@ def main(argv=None) -> int:
         ap.add_argument(f"--{name}", required=True)
     ap.add_argument("--diagnoses", default="", help="comma-separated names (with --update: empty = all reviewed)")
     ap.add_argument("--diagnoses-file", default="", help="one name per line (a name may hold a comma)")
-    ap.add_argument("--free", action="store_true",
-                    help="Nemotron by its free variant: the texts are public literature (13 December 2026 rule)")
+    ap.add_argument("--models", default="", help="a choice of data/reference/models.yml (empty: its default)")
     ap.add_argument("--saturation", type=int, default=SATURATION_LEAST,
                     help=f"texts in a row adding nothing before a disease's review stops; at least "
                          f"{SATURATION_LEAST}; 0 = no limit, to the end of the sources")
@@ -341,8 +339,11 @@ def main(argv=None) -> int:
                     help="review again the diseases of --knowledge, only what was published after their last review")
     args = ap.parse_args(argv)
     excluded = set(Path(args.exclude_references).read_text().split()) if args.exclude_references else set()
-    if args.free:
-        rs.READERS = rs.free_readers(rs.READERS)
+    models = rs.choice_of(args.models)
+    rs.READERS, rs.JUDGES = models["readers"], models["judges"]
+    # the verdicts of the adopted judges are kept under their own key: another pair judges again
+    judged_by = "" if {j for j, _ in rs.JUDGES} == {"claude-sonnet-5", "gemma-4-31b"} else \
+        "+".join(j for j, _ in rs.JUDGES) + ":"
     before = json.loads(Path(args.published_before).read_text()) if args.published_before else {}
     saturation = saturation_of(args.saturation)
     knowledge = Path(args.knowledge) if args.knowledge else None
@@ -391,6 +392,7 @@ def main(argv=None) -> int:
     doid_symptoms = {c.doid: c.symptom_ids for c in parse_doid_owl(Path(args.doid_owl)) if not c.deprecated}
     index = si.SourcesIndex.load(si.SOURCES)
     router, lock = rs.Router(key, args.budget), threading.Lock()
+    router.models = models
 
     def log(name: str, row: dict) -> None:
         with lock, logs[name].open("a", encoding="utf-8") as f:
@@ -506,6 +508,7 @@ def main(argv=None) -> int:
                                                claim_of(name, item, measure)])
             else:
                 k = JUDGED + json.dumps([name, dp.norm(item["manifestation"]), item["quote"]])
+            k = judged_by + k
             if k in verdicts:
                 return verdicts[k]
             votes = []
@@ -528,7 +531,7 @@ def main(argv=None) -> int:
                 row["screened_out"] += 1
                 return None
             if screen and (name, ident) not in screened:
-                answer, _ = router.chat(SCREENER, screen_prompt(name, record), reasoning=False, max_tokens=20)
+                answer, _ = router.chat(models["screener"], screen_prompt(name, record), reasoning=False, max_tokens=20)
                 about = "yes" if re.search(r'"about"\s*:\s*"yes"', answer) else "no"
                 screened[(name, ident)] = about
                 log("screened.jsonl", {"disease": name, "id": ident, "about": about, "layer": layer,
@@ -549,6 +552,10 @@ def main(argv=None) -> int:
             """Read by the two interpreters with the one procedure of reading (``melampo.reading``: the same as for
             a patient's report), checked, judged; returns how many manifestations it added."""
             nonlocal read_count
+            source = text["source"]
+            if models["free"] and source.get("file") and not dp.open_for_use(str(source.get("licence") or "")):
+                row["not_for_a_free_host"] = row.get("not_for_a_free_host", 0) + 1     # a book: its host may keep it
+                return 0
             sections = [tuple(s) for s in text["sections"]]
             prompt = reading_prompt("publication", sections, name)
 
@@ -799,8 +806,11 @@ def write(out: Path, profiles, tests, scores, curves, rows, saturation, stopped,
     out.with_name("tests.json").write_text(json.dumps(group(tests), indent=1, ensure_ascii=False), "utf-8")
     out.with_name("scores.json").write_text(json.dumps(group(scores), indent=1, ensure_ascii=False), "utf-8")
     out.with_name("curves.json").write_text(json.dumps(curves, indent=1, ensure_ascii=False), "utf-8")
-    summary = {"saturation": saturation or "none: to the end of the sources", "stopped": stopped,
+    models = getattr(router, "models", {})
+    summary = {"models": models, "saturation": saturation or "none: to the end of the sources", "stopped": stopped,
                "cost_usd": round(router.cost, 4), "pages_not_read": dict(rs.FAILED), "rows": rows}
+    if models and not models["measured"]:       # knowledge_release.sh refuses a run with this file
+        out.with_name("NOT_MEASURED").write_text(f"read with the models {models['name']}, not measured yet\n", "utf-8")
     out.with_name("summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False), "utf-8")
 
 

@@ -7,6 +7,10 @@
 # Needs GH_TOKEN (the workflow's token, with contents: write).
 set -euo pipefail
 OUT="$1"
+if [ -f "$OUT/NOT_MEASURED" ]; then       # models being tried never write the knowledge (30 December 2026)
+  echo "No knowledge Release: $(cat "$OUT/NOT_MEASURED")"
+  exit 0
+fi
 latest=$(gh release list --limit 200 --json tagName,createdAt \
   -q '[.[] | select(.tagName | startswith("knowledge-"))] | sort_by(.createdAt) | last | .tagName // ""')
 rm -rf previous_kb && mkdir previous_kb

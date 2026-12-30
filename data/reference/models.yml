@@ -1,0 +1,30 @@
+# Which models read the publications and which judge them (30 December 2026, the owner's request: free where possible,
+# with the choice). The workflows of the knowledge take one of these names; a new choice is a new entry here.
+#
+# measured: only the models of a measured choice may write the knowledge. The others read, are compared
+# (scripts/models_compare.py), and their knowledge is not released.
+# The judges are never of the family of an interpreter.
+# A model whose name ends in ":free" is served by a host that may keep what it is sent: only texts anyone can read
+# are given to it, never a book of the private library, never a patient's report. All free models of one account share
+# 20 requests a minute and 50 a day, 1,000 a day once 10 USD of credit have been bought.
+# without a choice, the paid hosts: the only ones the private library may use
+default: adottati
+choices:
+  adottati:
+    note: the interpreters and the judges adopted on 14 November 2026, all paid
+    measured: true
+    readers: {nemotron: nvidia/nemotron-3-ultra-550b-a55b, muse: meta/muse-spark-open}
+    judges: {claude-sonnet-5: anthropic/claude-sonnet-5, gemma-4-31b: google/gemma-4-31b-it}
+    screener: google/gemma-4-31b-it
+  adottati_nemotron_gratuito:
+    note: the same models; Nemotron and Gemma from their free hosts. Muse, which has none, is most of the cost (about 0.14 USD a text)
+    measured: true
+    readers: {nemotron: 'nvidia/nemotron-3-ultra-550b-a55b:free', muse: meta/muse-spark-open}
+    judges: {claude-sonnet-5: anthropic/claude-sonnet-5, gemma-4-31b: 'google/gemma-4-31b-it:free'}
+    screener: 'google/gemma-4-31b-it:free'
+  lettori_gratuiti:
+    note: both interpreters free; the judges, which answer one word, stay paid. Not measured on publications yet
+    measured: false
+    readers: {nemotron: 'nvidia/nemotron-3-ultra-550b-a55b:free', gemma: 'google/gemma-4-31b-it:free'}
+    judges: {claude-sonnet-5: anthropic/claude-sonnet-5, muse: meta/muse-spark-open}
+    screener: 'google/gemma-4-31b-it:free'

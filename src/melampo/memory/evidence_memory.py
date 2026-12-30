@@ -49,7 +49,7 @@ from . import evidence_weight as ew
 
 GRAPH = "melampo_evidence"
 FOREVER = "9999-12-31"
-KINDS = ("manifestation", "test", "score", "prognosis")     # prognosis: its place is ready, nothing reads it yet
+KINDS = ("manifestation", "test", "score", "prognosis")     # prognosis: outside the project, set apart, never read
 STATES = ("in_force", "to_verify", "withdrawn")
 SOURCE_STATES = ("valid", "corrected", "concern", "retracted", "replaced")
 CURATED = ("HPO annotations", "Disease Ontology has_symptom")

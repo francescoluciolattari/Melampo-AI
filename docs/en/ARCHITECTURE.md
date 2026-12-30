@@ -409,8 +409,19 @@ persistence, TLS and a replica: only the address changes. Never a patient.
 
 **Corrected with it.** Several annotations of one manifestation gave the highest frequency ("1 of 1" and "0 of 7": 100%);
 now the patients are added up (2,956 of 249,557 manifestations changed; on the 61 published cases of the diseases it touches, right diagnosis in the first ten 27 before, 30 after, none lost). Two publications of one study were two
-confirmations. The paid update reads its measures through the memory, without what was closed. Prognosis has its place
-(`prognosis`), kept apart from the diagnosis: nothing fills it on purpose yet.
+confirmations. The paid update reads its measures through the memory, without what was closed.
+
+**Prognosis is not part of the project** (the owner, 30 December 2026). The interpreters still tell an outcome ("5 of 100 died
+within a year") from a manifestation, so that it is never taken for one; it is set apart (`prognosis`), no text is searched
+for it, and nothing reads it.
+
+**Who reads, and what it costs** (30 December 2026). `data/reference/models.yml` names the choices of models, and the
+workflows that read publications take one of them: the adopted ones, the adopted ones with Nemotron and Gemma from their
+free hosts, and both interpreters free (Nemotron and Gemma), with Sonnet and Muse as judges. A judge is never of the family
+of an interpreter. The last choice is not measured: what it reads is compared with the adopted one
+(`scripts/models_compare.py`) and is never released. A free host may keep what it is sent: only public texts go there, never
+the private library's books. When it stops answering, the run stops and is resumed; no answer is never a "no". Reading
+starts only by hand: no schedule spends.
 
 **Limits.** The cases tried are invented. The readings made before 24 November 2026 do not say which interpreter read which
 number: their 15 weights are kept as sentences and do not weigh until they are read again. PubMed marks a retraction and an

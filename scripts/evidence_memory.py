@@ -154,7 +154,7 @@ def trial(new: Callable[[str], em.EvidenceMemory]) -> list[tuple[str, bool, str]
         r["confirmed_by"] == "Bruno" and r["why"] == "of another disease" for r in m.revisions()), "withdrawn")
 
     m.learn(said("F", "death within a year", 5, 100, category="outcome"))
-    case("prognosis has its place and does not enter the diagnosis", len(m.conclusions(DISEASE, kind="prognosis")) == 1
+    case("prognosis, outside the project, does not enter the diagnosis", len(m.conclusions(DISEASE, kind="prognosis")) == 1
          and all(x.words != "death within a year" for d in m.profiles() for x in d.manifestations), "kept apart")
     case("an open memory refuses what may not be published", m.learn(said(
         "BOOK", "tremor", 10, 20, use="research only", file="book.pdf"))["refused"] == 2 and not held(m, "tremor"), "refused")

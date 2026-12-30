@@ -5,7 +5,7 @@ name: research-knowledge
 # Commons licence (PMC's non-commercial collection, BMJ's CC BY-NC), PubMed's abstracts, StatPearls and
 # GeneReviews on NCBI Bookshelf (scripts/disease_review.py --research). Without circularity: the store's
 # publications are never read, and for each disease only the texts published before its case. The interpreters
-# as for the reports (Nemotron free: public literature; Muse paid); the run stops before `budget` (at most 5 USD)
+# of the chosen models (data/reference/models.yml; by default Nemotron free, Muse paid); the run stops before `budget` (at most 5 USD)
 # and resumes from `resume_run`. Its profiles enter a bench through the input research_run of sequential-cases.
 
 on:
@@ -28,6 +28,11 @@ on:
         description: "only the diseases whose leak-free profile describes most of their case"
         type: boolean
         default: true
+      models:
+        description: "who reads and who judges (data/reference/models.yml)"
+        type: choice
+        default: adottati_nemotron_gratuito
+        options: [adottati_nemotron_gratuito, adottati, lettori_gratuiti]
       budget:
         description: "USD this run may spend (at most 5)"
         default: "5"
@@ -126,10 +131,15 @@ jobs:
           [ "${{ github.event.inputs.index_only }}" = "true" ] && EXTRA+=(--index-only)
           uv run --no-sync python scripts/disease_review.py --mondo mondo.obo --hpo hp.obo \
             --hpoa phenotype.filtered.hpoa --doid-owl doid.owl --symp symp.obo --diagnoses-file bench/diagnoses.txt \
-            --research --free --exclude-references bench/pmids.txt --published-before bench/published_before.json \
+            --research --models "${{ github.event.inputs.models }}" --exclude-references bench/pmids.txt --published-before bench/published_before.json \
             --saturation "${{ github.event.inputs.saturation }}" --budget "$BUDGET" --out out/profiles.json \
             "${EXTRA[@]}" 2>&1 | tee out/run.log
           [ -f out/summary.json ] && cat out/summary.json >> "$GITHUB_STEP_SUMMARY" || true
+      - name: The models tried beside the previous run's, on the texts both read
+        if: always() && github.event.inputs.resume_run != ''
+        run: |
+          [ -f previous/summary.json ] && [ -f out/summary.json ] && [ -f out/NOT_MEASURED ] || exit 0
+          python3 scripts/models_compare.py --adopted previous --tried out --out out/compare.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

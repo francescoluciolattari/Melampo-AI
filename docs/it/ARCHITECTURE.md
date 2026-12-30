@@ -421,8 +421,19 @@ persistenza, TLS e replica: cambia solo l'indirizzo. Mai un paziente.
 
 **Corretto insieme.** Più annotazioni di una manifestazione davano la frequenza più alta («1 su 1» e «0 su 7»: 100%); ora i
 pazienti si sommano (cambiate 2.956 manifestazioni su 249.557; sui 61 casi pubblicati delle malattie toccate, diagnosi giusta nei primi dieci: 27 prima, 30 dopo, nessuna persa). Due pubblicazioni di uno stesso studio erano due conferme.
-L'aggiornamento a pagamento legge le sue misure attraverso la memoria, senza ciò che è stato chiuso. La prognosi ha il suo
-posto (`prognosis`), separato dalla diagnosi: per ora niente la riempie di proposito.
+L'aggiornamento a pagamento legge le sue misure attraverso la memoria, senza ciò che è stato chiuso.
+
+**La prognosi non fa parte del progetto** (decisione di Frank, 30 dicembre 2026). Gli interpreti distinguono comunque un esito
+(«5 su 100 sono morti entro un anno») da una manifestazione, perché non venga mai scambiato per una; è messo da parte
+(`prognosis`), nessun testo si cerca per questo, e niente lo legge.
+
+**Chi legge, e quanto costa** (30 dicembre 2026). `data/reference/models.yml` elenca le scelte dei modelli, e i workflow che
+leggono le pubblicazioni ne prendono una: quelli adottati, quelli adottati con Nemotron e Gemma dai loro server gratuiti, ed
+entrambi gli interpreti gratuiti (Nemotron e Gemma), con Sonnet e Muse come giudici. Un giudice non è mai della famiglia di un
+interprete. L'ultima scelta non è misurata: ciò che legge si confronta con quella adottata (`scripts/models_compare.py`) e non
+si pubblica mai. Un server gratuito può conservare ciò che riceve: vi vanno solo testi pubblici, mai i libri della libreria
+privata. Quando smette di rispondere il run si ferma e si riprende; una mancata risposta non è mai un «no». La lettura parte
+solo a mano: nessuna pianificazione spende.
 
 **Limiti.** I casi provati sono inventati. Le letture fatte prima del 24 novembre 2026 non dicono quale interprete ha letto
 quale numero: i loro 15 pesi restano come frasi e non pesano finché non si rileggono. PubMed segnala ritrattazioni e

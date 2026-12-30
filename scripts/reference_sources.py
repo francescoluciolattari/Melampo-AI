@@ -66,9 +66,39 @@ def free_readers(readers: dict[str, str]) -> dict[str, str]:
     reach OpenRouter at all). Muse Spark Open has no free variant."""
     free = {"nemotron": "nvidia/nemotron-3-ultra-550b-a55b:free"}
     return {name: free.get(name, model) for name, model in readers.items()}
+CHOICES = Path(__file__).resolve().parents[1] / "data" / "reference" / "models.yml"
 READER_ROOM = 60000
+FREE_PAUSE = 3.1                # seconds between two requests to free models: under 20 a minute
 JUDGES = (("claude-sonnet-5", "anthropic/claude-sonnet-5"), ("gemma-4-31b", "google/gemma-4-31b-it"))
 OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
+
+
+def family(model: str) -> str:
+    """The maker of a model and its line: "nvidia/nemotron-3-ultra...:free" is "nvidia"."""
+    return model.split("/")[0]
+
+
+def choice_of(name: str = "", path: Path | None = None) -> dict:
+    """One of the choices of ``data/reference/models.yml``: its interpreters, judges and screener, and whether it was
+    measured. Refused when it does not have two interpreters and two judges, or when a judge is of the family of an
+    interpreter: it would judge itself."""
+    import yaml
+
+    kept = yaml.safe_load((path or CHOICES).read_text("utf-8"))
+    name = name or kept["default"]
+    if name not in kept["choices"]:
+        raise ValueError(f"models {name!r}: not one of {', '.join(kept['choices'])}")
+    c = kept["choices"][name]
+    if len(c["readers"]) != 2 or len(c["judges"]) != 2:
+        raise ValueError(f"models {name!r}: two interpreters and two judges are needed")
+    same = {family(m) for m in c["readers"].values()} & {family(m) for m in c["judges"].values()}
+    if same or len({family(m) for m in c["readers"].values()}) != 2:
+        raise ValueError(f"models {name!r}: the interpreters are of two families, the judges of none of theirs ({same})")
+    return {"name": name, "readers": dict(c["readers"]), "judges": tuple(c["judges"].items()),
+            "screener": c["screener"], "measured": bool(c["measured"]),
+            "free": any(m.endswith(":free") for m in (*c["readers"].values(), *c["judges"].values(), c["screener"]))}
+
+
 EPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest"
 TEXTS_PER_STRUCTURE = 2
 TEXT_CHARACTERS = 40000
@@ -124,6 +154,7 @@ class Router:
     def __init__(self, key: str, budget: float, prices: dict[str, tuple[float, float]] | None = None):
         self.key, self.budget, self.cost, self.lock = key, budget, 0.0, threading.Lock()
         self.held = 0.0
+        self.pace, self.last_free = threading.Lock(), -FREE_PAUSE
         self.prices = prices
         self.limits: dict[str, tuple[int, int]] = {}
         self.usage: dict[str, dict] = {}
@@ -180,8 +211,16 @@ class Router:
                 "reasoning": {"enabled": True, "effort": "high"} if reasoning else {"enabled": False}}
         # a free variant (":free", 13 December 2026) is limited to 20 requests a minute and is busier: asked more
         # times, after the pauses of the one client
+        free = model.endswith(":free")
+        if free:                    # all the free models of an account share 20 requests a minute
+            with self.pace:
+                time.sleep(max(0.0, self.last_free + FREE_PAUSE - time.monotonic()))
+                self.last_free = time.monotonic()
         got = post_chat(self.key, body, endpoint=OPENROUTER, timeout=900,
-                        attempts=8 if model.endswith(":free") else 3)   # models.openrouter: the one client
+                        attempts=8 if free else 3)      # models.openrouter: the one client
+        if free and not got:        # the day's requests are over, or the host is down: a judge that does not answer
+            # is not a "no", so the run stops here and goes on from here the next time (30 December 2026)
+            raise OverBudget(f"the free host of {model} does not answer (its day's requests may be over): resume later")
         usage = got.get("usage") or {}
         with self.lock:
             self.cost += float(usage.get("cost") or 0)

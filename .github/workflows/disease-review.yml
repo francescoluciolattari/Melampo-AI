@@ -21,6 +21,11 @@ on:
       targeted:
         description: "texts searched for each curated manifestation no text has stated"
         default: "3"
+      models:
+        description: "who reads and who judges (data/reference/models.yml)"
+        type: choice
+        default: adottati_nemotron_gratuito
+        options: [adottati_nemotron_gratuito, adottati, lettori_gratuiti]
       budget:
         description: "USD, the run stops before passing it"
         default: "5"
@@ -88,7 +93,8 @@ jobs:
           python3 scripts/disease_review.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.hpoa \
             --doid-owl doid.owl --symp symp.obo --diagnoses "${{ github.event.inputs.diagnoses }}" \
             --saturation "${{ github.event.inputs.saturation }}" --targeted "${{ github.event.inputs.targeted }}" \
-            --budget "${{ github.event.inputs.budget }}" --out out/profiles.json $EXTRA 2>&1 | tee out/run.log
+            --budget "${{ github.event.inputs.budget }}" --models "${{ github.event.inputs.models }}" \
+            --out out/profiles.json $EXTRA 2>&1 | tee out/run.log
       - name: The names of the reviewed diseases (MONDO, Wikidata)
         if: always()
         run: |

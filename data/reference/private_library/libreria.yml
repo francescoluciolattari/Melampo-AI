@@ -131,7 +131,7 @@ jobs:
           [ -d previous ] && EXTRA="--resume previous"
           python3 scripts/disease_review.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.hpoa --doid-owl doid.owl \
             --symp symp.obo --diagnoses "$DISEASES" --research --index-only --targeted 0 --budget "$BUDGET" \
-            --out out/profiles.json $EXTRA 2>&1 | tee out/run.log
+            --models adottati --out out/profiles.json $EXTRA 2>&1 | tee out/run.log
           [ -f out/summary.json ] && cat out/summary.json >> "$GITHUB_STEP_SUMMARY" || true
           python3 scripts/evidence_memory.py learn --db data/private/memoria.db --private --knowledge out | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Read a book, once
