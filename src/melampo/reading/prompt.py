@@ -121,6 +121,11 @@ def form_of_the_denied(context: str, one_form: bool | None = None) -> str:
     return FORM if context == "case" and (ONE_FORM if one_form is None else one_form) else ""
 
 
+def fields_directive(context: str, one_form: bool | None = None) -> str:
+    """What each field of a card means: the same words wherever a field is asked (the reading, the second look)."""
+    return DESCRIBE + STATE[context] + form_of_the_denied(context, one_form)
+
+
 def reading_prompt(context: str, sections: list[tuple[str, str]], subject: str = "", knowledge: str = "",
                    exam: str = "", one_form: bool | None = None) -> str:
     """The directive for one text: the same description for every context, the context's statement, the one form.
@@ -129,10 +134,9 @@ def reading_prompt(context: str, sections: list[tuple[str, str]], subject: str =
     if context not in c.CONTEXTS:
         raise ValueError(f"context {context!r}: one of {c.CONTEXTS}")
     text = "\n\n".join(f"## {t}\n{x}" if t else x for t, x in sections)
-    form = form_of_the_denied(context, one_form)
     every = context == "publication" and subject == EVERY_DISEASE
     task = TASK_EVERY if every else TASK[context].format(subject=subject or "the disease")
-    return (task + DESCRIBE + STATE[context] + form
+    return (task + fields_directive(context, one_form)
             + "- quote: ONE sentence or ONE table row copied word for word from the text, that states it.\n"
             "Every field takes ONE value from its list (never two joined, never a value of your own). Each object "
             "has exactly these fields, in this form:\n" + (c.example(context).replace("{", '{"disease": "...", ', 1) if every
@@ -144,4 +148,4 @@ def reading_prompt(context: str, sections: list[tuple[str, str]], subject: str =
             + (f"Exam (context only): {exam}\n\n" if exam else "") + text)
 
 
-__all__ = ["reading_prompt"]
+__all__ = ["fields_directive", "reading_prompt"]

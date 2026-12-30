@@ -10,17 +10,17 @@ tested, and never connected to anything that would call it. This closes it
 for the vetting bench specifically, by reusing this file's sibling rather
 than re-implementing HTTP calling, retries, and preflight a second time.
 
-Reuse, not duplication. `run_format_adherence_bench.py` already has the
+Reuse, not duplication. `bench_chat.py` already has the
 HTTP-calling machinery this needs -- `_http_chat_completion` (with its 429
 retry and 400 reasoning-hint fallback already debugged against real
-providers), `_preflight`, `build_candidates`, and the full `CANDIDATE_MODELS`
+providers), `_preflight`, and the full `CANDIDATE_MODELS`
 registry, the single source of truth for every model slug in this project.
 This script imports them directly as a sibling module rather than copying a
 second version that could drift from the first the way a duplicated
 verdict-ranking or answer-matching function did earlier in this project.
 
 One candidate per invocation, `--candidate NAME`, exactly like
-`run_format_adherence_bench.py` -- so a workflow can fan this out into a
+`bench_chat.py` -- so a workflow can fan this out into a
 parallel matrix the same proven way, rather than inventing a second
 orchestration pattern for what is structurally the same problem.
 """
@@ -33,7 +33,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from run_format_adherence_bench import (
+from bench_chat import (
     MISTRAL_DIRECT_MODEL,
     _bind,
     _http_chat_completion,
@@ -41,18 +41,9 @@ from run_format_adherence_bench import (
     all_candidate_names,
 )
 
-# Deliberately not run_format_adherence_bench's own _SYSTEM_PROMPT, which
-# describes a document-navigation action grammar (grep/slice/search/final)
-# this bench has no use for -- there is no document environment here, only a
-# direct question. Reusing that prompt unchanged was the actual cause behind
-# three live runs showing both candidates emitting document-navigation
-# actions (describe(), grep(...), even wrapping their real answer in
-# final(...)) instead of a plain pipe-delimited line, and in one case a
-# model's own leaked reasoning agonising over "the document environment" and
-# "what grep returned" for a question that was never about a document at
-# all. `case.prompt()` already carries the exact answer format via
-# `frame_prompt_instruction`; this system prompt's only job is to set the
-# right frame of mind, not to repeat that format.
+# Its own system prompt: that of the bench of the navigation models (removed on 30 December 2026), sent here, made both
+# candidates answer with actions on documents that were not there. ``case.prompt()`` carries the exact answer format
+# (``frame_prompt_instruction``); this only sets the task.
 VETTING_SYSTEM_PROMPT = (
     "You answer a single clinical question directly, in exactly the format the user's "
     "message specifies. There is no document to search, browse, or navigate -- do not emit "
@@ -75,12 +66,12 @@ DEFAULT_ROSTER = ("claude-opus-5", "gpt-oss-120b")
 def _find_candidate(name: str) -> tuple[str, str, bool] | None:
     """Look up one candidate's (name, slug, disable_reasoning) from the shared registry.
 
-    Duplicating no table: `run_format_adherence_bench.CANDIDATE_MODELS` is
+    Duplicating no table: `bench_chat.CANDIDATE_MODELS` is
     read directly, so a slug correction made there (the project has needed
     one more than once) is picked up here automatically rather than needing
     a second edit.
     """
-    import run_format_adherence_bench as base
+    import bench_chat as base
 
     if name == "mistral-small-3.1":
         return (name, MISTRAL_DIRECT_MODEL, False)
@@ -204,7 +195,7 @@ def main() -> int:
         print(f"{args.candidate}: grounding_rate={ranked[0].grounding_rate:.0%}")
         return 0
 
-    except Exception as error:  # noqa: BLE001 - last-resort net, same discipline as run_format_adherence_bench.py
+    except Exception as error:  # noqa: BLE001 - last-resort net, same discipline as bench_chat.py
         payload = {
             "status": "crashed",
             "verdict": f"the vetting bench script crashed with an unhandled {type(error).__name__}; see traceback",

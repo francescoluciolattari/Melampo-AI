@@ -36,7 +36,7 @@ findings and conditions actually at issue, or generic filler?
 **No model is involved in scoring.** Each case declares which condition was
 confirmed and whether the graph should be able to support a conclusion; the
 graph and the enumerator do the rest. The same refusal to appoint an
-adjudicator that governs `root_model_cross_check` and `vetting_bench`.
+adjudicator that governs `vetting_bench`.
 """
 
 from collections.abc import Sequence

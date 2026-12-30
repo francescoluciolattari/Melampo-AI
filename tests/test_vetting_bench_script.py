@@ -207,9 +207,9 @@ def test_a_slug_correction_in_the_shared_registry_is_picked_up_without_editing_t
     script,
 ):
     """The whole point of importing CANDIDATE_MODELS rather than copying it:
-    a correction made in run_format_adherence_bench.py must be visible here
+    a correction made in bench_chat.py must be visible here
     automatically."""
-    import run_format_adherence_bench as base
+    import bench_chat as base
 
     for index, (name, model, disable_reasoning) in enumerate(base.CANDIDATE_MODELS):
         if name == "claude-opus-5":
@@ -227,7 +227,7 @@ def test_a_slug_correction_in_the_shared_registry_is_picked_up_without_editing_t
 
 
 # --------------------------------------------------------------------------
-# Crash safety, same discipline as run_format_adherence_bench.py
+# Crash safety, same discipline as bench_chat.py
 # --------------------------------------------------------------------------
 
 
@@ -259,7 +259,7 @@ def test_an_unforeseen_exception_still_writes_diagnostics(
 # The system prompt: three live runs showed both candidates emitting
 # document-navigation actions (describe(), grep(...), even wrapping their
 # real answer in final(...)) because this script, by reusing
-# _http_chat_completion unchanged, was sending run_format_adherence_bench's
+# _http_chat_completion unchanged, was sending bench_chat's
 # navigation-grammar system prompt to a task with no document to navigate.
 # --------------------------------------------------------------------------
 
@@ -270,7 +270,7 @@ def test_the_vetting_bench_sends_its_own_system_prompt_not_the_navigation_one(
     """Three live runs showed both candidates emitting document-navigation
     actions -- describe(), grep(...), even wrapping their real answer in
     final(...) -- because reusing _http_chat_completion unchanged sent
-    run_format_adherence_bench's navigation-grammar prompt to a task with no
+    bench_chat's navigation-grammar prompt to a task with no
     document to navigate."""
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.setattr(script, "_preflight", _ok_preflight)
@@ -318,40 +318,3 @@ def test_the_vetting_system_prompt_explicitly_forbids_navigation_actions(script)
         "final(",
     ):
         assert verb in prompt
-
-
-def test_the_navigation_bench_system_prompt_is_unaffected(monkeypatch):
-    """The fix must be additive: run_format_adherence_bench's own callers,
-    which never pass system_prompt, must keep getting exactly the navigation
-    prompt they always did."""
-    import json
-    import urllib.request
-
-    import run_format_adherence_bench as rfab
-
-    captured = {}
-
-    class _FakeResponse:
-        def read(self):
-            return json.dumps(
-                {"choices": [{"message": {"content": "final(ok)"}}]}
-            ).encode()
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-    def fake_urlopen(request, timeout=30):
-        captured["system_prompt"] = json.loads(request.data.decode())["messages"][0][
-            "content"
-        ]
-        return _FakeResponse()
-
-    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
-    rfab._http_chat_completion(
-        "https://example", "key", "model", "a question", timeout=30
-    )
-
-    assert "you navigate a document environment" in captured["system_prompt"].lower()

@@ -73,7 +73,7 @@ src/melampo/
 ## Current enterprise modules
 
 - `orchestration/model_capability_registry.py`: records Pillar-0, Gemma 4, Claude, Weaviate and Nemotron-Parse roles.
-- `orchestration/model_router.py` (`ModelRouter`, D1): decides how many reasoning paths a case needs, per `docs-archive-2026-11:docs/rlm_on_memory_decision_record.md`'s table -- two steps, `pick_pending_case()` (early, reuses `training/pending_case_router.py`) and `pick_mode()` (later, once real signals exist). Replaces a 12-line stub that routed on a task name string, never called by anything.
+- `orchestration/model_router.py` (`ModelRouter`): whether a payload is a new case, more data for a pending one, or a confirmation (`pick_pending_case()`, on `training/pending_case_router.py`). Its choice of a number of reasoning paths was removed on 30 December 2026.
 - `orchestration/task_protocol_router.py` (`TaskProtocolRouter`): the task-name-to-transport-protocol routing split out of the old `ModelRouter` stub when it was rebuilt into D1 -- a genuinely different concern (transport protocol vs. clinical complexity) that happened to share a class name; still used by `RuntimeServices.resolve()`, unchanged behaviour.
 - `reasoning/diagnostic_orchestrator.py`: final audit-first research diagnostic controller.
 - `memory/weaviate_schema.py`: object-property clinical memory schema contract.
@@ -85,24 +85,15 @@ src/melampo/
 
 ## Retrieval strategy modules
 
-Foundation for the RLM-on-Memory migration recorded in
-`docs-archive-2026-11:docs/rlm_on_memory_decision_record.md`. Recursive retrieval replaces the
-retrieval strategy only; the Weaviate memory substrate is unchanged and becomes
-more central, since typed relations are what give a recursive strategy its
-navigation affordances.
+The recursive search inside the documents (`rlm_engine` and what served it) was removed on 30 December 2026: what is in
+contrast is read again by the two interpreters of every text, `reading/second_look.py`.
 
-- `memory/context_environment.py`: navigable case environment with mandatory character-level provenance and an instrumented coverage ledger.
-- `memory/retrieval_contract.py`: shared contract for one-shot and recursive strategies, with a validator for the silent failure modes.
-- `reasoning/retrieval_reconciliation.py`: deterministic dual-path reconciliation; path divergence becomes an empirical conflict signal.
 - `training/hypothesis_channel.py`: nexus candidates delivered as exclusion hypotheses under an indeterminacy gate, structurally isolated from the evidence path.
 - `memory/concept_resolution.py`: ontology parsing, term index, deterministic surface-to-concept resolution; modifier roles read from the hierarchy; separates a resolution gap from a coverage gap.
 - `memory/ontology_import.py`: HPO annotations as interval edges, published frequency ranges preserved rather than collapsed to points.
 - `reasoning/family_history.py`: family history as screening hypothesis and prior modifier, never as a patient finding.
 - `memory/assertion.py`: deterministic assertion detection — polarity, certainty, experiencer, temporality, source — producing an interval and an epistemic state rather than a scalar.
 - `reasoning/findings_boundary.py`: enforced boundary admitting only current, asserted findings of this patient; every rejection carries its route.
-- `reasoning/rlm_engine.py`: recursive retrieval loop that dispatches named primitives instead of executing code; data class, budget and completion enforced in code; depth capped at one.
-- `reasoning/rlm_wiring.py`: binds the engine to the semantic memory adapter (inheriting the quarantine) and writes trajectories to the audit store as health data.
-- `reasoning/root_model_cross_check.py`: runs two root models independently over the same case and treats disagreement as an uncertainty signal, the same principle `retrieval_reconciliation` applies to the two retrieval paths; picks neither side and flags for review.
 - `memory/information_content.py`: concept specificity as -log(p), used to weight path strength so a path through specific concepts outranks one of equal length through general ones (IC-based measures outperform path-based ones on MSH-WSD); plus ONTOSPREAD's converging-paths reward, sub-additive so connectivity cannot manufacture certainty.
 - `connectors/europe_pmc.py`: primary literature connector -- PubMed's 37M citations plus PMC full text plus preprints (bioRxiv, medRxiv) in one search, no API key, producing checkable LiteraturePassage objects. Chosen over raw PubMed E-utilities specifically because PubMed does not index full text.
 - `connectors/clinical_trials.py`: ClinicalTrials.gov as a second, complementary source -- trial registrations, not published findings; excludes terminated/withdrawn trials by default; NCT identifiers recognised as independently checkable.
@@ -135,10 +126,9 @@ navigation affordances.
 - `memory/guided_graph_expansion.py`: optional, non-deterministic fallback when constrained spreading finds nothing -- a model chooses which real edge to follow, never invents one; every result is marked as coming from a guided walk.
 - `memory/concept_paths.py` also now exposes `concept_names_match` (exact/containment/word-set text comparison, one shared rule) and `resolve_concept` (mentioned_concepts as a safe first tier, concept_names_match's word-set tolerance as fallback) -- one comparison philosophy for both factor/target resolution and mechanism matching, instead of two that happened to agree only on the cases tested so far.
 - `reasoning/diagnostic_assembly.py`: the single assembly point -- builds the graph from its persistent layers, binds the enumerator, ledger and yield model to it, runs a case end to end, and promotes confirmed conjectures into the learned store. One file to check when asking "is it connected?".
-- `reasoning/rlm_graph_bridge.py`: the link between what the RLM reads and what the graph knows -- document findings become graph entry points, ranked hypotheses return predicted findings to look for, and the RLM's own conjectures are vetted by the same `verify_mechanism` any model answer gets.
+- `reasoning/rlm_graph_bridge.py`: the link between what is read in the documents and what the graph knows -- document findings become graph entry points, ranked hypotheses return predicted findings to look for, and a reader's own conjectures are vetted by the same `verify_mechanism` any model answer gets.
 - `reasoning/mechanism_verification.py`: checks a relevance frame's claimed `mechanism` against the concept graph via `mediating_concepts` rather than against the other model's string, separating agreement from grounding so two models agreeing on an invented mechanism is visible instead of looking like clean corroboration.
 - `reasoning/frame_answer.py`: compares two answers by frame slots (drug/dose/frequency, finding/site/polarity) rather than by characters, after character similarity was measured ranking a contradiction above a paraphrase; polarity slots make Fauconnier's mental spaces checkable.
-- `evaluation/depth_comparison.py`: paired comparison of depth 0 against depth 1 before the recursion is trusted.
 
 ## Modules kept for later development (27 November 2026)
 
@@ -156,8 +146,6 @@ are removed when that step no longer does. Removed on the same day, as no longer
 | `evaluation/calibration.py` | the calibration of the confidences, before any is shown to a physician |
 | `evaluation/model_release_gate.py` | the gate a model passes before a release |
 | `evaluation/prospective_validation.py` | the prediction lock of a prospective study (clinical evaluation, MDR) |
-| `evaluation/depth_comparison.py` | depth 0 against depth 1 of the recursive engine, before recursion is used |
-| `reasoning/rlm_wiring.py` | the recursive engine bound to the memory and the audit store (`rlm_engine` phase two) |
 | `reasoning/next_exam.py` | the next exams, by the information they are expected to give over the ranked hypotheses |
 | `training/hypothesis_yield_wiring.py` | how often a kind of hypothesis is confirmed, from the confirmation registry |
 

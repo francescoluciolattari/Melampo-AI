@@ -1,7 +1,7 @@
 """Run the vetting bench, version 3 (melampo.evaluation.mechanism_bench): one candidate's mechanisms judged by
 the medical sources and by two judge models of other families that must agree.
 
-The calling machinery is the sibling run_format_adherence_bench.py's, as for version 2 (run_vetting_bench.py).
+The calling machinery is the sibling bench_chat.py's, as for version 2 (run_vetting_bench.py).
 The sources are OBO files given with --sources (the workflow downloads HPO, GO, MONDO and ChEBI); what each case's
 accepted mechanisms resolve to is written into the results before any model is asked (--resolution-only prints
 it and asks nothing).
@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import run_format_adherence_bench as base  # noqa: E402
+import bench_chat as base  # noqa: E402
 from melampo.evaluation.mechanism_bench import (  # noqa: E402
     ERRORS,
     JUDGE_SYSTEM_PROMPT,

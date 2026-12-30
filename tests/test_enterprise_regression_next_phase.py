@@ -28,7 +28,8 @@ def test_end_to_end_pipeline_golden_snapshot_remains_stable():
     assert [f["rule"] for f in result["signals"]["flags"]] == ["no_evidence"]
     # no interpreter on this machine: the note is not read, and that goes to a person (28 November 2026)
     assert result["discordances"]["kinds"]["unread"] == 1
-    assert result["routing_reason"] == "1 discordances in the reading (unread 1)"
+    # nothing chooses a number of "reasoning paths" (30 December 2026): what is in contrast is read again
+    assert "routing_mode" not in result and "dual_path" not in result and result["second_look"] == {"items": []}
     assert "area_dynamics" not in result
     # 15 December 2026: the empty memory invents nothing, so the fast part has no candidate (it ranked the
     # three made-up fallback items as candidate_1..3)

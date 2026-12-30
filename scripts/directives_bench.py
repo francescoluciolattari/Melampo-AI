@@ -4,14 +4,18 @@
         --uberon uberon.obo --out out/ --budget 3.5
     python3 scripts/directives_bench.py state-estimate|state ...      # on the readings of ``form``
     python3 scripts/directives_bench.py reserve-estimate|reserve ...  # on the readings of ``form``
+    python3 scripts/directives_bench.py second-look-estimate|second-look ...  # on the texts ``form`` has read
 
-Three directives, off until each passes its own measure:
+Three directives, off until each passes its own measure, and one in use whose measure is still to be made:
 
 * ``form`` (``reading/prompt.ONE_FORM``, with the manual's section 8): the result of a test written in one form. Each
   text is read twice by the one procedure, as today and with the directive;
 * ``state`` (``reading/normalize.TERM_AND_STATE``): the HPO term and whether the patient has what it names, decided
   together, the manual before the question;
-* ``reserve`` (``reading/normalize.SEARCH_NAMES``): a finding left without a code looked up under other names.
+* ``reserve`` (``reading/normalize.SEARCH_NAMES``): a finding left without a code looked up under other names;
+* ``second-look`` (``reading/second_look.py``, in use since 30 December 2026 by the owner's decision): what the two
+  read differently, read again by both on the whole text. Only the second look is asked: the first readings are those
+  ``form`` made as today, already paid.
 
 Texts: MedCaseReasoning's train split (open-access case reports), a sentence that reports a result as not found with
 the sentence before and after it, one for each case, the cases of the earlier measures left out
@@ -32,7 +36,12 @@ bound): both ways are judged by the same judges, which is why the bound is not t
 * ``state``: more findings won than lost, exact sign test p < 0.05, and not more wrong statements than today. Won: a
   right statement where today's was wrong or missing, or no statement where today's was wrong; lost: the reverse;
 * ``reserve``: more right codes than wrong ones among those it adds, exact sign test p < 0.05 (today's codes cannot
-  change).
+  change);
+* ``second-look``: more findings won than lost (as ``state``), exact sign test p < 0.05, and of the statements it
+  closes not one in ten judged wrong (95% upper bound under 10%: what a sample of this size can show; the 2% asked of
+  Melampo needs about 150 closed statements without an error, gathered over the runs). What does not pass is turned
+  off in the diagnosis. It can close only fields in contrast; a closed part, category, side or value is counted and
+  not judged (side and value have the text's own check, ``reading/checks.py``).
 
 With fewer than 6 findings changed no test can reach p < 0.05: the result is "too_few", neither passed nor failed.
 A pass is not yet the switch: a sample this small cannot show an
@@ -75,7 +84,8 @@ SAMPLE = re.compile(r"\b(negative|non-?reactive|undetectable|not detected|no gro
 TEXTS = 12
 READ_USD = 0.14         # one reading of such a text (3.00 USD for 22 readings and part of two, 29 December 2026)
 CODES_USD = 0.03        # one more question of the codes for a text (about 6 USD for 210, 28 December 2026)
-JUDGE_RESERVE = {"form": 0.1, "state": 0.4, "reserve": 0.4}
+LOOK_USD = round(READ_USD / 3, 3)     # one more question to each of the two, of the six a reading asks (not measured yet)
+JUDGE_RESERVE = {"form": 0.1, "state": 0.4, "reserve": 0.4, "second-look": 0.15}
 JUDGE_ROOM = 4000
 PER_QUESTION = 20
 CONTROLS = {"present, said present": 60, "absent, said absent": 60, "absent, said present": 60,
@@ -254,7 +264,7 @@ class Measure:
         self.controls = controls_of(args.controls, terms, instead)
         self.names = rs.free_readers(rs.READERS) if args.free else dict(rs.READERS)
         both = dict(rs.JUDGES)
-        self.judges = {k: v for k, v in both.items() if "gemma" in k} if args.stage == "form" else both
+        self.judges = {k: v for k, v in both.items() if "gemma" in k} if args.stage in ("form", "second-look") else both
         self.router = rs.Router(os.environ.get("OPENROUTER_API_KEY", ""), args.budget)
         self.out, self.lock, self.start = args.out, threading.Lock(), time.monotonic()
         self.stopped, self.not_read = "", []
@@ -263,7 +273,9 @@ class Measure:
         self.directive = digest(FORM, manual_text(denied=True))[:12]
         self.readings = {(r["key"], r["way"]): r for r in self.lines("readings.jsonl")
                          if r["way"] == "today" or r.get("directive") == self.directive}
-        if args.stage != "form":        # what was read, whatever sample it was drawn in
+        if args.stage == "second-look":     # the texts themselves, among those already read as today
+            self.texts = [t for t in self.texts if (t["key"], "today") in self.readings]
+        elif args.stage != "form":      # what was read, whatever sample it was drawn in
             self.texts = [{"key": k, "case": r["case"]} for (k, way), r in sorted(self.readings.items())
                           if way == "today"]
         self.chats = {r: self._chat(r) for r in self.names}
@@ -289,6 +301,15 @@ class Measure:
                 with self.lock:
                     self.kept[key] = answer
                     self.keep("questions.jsonl", {"key": key, "reader": reader, "answer": answer})
+            return self.kept[key]
+        return chat
+
+    def kept_chat(self, reader: str):
+        """The interpreter as it has already answered: a question never asked is an error, not a cost."""
+        def chat(prompt: str) -> str:
+            key = hashlib.sha1((self.names[reader] + "\n" + prompt).encode()).hexdigest()
+            if key not in self.kept:
+                raise RuntimeError("the first reading is not among the kept answers (another atlas or model)")
             return self.kept[key]
         return chat
 
@@ -339,7 +360,7 @@ def form(m: Measure) -> int:
             if (t["key"], way) in m.readings:
                 continue
             got = read_text([("", t["window"])], "case", m.chats, hpo=m.hpo, public=True, knowledge=knowledge[way],
-                            one_form=way == "with")
+                            one_form=way == "with", second_look=False)
             if got.get("status") != "read":
                 raise RuntimeError(f"{way}: {got.get('status')}")
             row = {"key": t["key"], "case": t["case"], "way": way, "directive": m.directive if way == "with" else "",
@@ -388,6 +409,62 @@ def form(m: Measure) -> int:
     return m.finish({**summary, "ways": counts, "emptied_p": round(p_empty, 4), "read_by_one_alone_p": round(p_alone, 4),
                      "wrong_states_p": round(p_wrong, 4), "judges_on_the_controls": checked, "checks": checks,
                      "result": "passed" if all(checks.values()) else "too_few" if a["state_emptied"] < 6
+                     else "not_passed"})
+
+
+def look(m: Measure) -> int:
+    """The second look on the texts read as today: the first reading comes from its kept answers, only what is in
+    contrast is asked. The two readings of a text have the same findings in the same order."""
+    knowledge = m.sr.load_knowledge(m.args.uberon, one_form=False)
+    found: dict[str, dict] = {}
+
+    def read(t: dict) -> None:
+        # no terms: the codes come after, and are not what is measured here. The first reading is never paid again
+        got = {way: read_text([("", t["window"])], "case", chats, public=True, knowledge=knowledge,
+                              second_look=way == "with")
+               for way, chats in (("today", {r: m.kept_chat(r) for r in m.names}), ("with", m.chats))}
+        if any(g.get("status") != "read" for g in got.values()) or got["with"]["second_look"].get("not_answered"):
+            raise RuntimeError(str(got["with"].get("second_look") or got["today"].get("status")))
+        with m.lock:
+            found[t["key"]] = {"case": t["case"], "pairs": list(zip(got["today"]["cards"], got["with"]["cards"])),
+                               "counts": got["with"]["second_look"]}
+
+    m.each_text(read)
+    counts = {k: sum(int(x["counts"].get(k, 0)) for x in found.values())
+              for k in ("findings", "fields", "closed", "found_by_both_now", "left")}
+    summary: dict = {"looked_at_again": len(found), "second_look": counts}
+    if m.stopped or not found:
+        return m.finish({**summary, "to_resume": True})
+    items: dict[str, dict] = {}
+    rows = []
+    stated = lambda card: None if "one_interpreter" in card.get("doubts", ()) else of_the_card(card)  # noqa: E731
+    for got in found.values():
+        for before, after in got["pairs"]:
+            closed = (after.get("second_look") or {}).get("closed") or []
+            if not closed or after.get("category") != "manifestation":
+                continue
+            said = {"today": stated(before), "with": stated(after)}
+            row = {"case": got["case"], "closed": closed, "name": after.get("name", ""), "quote": after.get("quote", "")}
+            if (said["today"] or {}).get("key") == (said["with"] or {}).get("key"):
+                rows.append({**row, "outcome": "same"})
+                continue
+            rows.append({**row, **{w: items.setdefault(x["key"], x) if x else None for w, x in said.items()}})
+    checked = m.judged(items)
+    for r in rows:
+        if "outcome" not in r:
+            r["outcome"] = outcome(r["today"], r["with"], m.judges)
+    tally = {k: sum(1 for r in rows if r["outcome"] == k) for k in ("same", "won", "lost", "tie", "not_judged")}
+    closed_said = [verdict(r["with"], m.judges) for r in rows if r.get("with")]
+    wrong, judged = closed_said.count("no"), sum(1 for x in closed_said if x)
+    bound = upper_error_bound(wrong, judged) if judged else 1.0
+    p = sign_p(tally["won"], tally["lost"])
+    checks = {"judges_count": checked["count"], "every_statement_judged": not tally["not_judged"],
+              "more_won_than_lost": tally["won"] > tally["lost"] and p < 0.05, "few_closed_wrong": bound < 0.10}
+    _written(m, [r for r in rows if r["outcome"] != "same"])
+    return m.finish({**summary, "findings_closed": len(rows), "outcomes": tally, "sign_p": round(p, 4),
+                     "closed_judged": judged, "closed_wrong": wrong, "closed_wrong_upper_95": round(bound, 4),
+                     "judges_on_the_controls": checked, "checks": checks,
+                     "result": "passed" if all(checks.values()) else "too_few" if tally["won"] + tally["lost"] < 6
                      else "not_passed"})
 
 
@@ -473,8 +550,8 @@ def estimate(m: Measure) -> int:
     asks one more, ``reserve`` two."""
     n = len(m.texts)
     left = sum(1 for t in m.texts for w in WAYS if (t["key"], w) not in m.readings)
-    usd = left * READ_USD if m.args.stage == "form" else n * CODES_USD * (1 if m.args.stage == "state" else 2)
-    fake = m.controls + m.controls[:n * (12 if m.args.stage == "form" else 4)]
+    usd = left * READ_USD if m.args.stage == "form" else n * LOOK_USD if m.args.stage == "second-look" else n * CODES_USD * (1 if m.args.stage == "state" else 2)
+    fake = m.controls + m.controls[:n * (12 if m.args.stage == "form" else 5 if m.args.stage == "second-look" else 4)]
     judges = 0.0
     for k in range(0, len(fake), PER_QUESTION):
         prompt = judges_prompt(fake[k:k + PER_QUESTION], m.defs)
@@ -509,7 +586,7 @@ def main(argv: list[str]) -> int:
     if not m.router.key:
         print("OPENROUTER_API_KEY is not set", file=sys.stderr)
         return 1
-    return form(m) if args.stage == "form" else codes(m)
+    return form(m) if args.stage == "form" else look(m) if args.stage == "second-look" else codes(m)
 
 
 if __name__ == "__main__":

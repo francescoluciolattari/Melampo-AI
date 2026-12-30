@@ -69,7 +69,7 @@ calls billed models or downloads large data.
 | `public-reports` | public report corpora for the gold-set sample | manual |
 | `ci-probe`, `lattice-probe`, `phrase-probe`, `head-probe`, `verify-probe` | readings of the phrase and their checks | manual |
 | `linking-bench` | the deterministic anatomy linker and the site code of the one procedure on the linking sets and the near misses (offline, no billed call; since 29 November 2026) | manual |
-| `focused-comparison-bench`, `root-model-bench`, `vetting-bench` | model benches (billed calls) | manual |
+| `vetting-bench` | the bench of the mechanisms (billed calls) | manual |
 | `collocations`, `longer-names`, `report-memory`, `rad-sprl`, `symptom-coverage` | data for the reader and the linker | manual |
 | `classifications-it`, `radiology-kinds`, `data-and-dependency-updates` | weekly updates (CIPI, ICD-9-CM, RadLex, HPO, dependencies) | schedule |
 | `pin-model-revisions` | pins model weights to an exact commit and hash | manual |

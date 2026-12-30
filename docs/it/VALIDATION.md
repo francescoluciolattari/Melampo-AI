@@ -821,6 +821,22 @@ scriverne uno; ora una riga è la domanda su un reperto a cui ogni interprete ri
 stato eseguito una volta su un modello giocattolo con pesi casuali e frasi inventate, per verificare che addestri, senza
 rete, e scriva le impronte.
 
+**La rilettura (30 dicembre 2026, decisione del proprietario)**, `reading/second_look.py`: in uso, NON misurata. Prende
+il posto della ricerca ricorsiva dentro i documenti, che aveva una sua coppia di modelli e non è mai stata eseguita su
+un caso. Perché conta: un reperto in dubbio non pesa nulla nella classifica (`likelihood_ranking._contribution`), e
+negli 11 testi letti come oggi il 29 dicembre 41 reperti su 80 erano in dubbio, 38 per qualcosa che la rilettura chiede
+di nuovo; dei 25 con un codice HPO, 8. (Testi scelti per un risultato negativo, i più difficili per le due forme: non è
+una stima per ogni referto.) Che cosa non sa: se due modelli che sbagliano allo stesso modo la prima volta sbagliano
+insieme anche alla rilettura; è ciò che si misura. **Criteri, fissati prima di ogni run**: `directives-bench`, modo
+*second-look*, sui testi letti da *form* (le prime letture sono conservate: si paga solo la rilettura), le affermazioni
+che chiude giudicate da Gemma tra i 240 controlli: più vinte che perse, test del segno esatto p < 0,05, e le sbagliate
+tra quelle chiuse sotto il 10% (limite al 95%); il 2% chiesto a Melampo richiede circa 150 affermazioni chiuse senza
+errori, raccolte nei run. `published-cases` ordina ogni caso con e senza la rilettura sulla stessa lettura, senza altro
+costo (`second_look_effect`): con lei la malattia documentata non deve scendere in più casi di quanti sale. **Ciò che non
+passa si spegne nella diagnosi**: fino ad allora un campo chiuso vale come concordato, con le due prime letture accanto.
+Con la ricerca sono stati tolti i suoi banchi (`focused-comparison-bench`, `root-model-bench`); i loro risultati restano
+sopra.
+
 ## 6. Limiti noti
 
 - Il codice di un reperto, misurato su corpora non visti (coding-bench, 24 dicembre 2026): 51 codici su 1.017

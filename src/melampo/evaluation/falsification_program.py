@@ -72,13 +72,27 @@ class FalsifiableClaim:
 
 
 def _default_claims() -> list[FalsifiableClaim]:
-    """Empirical claims carried by the RLM-on-Memory decision record.
+    """Empirical claims: the second look of the interpreters, and those of the RLM-on-Memory decision record.
 
     None of these is settled by the decision to implement the architecture. Each
     is stated with the observation that would refute it.
     """
     record = "docs-archive-2026-11:docs/rlm_on_memory_decision_record.md"
     return [
+        FalsifiableClaim(
+            claim_id="reading.second_look_is_right",
+            statement=(
+                "What the two interpreters read differently, read again by both on the whole document, is read "
+                "rightly when they then agree, and the diagnosis is the better for it."
+            ),
+            refutation_criterion=(
+                "Among the readings it closes, more are judged wrong than right where nothing was asserted before, "
+                "or the upper 95% bound of the wrong ones is not under 2% on a sample large enough to show it; or, "
+                "on the published cases, the documented disease falls in more cases than it rises."
+            ),
+            decision_record="docs/en/VALIDATION.md, 2026-12-30",
+            blocking=True,
+        ),
         FalsifiableClaim(
             claim_id="rlm.dual_path_beats_single_path",
             statement=(
@@ -91,6 +105,12 @@ def _default_claims() -> list[FalsifiableClaim]:
             ),
             decision_record=record,
             blocking=True,
+            status=CLAIM_WITHDRAWN,
+            evidence=[
+                "withdrawn 2026-12-30: the recursive retrieval was never run on a case and was removed; what is in "
+                "contrast is read again by the two interpreters (reading.second_look). Retained so the reasoning "
+                "stays visible."
+            ],
         ),
         FalsifiableClaim(
             claim_id="rlm.disagreement_is_informative",
@@ -106,6 +126,12 @@ def _default_claims() -> list[FalsifiableClaim]:
             ),
             decision_record=record,
             blocking=True,
+            status=CLAIM_WITHDRAWN,
+            evidence=[
+                "withdrawn 2026-12-30: the recursive retrieval was never run on a case and was removed; what is in "
+                "contrast is read again by the two interpreters (reading.second_look). Retained so the reasoning "
+                "stays visible."
+            ],
         ),
         FalsifiableClaim(
             claim_id="rlm.coverage_predicts_grounding",
@@ -117,6 +143,12 @@ def _default_claims() -> list[FalsifiableClaim]:
                 "Coverage shows no relationship with adjudicated grounding quality across the validation set."
             ),
             decision_record=record,
+            status=CLAIM_WITHDRAWN,
+            evidence=[
+                "withdrawn 2026-12-30: the recursive retrieval was never run on a case and was removed; what is in "
+                "contrast is read again by the two interpreters (reading.second_look). Retained so the reasoning "
+                "stays visible."
+            ],
         ),
         FalsifiableClaim(
             claim_id="rlm.recursive_helps_only_on_complex_cases",
@@ -167,6 +199,12 @@ def _default_claims() -> list[FalsifiableClaim]:
             decision_record=record,
             blocking=True,
             conditional_on=ROUTE_ON_PREMISE_ROOT,
+            status=CLAIM_WITHDRAWN,
+            evidence=[
+                "withdrawn 2026-12-30: the recursive retrieval was never run on a case and was removed; what is in "
+                "contrast is read again by the two interpreters (reading.second_look). Retained so the reasoning "
+                "stays visible."
+            ],
         ),
         FalsifiableClaim(
             claim_id="privacy.predicate_budget_prevents_reconstruction",

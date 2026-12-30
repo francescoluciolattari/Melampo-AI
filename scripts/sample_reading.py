@@ -57,6 +57,9 @@ MUSE_SHARE = 3.74 / (2.90 + 3.74)
 # the question "is it a problem for the patient" and its reason (14 December 2026): 60 RaTE reports cost 3.35 USD
 # for Muse where the estimate said 2.35
 PROBLEM_QUESTION = 3.35 / 2.35
+# the second look (30 December 2026) asks each interpreter one question more where a reading asks about three with
+# reasoning (the text, the other's findings, the codes): not measured yet, counted whole on every text
+SECOND_LOOK = 4 / 3
 
 
 def _script(name: str):
@@ -96,6 +99,7 @@ def estimate(notes: list[dict], free: bool = False) -> dict:
     total = sum(PER_REPORT + PER_CHARACTER * len(note["text"]) for note in notes)
     if free:                    # Nemotron free: Muse's share of a call, measured on ctrate9 (3.74 of 6.64 USD)
         total *= MUSE_SHARE * PROBLEM_QUESTION
+    total *= SECOND_LOOK
     return {"reports": len(notes), "sentences": sum(len(n["lines"]) for n in notes), "usd": round(total, 2)}
 
 

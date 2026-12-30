@@ -4,6 +4,7 @@ from melampo.evaluation.falsification_program import (
     CLAIM_CORROBORATED,
     CLAIM_OPEN,
     CLAIM_REFUTED,
+    CLAIM_WITHDRAWN,
     FalsifiableClaim,
     FalsificationProgram,
 )
@@ -41,13 +42,15 @@ def test_claims_start_open_unless_explicitly_resolved_with_a_reason():
 def test_blocking_claims_gate_the_strategy():
     program = FalsificationProgram()
     blocking = {claim.claim_id for claim in program.blocking_claims()}
-    assert "rlm.dual_path_beats_single_path" in blocking
-    assert "rlm.disagreement_is_informative" in blocking
+    assert "reading.second_look_is_right" in blocking
+    # the recursive search was removed without ever running on a case: its claims are withdrawn, and still readable
+    assert not any(claim_id.startswith("rlm.") for claim_id in blocking)
+    assert program.get("rlm.dual_path_beats_single_path").status == CLAIM_WITHDRAWN
 
     program.resolve(
-        "rlm.dual_path_beats_single_path", CLAIM_CORROBORATED, evidence="run_2026_09_01"
+        "reading.second_look_is_right", CLAIM_CORROBORATED, evidence="a run"
     )
-    assert "rlm.dual_path_beats_single_path" not in {
+    assert "reading.second_look_is_right" not in {
         claim.claim_id for claim in program.blocking_claims()
     }
 
@@ -77,12 +80,12 @@ def test_invalid_resolution_status_is_rejected():
 def test_refutation_is_recorded_rather_than_removing_the_claim():
     program = FalsificationProgram()
     program.resolve(
-        "rlm.disagreement_is_informative",
+        "reading.second_look_is_right",
         CLAIM_REFUTED,
         evidence="no association observed",
     )
     refuted = program.refuted_claims()
-    assert [claim.claim_id for claim in refuted] == ["rlm.disagreement_is_informative"]
+    assert [claim.claim_id for claim in refuted] == ["reading.second_look_is_right"]
     assert refuted[0].evidence == ["no association observed"]
     assert program.report()["refuted"] == 1
 

@@ -358,9 +358,9 @@ risks:
     severity: 3
     probability: 3
     controls:
-      - control: The coherence between areas and its metrics were removed (28 November 2026); the reasoning path and the escalation rest on the case's discordances, what the reading sends to a person, each with its sentence; a discordance escalates and never withholds the result
+      - control: The coherence between areas and its metrics were removed (28 November 2026); the escalation rests on the case's discordances, what the reading sends to a person after its second look, each with its sentence; a discordance escalates and never withholds the result
         tests:
-          - tests/test_model_router.py::test_discordances_in_the_reading_are_dual_path_extended_budget
+          - tests/test_second_look.py::test_a_contradiction_or_two_explanations_go_to_a_person_and_change_nothing
           - tests/test_enterprise_orchestration.py::test_the_discordances_escalate_without_withholding_the_result
           - tests/test_phase5a_validation_governance.py::test_clinical_safety_rails_block_unsafe_retrieval_and_output
       - control: The intuition engine's rapid part is rank_differential's ranking, with nothing weighted by hand; the nexus chain promotes nothing until criteria are measured on published cases
@@ -487,4 +487,21 @@ risks:
           - tests/test_evidence_memory.py::test_the_next_review_computes_on_what_stands
           - tests/test_evidence_memory.py::test_the_diagnosis_reads_the_memory_as_its_knowledge
     measured_by: invented cases (22 of 22, 30 December 2026); known changes of medicine on real texts still to be tried
+    status: partial
+  - id: R31
+    hazard: The two interpreters, reading again what they had read differently, agree on the wrong reading, and a doubt becomes a statement
+    situation: Since 30 December 2026 what is in contrast is read again by the same two (the owner's decision); models make correlated errors
+    harm: A finding wrongly counted in the diagnosis, or a contradiction of the documents wrongly explained away
+    severity: 4
+    probability: 3
+    controls:
+      - control: One look only, on the whole document; each interpreter is told which fields differ, never what either had answered; a field closes only when both agree and one of the first readings had said so; what both had read alike is never touched, and both first readings are kept
+        tests:
+          - tests/test_second_look.py::test_a_field_closes_when_both_now_read_it_alike_and_one_had_read_it_so
+          - tests/test_second_look.py::test_anything_else_stays_the_doubt_it_was
+          - tests/test_second_look.py::test_what_both_had_read_alike_is_never_changed
+      - control: Two statements in contrast stop standing against each other only when both interpreters give the same explanation; a contradiction, or two explanations, go to a person with every sentence, and no statement is changed
+        tests:
+          - tests/test_second_look.py::test_a_contradiction_or_two_explanations_go_to_a_person_and_change_nothing
+    measured_by: not measured yet; the criteria are fixed (VALIDATION.md, the second look, 30 December 2026)
     status: partial

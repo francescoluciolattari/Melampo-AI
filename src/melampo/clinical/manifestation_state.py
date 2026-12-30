@@ -120,6 +120,17 @@ def _laboratory(graph: cg.CaseGraph, manifestation: cg.Manifestation,
     return out
 
 
+def _opposed(graph: cg.CaseGraph, present: list[str], absent: list[str]) -> list[str]:
+    """The absences that stand against what is stated present. One the two interpreters explained on the documents
+    together (another time, another place, another thing: ``reading.second_look``, 30 December 2026) does not: "no
+    fever today" after a fever last week says the fever has gone, not that there was none. It must be explained
+    against every present statement; otherwise both are kept, and the state is doubtful as before."""
+    if not present or not absent:
+        return absent
+    settled = {f.finding_id: set((f.details or {}).get("settled") or ()) for f in graph.findings}
+    return [a for a in absent if not settled.get(a) or any(not settled[a] & settled.get(p, set()) for p in present)]
+
+
 def assess(manifestation: cg.Manifestation, graph: cg.CaseGraph, *,
            below: Callable[[str, str], bool] | None = None) -> cg.ManifestationState:
     """The state of one manifestation in the case, with the facts it rests on."""
@@ -146,6 +157,7 @@ def assess(manifestation: cg.Manifestation, graph: cg.CaseGraph, *,
     absent_measured = [m.measurement_id for m, s in measured if s == cg.ABSENT]
     doubtful += [m.measurement_id for m, s in measured if s == cg.DOUBTFUL]
     mid = manifestation.manifestation_id
+    absent = _opposed(graph, present, absent)
     if present and (absent or absent_measured):
         return cg.ManifestationState(mid, cg.DOUBTFUL, "facts_disagree", present + absent + absent_measured,
                                      "the case says it is there and says it is not: both kept")

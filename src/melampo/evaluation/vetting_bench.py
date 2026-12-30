@@ -21,7 +21,7 @@ connects through a known mechanism. A candidate proposes the mechanism;
 `mechanism_verification.verify_mechanism` checks it against the graph, and
 the grounding it returns is the score. No model grades another model's
 answer, so the measurement stays deterministic and inspectable -- the same
-discipline that made `root_model_cross_check` refuse to appoint an
+discipline that made the cross-check of two root models (removed on 30 December 2026) refuse to appoint an
 adjudicator.
 
 **What this bench does not measure.** Whether a mechanism is *clinically*

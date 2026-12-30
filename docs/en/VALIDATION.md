@@ -778,6 +778,21 @@ answer, and a sentence stating three findings would have taught to write one; a 
 that each interpreter already answers in the comparison. The script was run once on a toy model of random weights and
 invented sentences, to verify that it trains, offline, and writes the fingerprints.
 
+**The second look (30 December 2026, the owner's decision)**, `reading/second_look.py`: in use, NOT measured. It takes
+the place of the recursive search inside the documents, which had its own pair of models and never ran on a case. Why
+it matters: a finding in doubt weighs nothing in the ranking (`likelihood_ranking._contribution`), and in the 11 texts
+read as today on 29 December 41 of 80 findings were in doubt, 38 of them for something the second look asks again; of the
+25 with an HPO code, 8. (Texts chosen for a negative result, the hardest for the two forms: not an estimate for every
+report.) What it does not know: whether two models that made the same kind of error at first make it together at the
+second look; that is what is measured. **Criteria, fixed before any run**: `directives-bench`, mode *second-look*, on
+the texts *form* has read (their first readings are kept: only the second look is paid), the statements it closes
+judged by Gemma among the 240 controls: more won than lost, exact sign test p < 0.05, and the wrong among those closed
+under 10% (95% bound); the 2% asked of Melampo needs about 150 closed statements without an error, gathered over the
+runs. `published-cases` ranks each case with and without it on the same reading, at no further cost
+(`second_look_effect`): with it the documented disease must not fall in more cases than it rises. **What does not pass
+is turned off in the diagnosis**: until then a closed field counts as agreed, with both first readings beside it. With
+the search, its benches were removed (`focused-comparison-bench`, `root-model-bench`); their results stay above.
+
 ## 6. Known limits
 
 - The code of a finding, measured on corpora not seen (coding-bench, 24 December 2026): 51 codes in 1,017

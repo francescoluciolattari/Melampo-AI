@@ -244,6 +244,9 @@ risolverla una volta serve a entrambe.
 ## P2 — valore reale, costo alto o sequenza-dipendente
 
 ### A1 — Equivalente ricorsivo del grounding
+> **30 dicembre 2026**: chiusa. La ricerca ricorsiva è stata tolta senza essere mai stata eseguita su un caso; ciò
+> che è in contrasto è riletto dai due lettori di ogni testo (`reading/second_look.py`). Il testo sotto è storia.
+
 **Stato**: Aperta, invariata. **Sforzo**: 1-2 settimane.
 **Vincolo non negoziabile, ereditato da EG #10 e confermato ancora
 valido**: deve precedere D5 — un A/B eseguito senza questo confronta
@@ -266,6 +269,9 @@ settimane una volta decise.
 lontana). **Sforzo**: 2 settimane.
 
 ### D2, D3, D4, D5 — Dual-path diagnostico
+> **30 dicembre 2026**: chiusa. La ricerca ricorsiva è stata tolta senza essere mai stata eseguita su un caso; ciò
+> che è in contrasto è riletto dai due lettori di ogni testo (`reading/second_look.py`). Il testo sotto è storia.
+
 **Stato**: Aperte. D1 ora calcola il verdetto "doppio percorso" — non è
 più il collo di bottiglia che era. Restano bloccate su qualcosa di più
 concreto: `RlmEngine` non è collegato a `clinical_pipeline.py`, quindi

@@ -9,7 +9,7 @@ for a reason worth stating precisely.
 two phrases and ask "do these mean the same thing?". That is adjudication by
 a model whose answer cannot be checked, on exactly the question the concept
 graph exists to answer deterministically -- the thing
-`root_model_cross_check` was built to refuse and `mechanism_verification`
+the cross-check of two root models was built to refuse and `mechanism_verification`
 was built to replace.
 
 **What this does instead.** A model *extracts* structure -- entities and the

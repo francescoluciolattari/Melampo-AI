@@ -3,8 +3,10 @@ name: directives-bench
 # One directive of the interpreters at a time, on texts never seen (29 December 2026; VALIDATION, "Three directives,
 # one at a time"): form (what a text denies written in one form, with the manual's section 8), then state (the HPO term
 # and whether the patient has it, decided together), then reserve (a finding left without a code looked up under other
-# names); state and reserve use the readings of form. The texts are public case reports, never committed. Estimate
-# first (no key, no cost); a run stops before `budget` and is resumed by the next one.
+# names); state and reserve use the readings of form. second-look (30 December 2026): what the two read
+# differently, read again by both, on the texts form has read; only the second look is asked and paid. The texts are
+# public case reports, never committed. Estimate first (no key, no cost); a run stops before `budget` and is resumed by
+# the next one.
 
 on:
   workflow_dispatch:
@@ -12,7 +14,7 @@ on:
       mode:
         description: "the directive measured, or its estimate (no cost)"
         type: choice
-        options: [form-estimate, form, state-estimate, state, reserve-estimate, reserve]
+        options: [form-estimate, form, state-estimate, state, reserve-estimate, reserve, second-look-estimate, second-look]
         default: form-estimate
       budget:
         description: "USD this run may spend (at most 5)"

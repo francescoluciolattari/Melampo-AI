@@ -274,8 +274,6 @@ class ClinicalInferencePipeline:
             },
             "to_the_physician": after.get("to_the_physician", []),
             "pending_case_routing": routing.as_dict(),
-            "routing_mode": "confirmation",
-            "routing_reason": "confirmed_diagnosis_closes_the_pending_case",
         }
 
     def _after_confirmation(self, payload: dict[str, Any], diagnosis: str) -> dict[str, Any]:
@@ -716,28 +714,6 @@ class ClinicalInferencePipeline:
             discordances=discordances,
             retrieval=retrieval,
         )
-        # D1's second step, now that real signals exist -- see
-        # ModelRouter.pick_mode's docstring for the table this implements.
-        routing_mode, routing_reason = self._model_router_instance().pick_mode(
-            findings=list(payload.get("findings", [])),
-            discordances=discordances,
-            signals=signals,
-        )
-        # The dual path, executed (14 November 2026): the two root models read the case again through the
-        # recursive engine and what they read is reconciled with the one-shot retrieval, which the rest of the
-        # case then uses. Not configured, it says so and the one-shot retrieval stands (reasoning/dual_path.py).
-        from .dual_path import case_documents, run_dual_path
-
-        dual_path = run_dual_path(
-            case.case_id,
-            case_documents(case.case_id, case.report_text,
-                           data_class=str(payload.get("data_class") or "patient")),
-            retrieval,
-            routing_mode,
-            question=str(payload.get("diagnostic_question") or ""),
-        )
-        if dual_path["status"] == "executed":
-            retrieval = dual_path["retrieval"]
         nexus = self._run_nexus_branch(
             components=components,
             payload=payload,
@@ -830,9 +806,11 @@ class ClinicalInferencePipeline:
             ranked_evidence=ranked_evidence,
         )
         pipeline_result["pending_case_routing"] = pending_case_routing.as_dict()
-        pipeline_result["routing_mode"] = routing_mode
-        pipeline_result["dual_path"] = {k: v for k, v in dual_path.items() if k != "retrieval"}
-        pipeline_result["routing_reason"] = routing_reason
+        # what the two interpreters read again (reading.second_look, 30 December 2026): counts, and the outcome of
+        # each contrast between two statements; its words stay in the case's reading
+        looked = dict((case.provenance.get("report_reading") or {}).get("second_look") or {})
+        looked["items"] = [{k: x.get(k) for k in ("id", "kind", "documents", "outcome")} for x in looked.get("items", [])]
+        pipeline_result["second_look"] = looked
         # the graph of the case: counts only here, the graph itself stays in the case's provenance
         pipeline_result["case_graph"] = dict(case.provenance.get("case_graph_summary") or {})
         return pipeline_result

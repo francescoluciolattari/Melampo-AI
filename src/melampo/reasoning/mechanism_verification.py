@@ -28,16 +28,12 @@ under the relation, decay and threshold constraints, weights what it reaches
 by Information Content, and reports which concepts were reached from both
 sides. Those multiply-sourced concepts are the candidate mechanisms.
 
-**What this module refuses to do.** It does not decide which of two models is
-right, and it does not overrule agreement or disagreement — it adds an axis.
-A claim can be agreed-and-grounded, agreed-but-ungrounded (the dangerous
-case, previously invisible), disagreed-but-both-grounded (two valid
-descriptions of one real link), or disagreed-and-neither-grounded. Those four
-need different responses, and collapsing them into one verdict would discard
-exactly what the graph was consulted for.
+**What this module refuses to do.** It does not decide whether a claim is right: it says whether the graph supports
+it. (The comparison of two models' claims, four combinations of agreement and grounding, was removed on 30 December
+2026 with the recursive search it served.)
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -50,7 +46,6 @@ from ..memory.concept_paths import (
 from ..memory.guided_graph_expansion import guided_expand
 from ..memory.information_content import InformationContentTable
 from ..memory.spreading_activation import ActivatedConcept, mediating_concepts
-from .frame_answer import FRAME_RELEVANCE, parse_frame_answer
 
 # A claimed mechanism counts as appearing on the graph's connection when it
 # matches a multiply-sourced concept at or above this weighted activation.
@@ -315,137 +310,3 @@ def verify_mechanism(
                     f"a guided walk was also tried and did not find a connection ({walk.stop_reason})"
                 )
     return verification
-
-
-# --------------------------------------------------------------------------
-# The four combinations of agreement and grounding
-# --------------------------------------------------------------------------
-
-DISPOSITION_AGREED_AND_GROUNDED = "agreed_and_grounded"
-DISPOSITION_AGREED_BUT_UNGROUNDED = "agreed_but_ungrounded"
-DISPOSITION_DISAGREED_BUT_GROUNDED = "disagreed_but_grounded"
-DISPOSITION_DISAGREED_AND_UNGROUNDED = "disagreed_and_ungrounded"
-
-
-@dataclass
-class MechanismCrossCheck:
-    """Two models' claimed mechanisms, each checked against the graph.
-
-    Agreement and grounding are two axes, not one. Reporting only their
-    combination as a single verdict would hide the case this module exists to
-    surface: two models agreeing on a mechanism neither the graph nor
-    anything else supports.
-    """
-
-    primary: MechanismVerification
-    secondary: MechanismVerification
-    models_agree: bool = False
-
-    @property
-    def both_grounded(self) -> bool:
-        return self.primary.is_grounded and self.secondary.is_grounded
-
-    @property
-    def either_grounded(self) -> bool:
-        return self.primary.is_grounded or self.secondary.is_grounded
-
-    @property
-    def disposition(self) -> str:
-        if self.models_agree:
-            return (
-                DISPOSITION_AGREED_AND_GROUNDED
-                if self.either_grounded
-                else DISPOSITION_AGREED_BUT_UNGROUNDED
-            )
-        return (
-            DISPOSITION_DISAGREED_BUT_GROUNDED
-            if self.both_grounded
-            else DISPOSITION_DISAGREED_AND_UNGROUNDED
-        )
-
-    @property
-    def needs_review(self) -> bool:
-        """Everything except agreed-and-grounded warrants a human.
-
-        `agreed_but_ungrounded` is the case worth naming: without the graph
-        it would have looked identical to clean agreement, since both models
-        said the same thing and nothing else was consulted.
-        """
-        return self.disposition != DISPOSITION_AGREED_AND_GROUNDED
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "disposition": self.disposition,
-            "models_agree": self.models_agree,
-            "both_grounded": self.both_grounded,
-            "needs_review": self.needs_review,
-            "primary": self.primary.as_dict(),
-            "secondary": self.secondary.as_dict(),
-        }
-
-
-def cross_check_mechanisms(
-    graph: ConceptGraphView,
-    primary_answer: str | None,
-    secondary_answer: str | None,
-    *,
-    table: InformationContentTable | None = None,
-    **kwargs: Any,
-) -> MechanismCrossCheck:
-    """Parse two relevance-frame answers and check each mechanism against the graph.
-
-    Each model's own stated factor and target are used for its own check
-    rather than one model's being imposed on both: if they disagree about
-    what the question is even relating, that is itself a finding, and
-    normalising it away would hide it.
-    """
-    left = parse_frame_answer(FRAME_RELEVANCE, primary_answer)
-    right = parse_frame_answer(FRAME_RELEVANCE, secondary_answer)
-
-    primary = verify_mechanism(
-        graph,
-        left.value("factor"),
-        left.value("target"),
-        left.value("mechanism"),
-        table=table,
-        **kwargs,
-    )
-    secondary = verify_mechanism(
-        graph,
-        right.value("factor"),
-        right.value("target"),
-        right.value("mechanism"),
-        table=table,
-        **kwargs,
-    )
-
-    claimed_left, claimed_right = left.value("mechanism"), right.value("mechanism")
-    agree = (
-        bool(claimed_left)
-        and bool(claimed_right)
-        and (
-            claimed_left == claimed_right
-            or claimed_left in claimed_right
-            or claimed_right in claimed_left
-        )
-    )
-    # Two models landing on the same graph-supported concept by different
-    # wording agree in substance even when their strings differ -- which is
-    # the false-alarm case string comparison could never resolve, and the
-    # graph resolves without needing a synonym table.
-    if not agree and primary.is_grounded and secondary.is_grounded:
-        agree = primary.matched_concept == secondary.matched_concept
-
-    return MechanismCrossCheck(primary=primary, secondary=secondary, models_agree=agree)
-
-
-def summarise(checks: Sequence[MechanismCrossCheck]) -> dict[str, Any]:
-    """Counts by disposition across several cases."""
-    counts: dict[str, int] = {}
-    for check in checks:
-        counts[check.disposition] = counts.get(check.disposition, 0) + 1
-    return {
-        "cases": len(checks),
-        "by_disposition": dict(sorted(counts.items())),
-        "needing_review": sum(1 for check in checks if check.needs_review),
-    }

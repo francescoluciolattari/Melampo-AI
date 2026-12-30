@@ -153,7 +153,8 @@ def add_cards(graph: cg.CaseGraph, document_id: str, text: str, cards: Iterable[
             found = cg.Concept("HPO" if code.startswith("HP:") else "MELAMPO", code, card.get("name", ""))
         details = {k: card[k] for k in ("name", "what", "interpretation", "value", "threshold", "side", "time",
                                         "observed_by", "paired_by", "reference", "pathology", "pathology_section",
-                                        "image", "part", "part_heading", "problem_why") if card.get(k)}
+                                        "image", "part", "part_heading", "problem_why", "second_look",
+                                        "settled", "contrast") if card.get(k)}
         if doubts:
             details["doubts"] = doubts
         if code and "state" in concept:

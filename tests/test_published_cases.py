@@ -91,7 +91,7 @@ def test_the_case_is_diagnosed_again_without_the_codes_of_a_step(tmp_path):
             {"status": "evaluated", "codes_of_the_step": 1, "rank_case_diagnosis": 5, "rank_without_the_step": 5},
             {"status": "evaluated", "codes_of_the_step": 0, "rank_case_diagnosis": 1}]
     effect = pc.step_effect(rows)
-    assert (effect["cases_with_its_codes"], effect["higher_with_it"], effect["lower_with_it"], effect["same"]) == \
+    assert (effect["cases_it_changed"], effect["higher_with_it"], effect["lower_with_it"], effect["same"]) == \
         (3, 1, 1, 1)
     assert effect["top10"] == {"only_with_it": 1, "only_without_it": 0}
     assert effect["top20"] == {"only_with_it": 1, "only_without_it": 0}
@@ -104,3 +104,26 @@ def test_the_reading_says_how_each_code_was_given():
     cgb.add_cards(graph, "d1", "Pyrexia was noted.", [{"name": "pyrexia", "quote": "Pyrexia was noted.", "category": "manifestation",
                                                         "concept": {"code": "HP:0001945", "how": "kind_of_in_context"}}])
     assert graph.findings[0].details["coded_how"] == "kind_of_in_context"
+
+
+def test_the_case_is_diagnosed_again_as_the_first_reading_had_left_it():
+    """30 December 2026: the effect of the second look on the diagnosis, on what was read, no interpreter asked."""
+    def finding(n, **kw):
+        kw.setdefault("certainty", "certain")
+        return cg.Finding(f"d1#{n}", "d1", "x", cg.Provenance("d1", "x"), concept=cg.Concept("HPO", "HP:0001945"), **kw)
+
+    graph = cg.CaseGraph("c", documents=[cg.Document("d1", "note")], findings=[
+        finding(1, polarity=cg.NEGATED, details={"second_look": {"closed": ["state"], "left": []}}),
+        finding(2, details={"second_look": {"closed": ["one_interpreter"], "left": []}}),
+        finding(3, details={"settled": ["contrast-1"]}),
+        finding(4, certainty="uncertain", details={"second_look": {"closed": [], "left": ["side"]}}),
+        finding(5)])
+    assert pc.as_before_the_second_look(graph) == 3
+    one, two, three, four, five = graph.findings
+    assert (one.polarity, one.certainty) == (cg.AFFIRMED, "uncertain")
+    assert two.concept is None and two.certainty == "uncertain"
+    assert "settled" not in three.details and three.certainty == five.certainty == "certain"
+    assert four.certainty == "uncertain" and four.concept is not None
+    rows = [{"status": "evaluated", "findings_of_the_second_look": 2, "rank_case_diagnosis": 3,
+             "rank_before_the_second_look": 30}]
+    assert pc.effects(rows)["second_look_effect"]["higher_with_it"] == 1

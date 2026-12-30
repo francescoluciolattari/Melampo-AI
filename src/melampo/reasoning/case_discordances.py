@@ -4,15 +4,19 @@ They replace the coherence between "areas" (``area_coherence``, removed): a meas
 summaries shared and from weights written by hand, never measured. These are concrete and each has its sentence:
 
 * ``card``: a field the two interpreters read differently, a finding only one read, a part the heading contradicts;
+* ``contradiction``: two statements of the case the interpreters, looking at the documents together, found to
+  contradict each other, or did not explain alike (``reading.second_look``, 30 December 2026);
 * ``reference``: a measure the interpreters compared with different rows of the library;
 * ``image``: what the image shows against what the report says (the image side's review);
 * ``document``: a document whose identity is in doubt, of no recognised kind, or set aside;
 * ``unread``: a document no interpreter could read (none configured, or its reading failed);
 * ``term``: a mention the previous reader (``narrative_reader``) could not link to one concept.
 
+What is counted here has been read again already: until 30 December 2026 the count only chose a second path that was
+never active; now the two interpreters look again at what is in contrast during the reading, and this is what is left.
+
 The principle of doubt (7 November 2026): a doubt stays in the diagnostic path; a discordance goes to a person. The
-count decides how many reasoning paths a case needs (``model_router.pick_mode``) and what is escalated
-(``safety.rails``); it never blocks a result.
+count decides what is escalated (``safety.rails``); it never blocks a result.
 """
 
 from __future__ import annotations
@@ -28,7 +32,7 @@ from ..imaging.findings import (
     STRUCTURE_UNCHECKED,
 )
 
-KINDS = ("card", "reference", "image", "document", "unread", "term")
+KINDS = ("card", "contradiction", "reference", "image", "document", "unread", "term")
 _IMAGE = {CHARACTER_DIFFERS, NOT_IN_IMAGE, OUTSIDE_STRUCTURE, SEVERAL_REGIONS, SIZE_DIFFERS, STRUCTURE_UNCHECKED}
 
 
@@ -40,7 +44,7 @@ def kind_of(reason: str) -> str:
     if reason == "doubt:reference_chosen_differently":
         return "reference"
     if reason.startswith("doubt:"):
-        return "card"
+        return "contradiction" if "_contradiction" in reason else "card"
     if reason.startswith("not read"):
         return "unread"
     parts = [part.split(":", 1)[0] for part in reason.split(",")]

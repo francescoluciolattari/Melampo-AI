@@ -57,9 +57,8 @@ flowchart TD
 ```
 
 Le linee continue girano oggi su `main`. La procedura unica ha avuto il suo consolidamento di sviluppo su 50
-referti (VALIDATION, 2026-12-15); la revisione di una seconda persona indipendente è ancora da fare. Due parti sono costruite ma mai eseguite: il
-recupero `dual_path` (il router lo calcola, nessuno lo esegue) e l'addestramento (DPO, LoRA: nessuna GPU, nessuna
-etichetta confermata).
+referti (VALIDATION, 2026-12-15); la revisione di una seconda persona indipendente è ancora da fare. Una parte è costruita ma mai eseguita:
+l'addestramento (DPO, LoRA: nessuna GPU, nessuna etichetta confermata).
 
 ## 3. Componenti e loro stato
 
@@ -90,7 +89,7 @@ etichetta confermata).
 | Grafo dei concetti | `memory/falkordb_graph.py`, `memory/concept_paths.py` | funziona, 636.733 archi verificati |
 | Memory retriever | `memory/retriever.py` | **difetto**: inventa prove quando la memoria è vuota |
 | Aree funzionali | `areas/*` | contano chiavi di dizionario, non il contenuto: da rifare |
-| Discordanze del caso | `reasoning/case_discordances.py` | funziona (28 novembre 2026): ciò che la lettura manda a una persona, contato per tipo (scheda, riferimento, immagine, documento, non letto, termine). Decidono il doppio percorso esteso (`model_router.pick_mode`) e fanno escalation nel cancello del risultato e nei freni; non trattengono mai un risultato |
+| Discordanze del caso | `reasoning/case_discordances.py` | funziona (28 novembre 2026): ciò che la lettura manda a una persona, contato per tipo (scheda, contraddizione, riferimento, immagine, documento, non letto, termine). Dal 30 dicembre 2026 ciò che si conta è già stato riletto dai due interpreti (`reading/second_look.py`): è quello che la rilettura ha lasciato. Fanno escalation nel cancello del risultato e nei freni; non trattengono mai un risultato |
 | Segnali del caso | `reasoning/case_signals.py`, `reasoning/policy_stack.py` | funziona (28 novembre 2026): regole esplicite, nessun peso. Escalation a una persona: discordanze nella lettura, un documento che nessun interprete ha letto, una gravità dichiarata `high`. Segnalazioni sul risultato: nessuna prova nella memoria, nessuna provenienza. Niente trattiene un risultato; una posizione segnaposto (`candidate_N`) non è mai il risultato (`no_candidate_found`). Sostituiscono rischio e incertezza pesati a mano e i cancelli a 0,35, 0,65 e 0,75 |
 | Intuition engine, parte rapida | `reasoning/intuition_engine.py` | funziona (28 novembre 2026): i candidati di `rank_differential` (contenuto informativo dei reperti condivisi), nel suo ordine, al differenziale e a `case_diagnosis` come proposte; la parte laterale è `reasoning/lateral_intuition.py` (sotto, "L'intuition engine") |
 | Casi confermati, analogia | `memory/case_base.py`, `memory/case_anonymisation.py`, `reasoning/case_analogy.py`, `scripts/case_base.py` | funziona (28 novembre 2026), **non ancora misurato**: il grafo di ogni caso la cui diagnosi è confermata da una fonte indipendente da Melampo (proposta nella maschera di revisione, confermata da una seconda persona), pseudonimizzato, in FalkorDB (grafo `melampo_cases`); ciò che esce dal titolare passa solo per la procedura di anonimizzazione; MAC/FAC sui fatti espliciti (concetti, sedi, direzioni del laboratorio, farmaci, ciò che l'interprete delle immagini ha misurato di una lesione); le diagnosi dei casi simili vanno alla guardia della parte laterale, il resto è riportato (cosa cercare, differenze) |
@@ -124,10 +123,10 @@ Un dubbio resta nel percorso diagnostico con il suo dubbio; solo una discordanza
 (predefinito Muse). Un lettore con ragionamento ha 8000 token e il ragionamento è chiesto dal template della chat
 (`MELAMPO_LOCAL_CHAT_EXTRA` per un server che lo chiede in altro modo).
 
-**Il root model** del motore ricorsivo è Nemotron 3 Ultra con Gemma 4 31B, senza ragionamento
-(`root_model_cross_check.DEFAULT_PAIR`, 14 novembre 2026): su 25 casi valutati, con il motore che mostra al modello
-il testo che legge, entrambi hanno risposto giusto a tutti; Muse Spark Open non è passato, né in testo né con gli
-strumenti nativi. Il root usa pesi già scelti per i lettori.
+**Nessun'altra coppia di modelli legge il caso.** Fino al 30 dicembre 2026 una ricerca ricorsiva dentro i documenti,
+spenta, aveva una coppia sua (Nemotron con Gemma 4: Muse, misurato su 25 casi il 14 novembre, capiva la domanda e
+scriveva la risposta come frase invece che come l'azione attesa dal motore). La ricerca è tolta; ciò a cui serviva,
+riguardare ciò che è in contrasto, è una rilettura degli stessi due lettori (sotto, "Una sola procedura di lettura").
 
 **Termini di Muse Spark Open** (come li legge il titolare del progetto il 14 novembre 2026; da confermare nella
 revisione legale): la dicitura "Built with Muse Spark Open" è obbligatoria ovunque Melampo sia distribuito o
@@ -172,6 +171,18 @@ con quale metodo, con quale interpretazione; il nome è un'etichetta.
    (`reading.agreement`). Codificare prima creerebbe discordanze che il testo non ha: due codificatori
    indipendenti hanno dato lo stesso codice SNOMED CT a tre diagnosi su quattro (Del-Pinto et al., 2023), e codici
    diversi spesso dicono la stessa cosa.
+   **La rilettura** (`reading.second_look`, 30 dicembre 2026, decisione del proprietario; in uso, non ancora misurata):
+   in un caso, ciò che i due hanno letto in modo diverso è riletto, una volta, dagli stessi due sul documento intero. A
+   ciascuno si dice quali campi sono diversi, mai che cosa era stato risposto: chi vede la risposta dell'altro la segue
+   o difende la propria. Un campo si chiude solo quando ora entrambi lo leggono uguale e una delle prime letture lo
+   aveva già detto (tre letture su quattro); un reperto scritto da uno solo è concordato quando ora entrambi ne danno la
+   scheda; tutto il resto resta il dubbio che era, e ciò che entrambi avevano letto uguale non si tocca mai. Le due
+   prime letture restano sulla scheda. Letto il caso, lo stesso reperto detto presente e assente, in un documento o in
+   due, o a destra in uno e a sinistra in un altro, è riguardato da entrambi sui documenti insieme: una contraddizione,
+   oppure un altro momento, un'altra sede, un'altra cosa. La stessa spiegazione da entrambi lo risolve, e le due
+   affermazioni non si oppongono più nella diagnosi (`clinical.manifestation_state`); altrimenti una persona riceve una
+   domanda con tutte le frasi. Nessuna affermazione è mai cambiata o tolta. Conta perché un reperto in dubbio non pesa
+   nulla nella classifica. Una pubblicazione non è riletta: le sue affermazioni hanno i loro due giudici.
 3. **I codici dopo.** Si codifica solo la lettura concordata (`reading.normalize`): la sua etichetta nel
    tesauro; il nome proprio o il sinonimo esatto di HPO; altrimenti i candidati che condividono parole di
    contenuto si mostrano a ciascun interprete con la frase, in una sola domanda per tutto il testo, e la lettura è
@@ -785,7 +796,8 @@ In forma breve; i record completi sono nel tag `docs-archive-2026-11`.
 | 2026-09-26 | Imaging: ogni regione anomala isolata e descritta per dimensione, forma, densità; la discrepanza referto↔immagine è fuori dal perimetro | sì |
 | 2026-10-02 | L'archivio dei vettori e dei concetti è FalkorDB, non Weaviate | sì |
 | 2026-10-02 | Catena dell'imaging: VoxTell → geometria → abbinamento → nodi del grafo | sì |
-| (record RLM) | Il recupero è una navigazione ricorsiva sulla memoria governata, con primitive nominate e senza esecuzione di codice, profondità 1 | sì; `dual_path` non ancora eseguito |
+| (record RLM) | Il recupero è una navigazione ricorsiva sulla memoria governata, con primitive nominate e senza esecuzione di codice, profondità 1 | no: mai eseguito su un caso, tolto il 30 dicembre 2026 |
+| 2026-12-30 | Ciò che è in contrasto è riletto dai due interpreti di ogni testo; nessun'altra coppia di modelli, nessuna ricerca a parte | sì |
 | (record del motore diagnostico) | Il modello ordina le diagnosi; il grafo dice su che cosa poggia ciascuna; un calibratore deterministico decide se un risultato può uscire | sì |
 | (record del flusso di ipotesi) | Le ipotesi si trovano nel grafo, non le scrive un modello; isolate dal percorso delle prove | sì |
 | 2026-10-12 | Deterministico solo dove il vocabolario ha la corrispondenza esatta; altrimenti leggono il lettore e un modello | sì |

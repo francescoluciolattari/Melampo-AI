@@ -333,6 +333,8 @@ class ReportReaders:
         imaging_reports = [s for s in sources if IMAGING_KIND in (s[2].get("kinds") or ())]
         paired, why = _pair(imaging_reports, _usable_volumes(bundle))
         labs = {f"attachment-{a.index}": getattr(a, "lab", None) for a in getattr(bundle, "attachments", ()) or ()}
+        read: list[tuple[str, str, list[dict[str, Any]]]] = []
+        looked = {"findings": 0, "fields": 0, "closed": 0, "found_by_both_now": 0, "left": 0}
         for source_id, text, routing in sources:
             interpreters = routing.get("interpreters") or ()
             if source_id != "note" and _document_to_a_person(source_id, routing, out):
@@ -375,8 +377,12 @@ class ReportReaders:
             entry = {"report": source_id, "kinds": routing.get("kinds"), "read": True, "procedure": ONE,
                      "language": language, "cards": cards, "format": got["format"],
                      "not_read_by": got["not_read"], "questions": len(got["asked"]), "status": got["status"],
-                     "read_by_lab_table": by_lab, "parts_differ_from_headings": differ}
+                     "read_by_lab_table": by_lab, "parts_differ_from_headings": differ,
+                     "second_look": got.get("second_look") or {}}
             out["texts"].append(entry)
+            read.append((source_id, text, cards))
+            for k in looked:
+                looked[k] += int(entry["second_look"].get(k, 0) or 0)
             # what the reader before gave its findings, given to the agreed cards (27 November 2026):
             # the reference library, the pathologist's summary, the image
             ask = (lambda name, question: self.interpreters[name](question))
@@ -401,6 +407,10 @@ class ReportReaders:
             entry["image"] = {"looked_for": image_of_cards(cards, volume, self.lesion_segmenter,
                                                            self.organ_segmenter, reason),
                               "why_not": "" if volume is not None and self.lesion_segmenter is not None else reason}
+        # what the documents of the case say in contrast, looked at again by the same two interpreters on the
+        # documents together (30 December 2026, in place of the recursive search inside the documents)
+        out["second_look"] = {**looked, **self._statements_in_contrast(read)}
+        for source_id, _, cards in read:
             for card in cards:
                 if card.get("read_by"):
                     continue            # the extractor's row: its doubts are the extractor's
@@ -430,6 +440,19 @@ class ReportReaders:
                                                if card.get(k)}})
         out["status"] = "read"
         return out
+
+    def _statements_in_contrast(self, read: list[tuple[str, str, list[dict[str, Any]]]]) -> dict[str, Any]:
+        """``reading.second_look.compare_statements`` on the documents read; a failure leaves the contrasts as they
+        were and says so."""
+        from ..reading.second_look import compare_statements
+
+        try:
+            got = compare_statements(read, self.interpreters, public=self.public_corpus)
+        except Exception as error:  # noqa: BLE001 -- the reading of the case stands
+            return {"contrasts": 0, "failed": type(error).__name__}
+        return {"contrasts": got["contrasts"], "settled": got["settled"], "contradictions": got["contradictions"],
+                "contrasts_left": got["left"], "items": got["items"],
+                **({"not_answered": got["not_answered"]} if got.get("not_answered") else {})}
 
     def read(self, case_key: str, physician_note: str, bundle: Any = None, router_chat: Any = None) -> dict[str, Any]:
         """The reading of the whole case: the physician's note and every attachment, with the one procedure."""

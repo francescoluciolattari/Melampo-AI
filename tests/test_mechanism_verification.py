@@ -3,15 +3,10 @@
 from melampo.memory.concept_paths import ConceptEdge, InMemoryConceptGraph
 from melampo.memory.information_content import InformationContentTable
 from melampo.reasoning.mechanism_verification import (
-    DISPOSITION_AGREED_AND_GROUNDED,
-    DISPOSITION_AGREED_BUT_UNGROUNDED,
-    DISPOSITION_DISAGREED_AND_UNGROUNDED,
     GROUNDING_CONNECTION_WITHOUT_THIS_MECHANISM,
     GROUNDING_NO_CONNECTION,
     GROUNDING_NOT_CHECKABLE,
     GROUNDING_SUPPORTED,
-    cross_check_mechanisms,
-    summarise,
     verify_mechanism,
 )
 
@@ -199,124 +194,9 @@ def test_synonym_resolution_is_a_recorded_miss_not_a_silent_guess():
 # --------------------------------------------------------------------------
 
 
-def test_two_models_agreeing_on_a_grounded_mechanism_needs_no_review():
-    check = cross_check_mechanisms(
-        _graph(),
-        _answer("connective tissue weakness"),
-        _answer("connective tissue weakness"),
-        table=_table(),
-    )
-    assert check.disposition == DISPOSITION_AGREED_AND_GROUNDED
-    assert check.needs_review is False
-
-
-def test_two_models_agreeing_on_an_invented_mechanism_is_caught():
-    """The case this module exists for. Without the graph, two models saying
-    the same thing looked identical to clean agreement -- agreement measures
-    whether two answers match each other, not whether either is grounded."""
-    check = cross_check_mechanisms(
-        _graph(),
-        _answer("cosmic ray exposure"),
-        _answer("cosmic ray exposure"),
-        table=_table(),
-    )
-    assert check.disposition == DISPOSITION_AGREED_BUT_UNGROUNDED
-    assert check.models_agree is True, "they do agree -- that is exactly the danger"
-    assert check.needs_review is True
-
-
-def test_different_wording_of_one_grounded_concept_is_agreement():
-    """The false-alarm case string comparison could never resolve: the graph
-    resolves it without needing a synonym table, because both claims land on
-    the same node."""
-    check = cross_check_mechanisms(
-        _graph(),
-        _answer("connective tissue weakness"),
-        _answer("weakness of connective tissue"),
-        table=_table(),
-    )
-    assert check.disposition == DISPOSITION_AGREED_AND_GROUNDED
-    assert check.needs_review is False
-
-
-def test_one_grounded_one_not_is_disagreement_needing_review():
-    check = cross_check_mechanisms(
-        _graph(),
-        _answer("connective tissue weakness"),
-        _answer("pulmonary"),
-        table=_table(),
-    )
-    assert check.disposition == DISPOSITION_DISAGREED_AND_UNGROUNDED
-    assert check.needs_review is True
-
-
-def test_each_model_is_checked_against_its_own_stated_factor_and_target():
-    """If two models disagree about what the question is even relating, that
-    is itself a finding -- normalising it away would hide it."""
-    check = cross_check_mechanisms(
-        _graph(),
-        _answer("connective tissue weakness"),
-        _answer(
-            "connective tissue weakness", factor="pulmonary", target="something else"
-        ),
-        table=_table(),
-    )
-    assert check.primary.factor == "marfan syndrome"
-    assert check.secondary.factor == "pulmonary"
-
-
-def test_agreement_and_grounding_are_reported_as_separate_axes():
-    """Collapsing them into one verdict would discard exactly what the graph
-    was consulted for."""
-    check = cross_check_mechanisms(
-        _graph(),
-        _answer("cosmic ray exposure"),
-        _answer("cosmic ray exposure"),
-        table=_table(),
-    )
-    payload = check.as_dict()
-    assert payload["models_agree"] is True
-    assert payload["both_grounded"] is False
-
-
 # --------------------------------------------------------------------------
 # Reporting
 # --------------------------------------------------------------------------
-
-
-def test_summarise_counts_by_disposition():
-    grounded = cross_check_mechanisms(
-        _graph(),
-        _answer("connective tissue weakness"),
-        _answer("connective tissue weakness"),
-        table=_table(),
-    )
-    ungrounded = cross_check_mechanisms(
-        _graph(),
-        _answer("cosmic ray exposure"),
-        _answer("cosmic ray exposure"),
-        table=_table(),
-    )
-    summary = summarise([grounded, ungrounded])
-    assert summary["cases"] == 2
-    assert summary["needing_review"] == 1
-
-
-def test_summarise_of_nothing_does_not_divide_by_zero():
-    assert summarise([])["cases"] == 0
-
-
-def test_as_dict_carries_what_a_reviewer_needs():
-    check = cross_check_mechanisms(
-        _graph(),
-        _answer("cosmic ray exposure"),
-        _answer("connective tissue weakness"),
-        table=_table(),
-    )
-    payload = check.as_dict()
-    for key in ("disposition", "needs_review", "primary", "secondary"):
-        assert key in payload
-    assert "candidate_mechanisms" in payload["primary"]
 
 
 # --------------------------------------------------------------------------

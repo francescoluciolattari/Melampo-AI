@@ -9,7 +9,6 @@ from melampo.reasoning.frame_answer import (
     FRAME_MEASUREMENT,
     FRAME_MEDICATION,
     FRAME_SLOTS,
-    compare_frame_answers,
     frame_prompt_instruction,
     normalise_slot_value,
     parse_frame_answer,
@@ -20,111 +19,14 @@ from melampo.reasoning.frame_answer import (
 # --------------------------------------------------------------------------
 
 
-def test_clinically_opposite_findings_conflict_on_the_finding_slot():
-    """The case character comparison got exactly backwards: "pulmonary
-    embolism" vs "pulmonary oedema" scored 0.706 -- higher than a correct
-    paraphrase -- because they share the word "pulmonary" plus the letters
-    "em" appearing by coincidence in embolism and oedema. Split into slots,
-    the shared word lands in `site` where sharing it is correctly
-    uninformative, and the conflict is localised to `finding`."""
-    comparison = compare_frame_answers(
-        FRAME_FINDING,
-        f"embolism | pulmonary | {POLARITY_AFFIRMED}",
-        f"oedema | pulmonary | {POLARITY_AFFIRMED}",
-    )
-    assert comparison.agrees is False
-    assert comparison.conflicting_slots == ["finding"]
-    assert "site" in comparison.agreeing_slots, (
-        "the shared word agrees where it is uninformative"
-    )
-
-
-def test_the_same_answer_stated_more_verbosely_agrees():
-    """The other half of the same measurement: "40 mg daily" vs "prednisone
-    40 mg daily" scored only 0.667 on characters because the longer answer
-    inflated the denominator, despite the shorter being contained entirely."""
-    comparison = compare_frame_answers(
-        FRAME_MEDICATION,
-        f"prednisone | 40 mg | daily | {POLARITY_AFFIRMED}",
-        f"prednisone | 40 mg | once daily | {POLARITY_AFFIRMED}",
-    )
-    assert comparison.agrees is True
-    assert comparison.conflicting_slots == []
-
-
 # --------------------------------------------------------------------------
 # Polarity: Fauconnier's mental spaces, made checkable
 # --------------------------------------------------------------------------
 
 
-def test_the_same_finding_with_opposite_polarity_is_a_conflict():
-    """ "pulmonary embolism, confirmed" and "pulmonary embolism, excluded"
-    name the same finding in different mental spaces. Character comparison
-    sees them as nearly identical; a polarity slot sees them as opposite."""
-    comparison = compare_frame_answers(
-        FRAME_FINDING,
-        f"embolism | pulmonary | {POLARITY_AFFIRMED}",
-        f"embolism | pulmonary | {POLARITY_NEGATED}",
-    )
-    assert comparison.agrees is False
-    assert comparison.polarity_conflict is True
-    assert comparison.conflicting_slots == ["polarity"]
-
-
-def test_polarity_conflict_is_surfaced_separately_from_other_conflicts():
-    """Categorically worse than any other slot disagreement, so it gets its
-    own flag rather than being one entry in a list."""
-    same_polarity = compare_frame_answers(
-        FRAME_FINDING,
-        f"embolism | pulmonary | {POLARITY_AFFIRMED}",
-        f"oedema | pulmonary | {POLARITY_AFFIRMED}",
-    )
-    assert same_polarity.conflicting_slots  # there IS a conflict
-    assert same_polarity.polarity_conflict is False  # but not this kind
-
-
-def test_polarity_agreement_alone_does_not_make_answers_agree():
-    comparison = compare_frame_answers(
-        FRAME_FINDING,
-        f"embolism | pulmonary | {POLARITY_AFFIRMED}",
-        f"pneumothorax | apical | {POLARITY_AFFIRMED}",
-    )
-    assert comparison.agrees is False
-
-
 # --------------------------------------------------------------------------
 # Unstated slots are gaps, not contradictions
 # --------------------------------------------------------------------------
-
-
-def test_a_slot_one_model_left_unstated_is_a_gap_not_a_conflict():
-    """Conflating "did not say" with "said something different" would report
-    a partial answer as a disagreement about substance."""
-    comparison = compare_frame_answers(
-        FRAME_MEDICATION,
-        f"prednisone | 40 mg | daily | {POLARITY_AFFIRMED}",
-        f"prednisone |  | daily | {POLARITY_AFFIRMED}",
-    )
-    assert comparison.agrees is True
-    assert comparison.conflicting_slots == []
-    assert "dose" in comparison.unstated_slots
-
-
-def test_two_entirely_unstated_answers_do_not_count_as_agreement():
-    """No conflicts, but nothing agreed either -- calling that agreement
-    would make two non-answers look like corroboration."""
-    comparison = compare_frame_answers(FRAME_MEDICATION, " |  |  | ", " |  |  | ")
-    assert comparison.conflicting_slots == []
-    assert comparison.agrees is False, "no conflicts is not the same as agreement"
-
-
-def test_agreement_ratio_counts_only_slots_both_models_stated():
-    comparison = compare_frame_answers(
-        FRAME_MEDICATION,
-        f"prednisone | 40 mg | daily | {POLARITY_AFFIRMED}",
-        f"prednisone |  |  | {POLARITY_AFFIRMED}",
-    )
-    assert comparison.agreement_ratio == 1.0, "2 of 2 comparable slots agreed"
 
 
 # --------------------------------------------------------------------------
@@ -164,15 +66,6 @@ def test_an_empty_answer_parses_to_all_unstated():
     assert all(value == "" for value in parsed.slots.values())
 
 
-def test_slot_values_are_normalised_for_case_and_whitespace():
-    comparison = compare_frame_answers(
-        FRAME_MEDICATION,
-        "  PREDNISONE  |  40 MG  | Daily. | affirmed",
-        f"prednisone | 40 mg | daily | {POLARITY_AFFIRMED}",
-    )
-    assert comparison.agrees is True
-
-
 def test_normalise_handles_none_and_empty():
     assert normalise_slot_value(None) == ""
     assert normalise_slot_value("   ") == ""
@@ -193,15 +86,6 @@ def test_free_text_frame_keeps_the_whole_answer_in_one_slot():
         parsed.slots["text"]
         == "The family history raises the aortic threshold concern."
     )
-
-
-def test_free_text_answers_compare_as_whole_strings():
-    same = compare_frame_answers(FRAME_FREE_TEXT, "the same thing", "the same thing")
-    different = compare_frame_answers(
-        FRAME_FREE_TEXT, "one thing", "a completely other thing"
-    )
-    assert same.agrees is True
-    assert different.agrees is False
 
 
 # --------------------------------------------------------------------------
@@ -349,70 +233,9 @@ def test_recognition_consults_no_model_and_is_deterministic():
 # --------------------------------------------------------------------------
 
 
-def test_two_models_disagreeing_on_whether_a_link_exists_is_a_judgment_conflict():
-    """The relevance analogue of polarity_conflict: disagreeing about whether
-    a factor bears on a target at all is contradiction, not two descriptions."""
-    from melampo.reasoning.frame_answer import FRAME_RELEVANCE
-
-    comparison = compare_frame_answers(
-        FRAME_RELEVANCE,
-        "marfan syndrome | aortic root 4.8 cm | yes | connective tissue weakness",
-        "marfan syndrome | aortic root 4.8 cm | no | ",
-    )
-    assert comparison.agrees is False
-    assert comparison.judgment_conflict is True
-    assert comparison.contradicts is True
-
-
-def test_agreeing_that_a_link_exists_while_naming_different_mechanisms_is_not_a_contradiction():
-    """Both assert the link; they differ on how it works. That is a
-    disagreement worth reviewing but not the same class as one saying yes and
-    the other no."""
-    from melampo.reasoning.frame_answer import FRAME_RELEVANCE
-
-    comparison = compare_frame_answers(
-        FRAME_RELEVANCE,
-        "marfan syndrome | aortic root | yes | connective tissue weakness",
-        "marfan syndrome | aortic root | yes | inherited aortopathy",
-    )
-    assert comparison.judgment_conflict is False
-    assert comparison.contradicts is False
-    assert "mechanism" in comparison.conflicting_slots
-
-
-def test_contradicts_covers_both_kinds_of_direct_opposition():
-    from melampo.reasoning.frame_answer import FRAME_FINDING, FRAME_RELEVANCE
-
-    polarity = compare_frame_answers(
-        FRAME_FINDING,
-        "embolism | pulmonary | affirmed",
-        "embolism | pulmonary | negated",
-    )
-    judgment = compare_frame_answers(
-        FRAME_RELEVANCE, "a | b | yes | m", "a | b | no | m"
-    )
-    assert polarity.contradicts is True
-    assert judgment.contradicts is True
-
-
 # --------------------------------------------------------------------------
 # The attribution frame
 # --------------------------------------------------------------------------
-
-
-def test_attribution_separates_the_finding_from_the_document_reporting_it():
-    """The Statement frame's Source role is what distinguishes this from
-    FRAME_FINDING: the question asks not only what, but which document."""
-    from melampo.reasoning.frame_answer import FRAME_ATTRIBUTION, FRAME_SLOTS
-
-    assert "source_document" in FRAME_SLOTS[FRAME_ATTRIBUTION]
-
-    comparison = compare_frame_answers(
-        FRAME_ATTRIBUTION,
-        "elevated CRP | infective process | report_3b | affirmed",
-        "elevated CRP | infective process | report_3a | affirmed",
-    )
-    assert comparison.conflicting_slots == ["source_document"]
 
 
 # --------------------------------------------------------------------------

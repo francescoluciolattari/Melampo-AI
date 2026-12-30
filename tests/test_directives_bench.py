@@ -96,6 +96,8 @@ def test_the_three_measures_one_after_the_other(bench, tmp_path, monkeypatch):
     (exam / "train.tsv").write_text("\n".join(rows) + "\n")
     (tmp_path / "hp.obo").write_text(OBO)
 
+    looked, read = [], []
+
     class Router:
         key = "k"
 
@@ -110,7 +112,11 @@ def test_the_three_measures_one_after_the_other(bench, tmp_path, monkeypatch):
                     true = "no fever" not in item if "Fever" in said else "ntinuclear" not in said
                     got.append({"item": n, "answer": "yes" if ("does not have it" in said) != true else "no"})
                 return json.dumps(got), "stop"
+            if prompt.startswith("You and another reader read the same document"):
+                looked.append(prompt)
+                return json.dumps([{"item": 1, "fields": {"state": "absent"}}]), "stop"
             if prompt.startswith("You read"):
+                read.append(prompt)
                 b = model == "reader-b" and pr.FORM not in prompt       # two forms of one negative result
                 return json.dumps([
                     _card(name="antinuclear antibody", what="antinuclear antibody", interpretation="positive",
@@ -139,7 +145,7 @@ def test_the_three_measures_one_after_the_other(bench, tmp_path, monkeypatch):
     def run(mode):
         assert bench.main([mode, "--hpo", str(tmp_path / "hp.obo"), "--cases", str(tmp_path / "cases.jsonl"),
                            "--controls", str(exam), "--out", str(out)]) == 0
-        return json.loads((out / f"{mode.replace('-', '_')}.json").read_text())
+        return json.loads((out / f"{mode.replace('-estimate', '_estimate')}.json").read_text())
 
     assert run("form-estimate")["readings_to_do"] == 2
     got = run("form")
@@ -152,3 +158,11 @@ def test_the_three_measures_one_after_the_other(bench, tmp_path, monkeypatch):
     assert reserve["outcomes"]["won"] == 1 and reserve["outcomes"]["lost"] == 0     # semicoma: Coma
     [changed] = [json.loads(x) for x in (out / "reserve_statements.jsonl").read_text().splitlines()]
     assert changed["how"] == {"today": "none", "with": "found_by_name"} and changed["today"] is None
+    # the second look on the text already read: the first reading is not paid again, the state both now give alike and
+    # one had read closes, and what it states is judged against nothing stated before
+    paid = len(read)
+    assert run("second-look-estimate")["usd_interpreters"] == round(bench.LOOK_USD, 2)
+    look = run("second-look")
+    assert len(looked) == 2 and len(read) == paid
+    assert look["second_look"]["closed"] == 1 and look["outcomes"]["won"] == 1 and look["outcomes"]["lost"] == 0
+    assert look["closed_judged"] == 1 and look["closed_wrong"] == 0 and look["result"] == "too_few"

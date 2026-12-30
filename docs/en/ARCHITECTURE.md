@@ -57,8 +57,8 @@ flowchart TD
 ```
 
 Solid lines run on `main` today. The one procedure has had its development consolidation on 50 reports (VALIDATION,
-2026-12-15); the review of a second independent person is still to come. Two parts are built but never run: the `dual_path`
-retrieval (the router computes it, nothing executes it) and training (DPO, LoRA: no GPU, no confirmed labels).
+2026-12-15); the review of a second independent person is still to come. One part is built but never
+run: training (DPO, LoRA: no GPU, no confirmed labels).
 
 ## 3. Components and their state
 
@@ -89,7 +89,7 @@ retrieval (the router computes it, nothing executes it) and training (DPO, LoRA:
 | Concept graph | `memory/falkordb_graph.py`, `memory/concept_paths.py` | working, 636,733 verified edges |
 | Memory retriever | `memory/retriever.py` | **defect**: invents evidence when the memory is empty |
 | Functional areas | `areas/*` | count dictionary keys, not content: to redo |
-| Discordances of the case | `reasoning/case_discordances.py` | working (28 November 2026): what the reading sends to a person, counted by kind (card, reference, image, document, unread, term). They decide the extended dual path (`model_router.pick_mode`) and escalate in the result gate and the rails; they never withhold a result |
+| Discordances of the case | `reasoning/case_discordances.py` | working (28 November 2026): what the reading sends to a person, counted by kind (card, contradiction, reference, image, document, unread, term). Since 30 December 2026 what is counted has already been read again by the two interpreters (`reading/second_look.py`): it is what the second look left. They escalate in the result gate and the rails; they never withhold a result |
 | Signals of the case | `reasoning/case_signals.py`, `reasoning/policy_stack.py` | working (28 November 2026): explicit rules, no weights. Escalate to a person: discordances in the reading, a document read by no interpreter, a severity declared `high`. Flags on the result: no evidence in the memory, no provenance. Nothing withholds a result; a placeholder position (`candidate_N`) is never the result (`no_candidate_found`). They replace the hand-weighted risk and uncertainty and the gates at 0.35, 0.65 and 0.75 |
 | Intuition engine, rapid part | `reasoning/intuition_engine.py` | working (28 November 2026): the candidates of `rank_differential` (information content of the shared findings), in its order, to the differential and to `case_diagnosis` as proposals; the lateral part is `reasoning/lateral_intuition.py` (below, "The intuition engine") |
 | Confirmed cases, analogy | `memory/case_base.py`, `memory/case_anonymisation.py`, `reasoning/case_analogy.py`, `scripts/case_base.py` | working (28 November 2026), **not yet measured**: the graph of each case whose diagnosis a source independent of Melampo confirmed (proposed in the review mask, confirmed by a second person), pseudonymised, in FalkorDB (graph `melampo_cases`); what leaves the controller goes only through the anonymisation procedure; MAC/FAC on the explicit facts (concepts, sites, laboratory directions, drugs, what the imaging interpreter measured of a lesion); the diagnoses of the similar cases go to the lateral part's guard, the rest is reported (what to look for, differences) |
@@ -123,10 +123,10 @@ A doubt stays in the diagnostic path with its doubt; only a discordance goes to 
 (default Muse). A reader with reasoning gets 8000 tokens and is asked to reason through the chat template
 (`MELAMPO_LOCAL_CHAT_EXTRA` for a server that asks it otherwise).
 
-**The root model** of the recursive engine is Nemotron 3 Ultra with Gemma 4 31B, without reasoning
-(`root_model_cross_check.DEFAULT_PAIR`, 14 November 2026): on 25 graded cases, the engine showing the model the
-text it reads, both answered every case right; Muse Spark Open did not pass, in text or as native tools. The root
-uses weights already chosen for the readers.
+**No other pair of models reads the case.** Until 30 December 2026 a recursive search inside the documents, off, had a
+pair of its own (Nemotron with Gemma 4: Muse, measured on 25 cases on 14 November, understood the question and wrote
+its answer as prose instead of as the action the engine expected). The search is removed; what it was for, looking
+again at what is in contrast, is a second look by the same two readers (below, "One procedure of reading").
 
 **Muse Spark Open terms** (as read by the project owner on 14 November 2026; to confirm in the legal review):
 the notice "Built with Muse Spark Open" is mandatory wherever Melampo is distributed or shown with it; a model
@@ -168,6 +168,18 @@ method, with which interpretation; the name is a label.
    for 13 texts and left three readings in four to one interpreter); then field by field, what both give alike is agreed and what they give differently is a doubt (`reading.agreement`). Coding
    first would make disagreements the text does not have: two independent coders gave the same SNOMED CT code to
    three diagnoses in four (Del-Pinto et al., 2023), and codes that differ often mean the same thing.
+   **The second look** (`reading.second_look`, 30 December 2026, the owner's decision; in use, not measured yet): in a
+   case, what the two read differently is read again, once, by the same two on the whole document. Each is told which
+   fields differ, never what either had answered: shown the other's answer a reader follows it or defends its own. A
+   field closes only when both now read it alike and one of the first readings had said so (three readings of four); a
+   finding one alone had written is agreed when both now give its card; anything else stays the doubt it was, and what
+   both had read alike is never touched. Both first readings are kept on the card. When the case has been read, the
+   same finding stated present and absent, in one document or in two, or on the right in one and on the left in
+   another, is looked at by both on the documents together: a contradiction, or another time, place or thing. The same
+   explanation from both settles it, and the two statements no longer stand against each other in the diagnosis
+   (`clinical.manifestation_state`); otherwise a person gets one question with every sentence. No statement is ever
+   changed or dropped. It matters because a finding in doubt weighs nothing in the ranking. A publication is not read
+   again: its statements have their two judges.
 3. **Codes afterwards.** Only the agreed reading is coded (`reading.normalize`): its label in the thesaurus; HPO's
    own name or exact synonym; otherwise the candidates sharing content words are shown to every interpreter with
    the sentence, in one question for the whole text, and the reading is the candidate every one chooses; otherwise, from a publication, a new concept
@@ -755,7 +767,8 @@ Short form; the full records are in the tag `docs-archive-2026-11`.
 | 2026-09-26 | Imaging: each abnormal region isolated and described by size, shape, density; report↔image discrepancy out of scope | yes |
 | 2026-10-02 | Vector and concept store is FalkorDB, not Weaviate | yes |
 | 2026-10-02 | Imaging chain: VoxTell → geometry → pairing → graph nodes | yes |
-| (RLM record) | Retrieval is recursive navigation over the governed memory, with named primitives and no code execution, depth 1 | yes; `dual_path` not yet run |
+| (RLM record) | Retrieval is recursive navigation over the governed memory, with named primitives and no code execution, depth 1 | no: never run on a case, removed on 30 December 2026 |
+| 2026-12-30 | What is in contrast is read again by the two interpreters of every text; no other pair of models, no search of its own | yes |
 | (diagnostic engine record) | The model ranks diagnoses; the graph says what each rests on; a deterministic calibrator decides whether a result may leave | yes |
 | (hypothesis stream record) | Hypotheses are found in the graph, not written by a model; isolated from the evidence path | yes |
 | 2026-10-12 | Deterministic only where the vocabulary has the exact match; otherwise the reader and a model read | yes |

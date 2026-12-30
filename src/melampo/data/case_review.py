@@ -440,21 +440,50 @@ def _card_id(report: str, card: dict, doubt: str) -> str:
     return "card-" + hashlib.sha256(key.encode()).hexdigest()[:12]
 
 
+# what explains two statements in contrast: the interpreters' answers (``reading.second_look``), for a person
+EXPLANATION_LABEL = {"contradiction": "Si contraddicono: dicono cose opposte dello stesso reperto, nello stesso momento",
+                     "other_time": "Vere entrambe, in momenti diversi",
+                     "other_place": "Vere entrambe, in sedi diverse",
+                     "other_thing": "Non parlano dello stesso reperto"}
+
+
+def _explanations() -> list[dict[str, Any]]:
+    return [{"code": k, "label_it": v} for k, v in EXPLANATION_LABEL.items()] + [
+        {"code": "other", "label_it": "Altro (scrivilo)"}]
+
+
 def card_questions(reading: dict | None) -> list[dict[str, Any]]:
     """One closed question per doubt of an agreed card of the reading (``reading/agreement``): of a field read
     differently, each interpreter's value; of a finding only one interpreter read, whether the sentence states it;
-    of a part the heading contradicts, the parts. Every question also has "other" (written) and "not stated"."""
+    of a part the heading contradicts, the parts. Every question also has "other" (written) and "not stated". Of two
+    statements in contrast (``reading.second_look``, 30 December 2026) one question, with every sentence: whether
+    they contradict each other, or what explains them; the interpreters' own answers are shown after."""
     out = []
+    for item in ((reading or {}).get("second_look") or {}).get("items", []):
+        if item.get("outcome") in EXPLANATION_LABEL and item["outcome"] != "contradiction":
+            continue                    # both interpreters gave the same explanation: settled
+        said = item.get("statements", [])
+        sentence = " / ".join(f"[{x.get('report', '')}] {x.get('clause', '')}" for x in said)
+        first = {"quote": sentence, "name": item.get("kind", "")}
+        out.append({"id": _card_id("+".join(item.get("documents", [])), first, "contrast"), "kind": "card:contrast",
+                    "report": ", ".join(item.get("documents", [])), "doubt": "contrast", "field": "",
+                    "sentence": sentence, "name": item.get("name", ""), "card": first, "options": _explanations(),
+                    "system": {"alternatives": item.get("answers", {}), "doubts": ["contrast"]}})
     for text in (reading or {}).get("texts", []):
         for card in text.get("cards", []) or []:
             if card.get("read_by"):
                 continue
             for doubt in card.get("doubts", []):
+                if doubt.endswith("_contradiction") and card.get("contrast"):
+                    continue            # asked once, with every sentence of the contrast
                 field_ = doubt.removesuffix("_given_by_one")
                 options: list[dict[str, Any]] = []
                 if doubt == "one_interpreter":
                     kind = "one_interpreter"
                     options.append({"code": "yes", "label_it": "Sì: la frase dice questo reperto, letto così"})
+                elif doubt.endswith("_contradiction"):
+                    kind = "contrast"
+                    options += _explanations()[:-1]
                 elif doubt == "part_differs_from_heading":
                     kind = "part"
                     for p in dict.fromkeys(x for x in (card.get("part"), card.get("part_heading")) if x):
@@ -481,20 +510,23 @@ def card_questions(reading: dict | None) -> list[dict[str, Any]]:
 
 def _needs_adjudication(question: dict, code: str) -> bool:
     """The answer is none of the interpreters' readings: a third person adjudicates it."""
+    if question["kind"] == "card:contrast":
+        return False                    # an explanation, not a reading: a second person is enough
     if question["kind"] == "card:one_interpreter":
         return code == "other"
     return code in ("other", "not_stated")
 
 
 _NOT_OF_THE_FORM = ("alternatives", "readers", "labels", "doubts", "paired_by", "part_heading", "site_code", "image",
-                    "reference", "pathology", "pathology_section", "readings", "read_by")
+                    "reference", "pathology", "pathology_section", "readings", "read_by", "second_look", "settled",
+                    "contrast")
 
 
 def _confirmed_card(question: dict, answer: dict) -> dict | None:
     """The card as the answer makes it, or None when the sentence does not state the finding."""
     code = answer["answer"]
-    if code == "not_stated":
-        return None
+    if code == "not_stated" or question["kind"] == "card:contrast":
+        return None                     # an explanation of two sentences is no card of one: it trains nothing
     card = {k: v for k, v in question["card"].items() if k not in _NOT_OF_THE_FORM}
     chosen = next((o for o in question["options"] if o["code"] == code), {})
     if question["kind"] == "card:field" and "value" in chosen:

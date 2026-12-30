@@ -504,7 +504,7 @@ assets:
       117B parameters (5.1B active), MXFP4, one 80 GB GPU; over 60 GB of
       weights. Needed only on-premises or for the DoRA fine-tuning planned in
       training/dora_config.py -- today it is used through OpenRouter
-      (root-model-gpt-oss-120b). The original/ and metal/ folders are
+      (bench-gpt-oss-120b). The original/ and metal/ folders are
       duplicate formats and are not pinned.
 
   - id: tabicl-v2
@@ -550,38 +550,14 @@ assets:
 
   # --- Models through an API: nothing to download ---------------------------
   # the root pair since 14 November 2026 (root_model_cross_check.DEFAULT_PAIR): the same weights as the readers
-  - id: root-model-nemotron-3-ultra
-    kind: api_model
-    manager: api
-    status: present
-    source: OpenRouter (OPENROUTER_API_KEY) for the benches; locally the reader-nemotron-3-ultra weights
-    licence: NVIDIA open model terms -- licence review open (models/rlm_model_adapter.py)
-    consumers: [reasoning/rlm_engine.py, reasoning/root_model_cross_check.py]
-
-  - id: root-model-gemma-4-31b
-    kind: api_model
-    manager: api
-    status: present
-    source: OpenRouter (OPENROUTER_API_KEY) for the benches; locally the reader-gemma-4-31b weights
-    licence: Gemma 4 terms -- to verify for this medical use
-    consumers: [reasoning/rlm_engine.py, reasoning/root_model_cross_check.py]
-
-  - id: root-model-mistral-large
-    kind: api_model
-    manager: api
-    status: present
-    source: Mistral API / OpenRouter (MISTRAL_API_KEY)
-    licence: Mistral terms -- to_verify; EU-based fallback
-    consumers: [reasoning/rlm_engine.py, reasoning/root_model_cross_check.py]
-
-  - id: root-model-gpt-oss-120b
+  - id: bench-gpt-oss-120b
     kind: api_model
     manager: api
     status: present
     source: OpenRouter (OPENROUTER_API_KEY), slug openai/gpt-oss-120b
     licence: Apache-2.0 (verified) -- open weights; the hosting provider's data terms apply per request
-    consumers: [evaluation/format_adherence_bench.py]
-    notes: Benched in the vetting and format-adherence benches. Weights for on-premises use are gpt-oss-120b-weights.
+    consumers: [evaluation/vetting_bench.py]
+    notes: Benched in the vetting bench (that of the navigation removed on 30 December 2026). Weights for on-premises use are gpt-oss-120b-weights.
 
   - id: pms-ema
     kind: knowledge_source

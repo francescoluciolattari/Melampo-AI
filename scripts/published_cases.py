@@ -241,53 +241,102 @@ def _pipeline(readers):
 STEP_MEASURED = "kind_of_in_context"     # the step of the codes measured on the diagnosis (24 December 2026)
 
 
-def rank_without(pipeline, how: str, disease_id: str, library) -> dict[str, Any]:
-    """The case diagnosed again, on what was read, with the codes given by the step ``how`` left as words (24 December
-    2026: coding-bench found 40 of that step's 266 codes different from the curators'; the documented diagnosis, a
-    certain source, says whether they help or harm). No interpreter is asked again."""
+def _diagnosed_again(pipeline, change, disease_id: str, library) -> dict[str, Any]:
+    """The case diagnosed again on what was read, changed by ``change(graph)`` (how many findings it changed): no
+    interpreter is asked again."""
     from melampo.clinical.case_graph import CaseGraph
     from melampo.reasoning.case_diagnosis import diagnose
 
     data = getattr(pipeline, "last_case_graph_read", None)
     if not data or getattr(pipeline, "_profile_library", None) is None:
-        return {"codes_of_the_step": 0, "rank_without_the_step": None}
+        return {"changed": 0, "rank": None}
     graph = CaseGraph.from_dict(copy.deepcopy(data))
-    left = 0
-    for f in graph.findings:
-        if f.concept is not None and (f.details or {}).get("coded_how") == how:
-            f.concept, left = None, left + 1
-    if not left:
-        return {"codes_of_the_step": 0, "rank_without_the_step": None}
+    changed = change(graph)
+    if not changed:
+        return {"changed": 0, "rank": None}
     try:
         got = diagnose(graph, pipeline._profile_library, proposals=list(getattr(pipeline, "last_proposals", [])),
                        below=getattr(pipeline, "_hpo_below", None), case_base=getattr(pipeline, "_case_base", None))
     except Exception as error:  # noqa: BLE001
-        return {"codes_of_the_step": left, "rank_without_the_step": None,
-                "without_the_step_failed": f"{type(error).__name__}: {error}"[:200]}
-    return {"codes_of_the_step": left,
-            "rank_without_the_step": ranking_position(got.get("ranking", []) or [], disease_id, library)}
+        return {"changed": changed, "rank": None, "failed": f"{type(error).__name__}: {error}"[:200]}
+    return {"changed": changed, "rank": ranking_position(got.get("ranking", []) or [], disease_id, library)}
 
 
-def step_effect(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """With the step's codes against without them, on the cases where the step gave codes: the documented disease
-    higher, lower, at the same place; in the first 10 and 20 only with them or only without (exact McNemar)."""
-    pairs = [r for r in rows if r.get("status") == "evaluated" and r.get("codes_of_the_step")]
+def rank_without(pipeline, how: str, disease_id: str, library) -> dict[str, Any]:
+    """The case diagnosed again, on what was read, with the codes given by the step ``how`` left as words (24 December
+    2026: coding-bench found 40 of that step's 266 codes different from the curators'; the documented diagnosis, a
+    certain source, says whether they help or harm)."""
+    def without(graph) -> int:
+        coded = [f for f in graph.findings if f.concept is not None and (f.details or {}).get("coded_how") == how]
+        for f in coded:
+            f.concept = None
+        return len(coded)
+
+    got = _diagnosed_again(pipeline, without, disease_id, library)
+    return {"codes_of_the_step": got["changed"], "rank_without_the_step": got["rank"],
+            **({"without_the_step_failed": got["failed"]} if "failed" in got else {})}
+
+
+def as_before_the_second_look(graph) -> int:
+    """Every finding as the first reading had left it (30 December 2026): what the second look closed is a doubt
+    again, a state it closed is emptied (a finding without a state is affirmed and uncertain), what one interpreter
+    alone had found has no code, and two statements in contrast stand against each other."""
+    from melampo.clinical import case_graph as cg
+
+    changed = 0
+    for f in graph.findings:
+        details = f.details or {}
+        closed = (details.get("second_look") or {}).get("closed") or []
+        if not closed and not details.get("settled"):
+            continue
+        changed += 1
+        details.pop("settled", None)
+        if closed:
+            f.certainty = "uncertain"
+        if "state" in closed:
+            f.polarity = cg.AFFIRMED
+        if "one_interpreter" in closed:
+            f.concept = None
+    return changed
+
+
+def rank_before_the_second_look(pipeline, disease_id: str, library) -> dict[str, Any]:
+    got = _diagnosed_again(pipeline, as_before_the_second_look, disease_id, library)
+    return {"findings_of_the_second_look": got["changed"], "rank_before_the_second_look": got["rank"],
+            **({"before_the_second_look_failed": got["failed"]} if "failed" in got else {})}
+
+
+def step_effect(rows: list[dict[str, Any]], step: str = STEP_MEASURED, changed: str = "codes_of_the_step",
+                without: str = "rank_without_the_step") -> dict[str, Any]:
+    """With a step against without it, on the cases it changed: the documented disease higher, lower, at the same
+    place; in the first 10 and 20 only with it or only without (exact McNemar). ``changed``, ``without``: the row's
+    count of what the step changed and the rank without it."""
+    pairs = [r for r in rows if r.get("status") == "evaluated" and r.get(changed)]
     big = 10 ** 9
     rank = lambda r, k: r.get(k) or big  # noqa: E731
-    out: dict[str, Any] = {"step": STEP_MEASURED, "cases_with_its_codes": len(pairs),
+    out: dict[str, Any] = {"step": step, "cases_it_changed": len(pairs),
                            "higher_with_it": sum(1 for r in pairs if rank(r, "rank_case_diagnosis")
-                                                 < rank(r, "rank_without_the_step")),
+                                                 < rank(r, without)),
                            "lower_with_it": sum(1 for r in pairs if rank(r, "rank_case_diagnosis")
-                                                > rank(r, "rank_without_the_step")),
+                                                > rank(r, without)),
                            }
     out["same"] = len(pairs) - out["higher_with_it"] - out["lower_with_it"]
     out["sign_p"] = round(mcnemar_exact(out["higher_with_it"], out["lower_with_it"]), 4)
     for k in (10, 20):
         hit = lambda r, key: rank(r, key) <= k  # noqa: E731
-        only_with = sum(1 for r in pairs if hit(r, "rank_case_diagnosis") and not hit(r, "rank_without_the_step"))
-        only_without = sum(1 for r in pairs if hit(r, "rank_without_the_step") and not hit(r, "rank_case_diagnosis"))
+        only_with = sum(1 for r in pairs if hit(r, "rank_case_diagnosis") and not hit(r, without))
+        only_without = sum(1 for r in pairs if hit(r, without) and not hit(r, "rank_case_diagnosis"))
         out[f"top{k}"] = {"only_with_it": only_with, "only_without_it": only_without}
     return out
+
+
+def effects(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The two steps measured on the diagnosis at no further cost: the codes chosen among candidates, and the second
+    look. Fixed before the run: a step with which the documented disease falls in more cases than it rises leaves
+    the diagnosis."""
+    return {"codes_step_effect": step_effect(rows),
+            "second_look_effect": step_effect(rows, "second_look", "findings_of_the_second_look",
+                                              "rank_before_the_second_look")}
 
 
 def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
@@ -309,7 +358,9 @@ def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
             "result_label": final.get("result_label", ""),
             **{k: detail[k] for k in ("findings", "findings_coded", "documented_manifestations",
                                       "documented_met")}, "detail": detail,
-            **rank_without(pipeline, STEP_MEASURED, disease_id, library)}
+            "second_look": result.get("second_look") or {},
+            **rank_without(pipeline, STEP_MEASURED, disease_id, library),
+            **rank_before_the_second_look(pipeline, disease_id, library)}
 
 
 def case_detail(graph: dict, disease_id: str, library, ranking: list, ancestors=None) -> dict[str, Any]:
@@ -381,7 +432,7 @@ def main(argv: list[str]) -> int:
         print(json.dumps(sr.estimate([{"text": c.presentation, "lines": [0]} for c, _ in todo], args.free)))
         return 0
     if args.cmd == "summary":
-        print(json.dumps({**summary(rows), "codes_step_effect": step_effect(rows)}))
+        print(json.dumps({**summary(rows), **effects(rows)}))
         return 0
     key = os.environ.get("OPENROUTER_API_KEY", "")
     if not key:
@@ -441,7 +492,7 @@ def main(argv: list[str]) -> int:
             stopped_unread = True
             print(json.dumps({"stopped": "three cases in a row not read"}))
             break
-    got = {**summary(rows), "codes_step_effect": step_effect(rows), "stopped_by_budget": stopped, "stopped_not_read": stopped_unread,
+    got = {**summary(rows), **effects(rows), "stopped_by_budget": stopped, "stopped_not_read": stopped_unread,
            "spent": round(getattr(router, "cost", 0.0), 4),
            "knowledge": getattr(library, "version", "")}
     (args.out / "summary.json").write_text(json.dumps(got, indent=1) + "\n", "utf-8")
