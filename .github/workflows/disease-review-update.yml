@@ -54,7 +54,7 @@ jobs:
         if: steps.kb.outputs.found == 'yes'
         run: |
           set -e
-          python3 -m pip install --quiet pyyaml falkordblite
+          python3 -m pip install --quiet pyyaml falkordblite==0.10.0
           curl -sSL --fail -o mondo.obo https://purl.obolibrary.org/obo/mondo.obo
           curl -sSL --fail -o hp.obo https://purl.obolibrary.org/obo/hp.obo
           curl -sSL --fail -o phenotype.hpoa \

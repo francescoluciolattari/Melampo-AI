@@ -22,8 +22,8 @@ explained with what was known when it was made.
 * what depended on it is computed again at once, and only that.
 
 **The state of a conclusion** (after PACMI's validity states, arXiv 2610.05732): ``in_force``; ``to_verify`` (the studies
-that stand disagree, or a source was corrected, questioned or replaced by an edition that does not speak of it: it is
-used, and the doubt is said); ``withdrawn`` (nothing it rested on stands). A conclusion that changed is superseded by its
+that stand disagree, or a source was questioned or replaced by an edition that does not speak of it: it is used, and the
+doubt is said; a source with an erratum is said beside, in ``notes``, and is no doubt); ``withdrawn`` (nothing it rested on stands). A conclusion that changed is superseded by its
 next version and stays readable (``history``). The diagnosis and the models are given only today's version of the first
 two (``profiles``, ``dossier``): given old and new together, models mix them (arXiv 2610.30631).
 
@@ -37,6 +37,7 @@ published) or ``private`` (books under copyright, sources for research only): an
 from __future__ import annotations
 
 import datetime
+import gzip
 import hashlib
 import json
 from collections.abc import Iterable
@@ -55,6 +56,11 @@ SOURCE_STATES = ("valid", "corrected", "concern", "retracted", "replaced")
 CURATED = ("HPO annotations", "Disease Ontology has_symptom")
 REGISTERS = "PubMed/Crossref"        # who states a retraction or a new edition; anyone else is a person
 BATCH = 2000
+METHOD = "2"        # how a conclusion follows from its evidence; when it changes, every conclusion is computed again
+# what each kind of node is linked to, and by which of its properties, in the neutral copy (``dump``)
+LINKS = {"Source": "MATCH (n:Source)-[:OF]->(t:Study) RETURN n, t.id", "Passage": "MATCH (n:Passage)-[:IN]->(t:Source) "
+         "RETURN n, t.id", "Evidence": "MATCH (n:Evidence)-[:FROM]->(t:Passage) RETURN n, t.id"}
+PLAIN = ("Memory", "Study", "Alias", "Claim", "Conclusion", "Revision", "Reading")
 NUMBERS = ("with_disease", "sensitivity", "specificity", "lr_positive", "lr_negative", "verbal")
 
 
@@ -99,7 +105,7 @@ class EvidenceMemory:
                 pass
         kept = self._rows("MATCH (m:Memory) RETURN m.scope")
         if not kept:
-            self._run("CREATE (:Memory {scope: $s, made: $d})", s=scope or "open", d=self.today)
+            self._run("CREATE (:Memory {scope: $s, made: $d, method: $m})", s=scope or "open", d=self.today, m=METHOD)
         self.scope = kept[0][0] if kept else (scope or "open")
         if scope and scope != self.scope:
             raise Refused(f"this memory is {self.scope}, not {scope}")
@@ -255,8 +261,8 @@ class EvidenceMemory:
 
     def source_changed(self, name: str, status: str, why: str, *, by: str = REGISTERS, confirmed_by: str = "",
                        day: str = "") -> int:
-        """The status its publisher or PubMed gives a source: retracted (its evidence closes), corrected or of concern
-        (its evidence stands, to verify), valid again (what the retraction had closed stands again). How many
+        """The status its publisher or PubMed gives a source: retracted (its evidence closes), of concern (its evidence
+        stands, to verify), corrected (it stands, and the erratum is said), valid again (what the retraction had closed stands again). How many
         conclusions changed."""
         if status not in SOURCE_STATES or status == "replaced":
             raise Refused(f"status {status!r}: valid, corrected, concern or retracted (a new edition: replaced)")
@@ -417,6 +423,70 @@ class EvidenceMemory:
     def _revision(self, kind: str, why: str, *, by: str, confirmed_by: str = "", what: dict | None = None) -> None:
         self._run("CREATE (:Revision {day: $d, kind: $k, why: $w, by: $b, confirmed_by: $c, what: $x})", d=self.today,
                   k=kind, w=why, b=by, c=confirmed_by, x=_dump(what or {}))
+
+    def renew(self) -> int:
+        """When the method changed since this memory was written, every conclusion computed again by today's: the old
+        versions stay, with the reason. How many changed."""
+        if (self._rows("MATCH (m:Memory) RETURN m.method") or [[None]])[0][0] == METHOD:
+            return 0
+        claims = [c for (c,) in self._rows("MATCH (c:Claim) RETURN c.id ORDER BY c.id")]
+        changed = sum(self._conclude(claims[i:i + BATCH], f"computed by method {METHOD}")
+                      for i in range(0, len(claims), BATCH))
+        self._run("MATCH (m:Memory) SET m.method = $m", m=METHOD)
+        self._revision("method", f"conclusions computed by method {METHOD}", by="melampo", what={"changed": changed})
+        return changed
+
+    # -- the neutral copy ----------------------------------------------------------------------------------------
+
+    def dump(self, path: str | Path) -> int:
+        """The whole memory, history included, as lines of JSON that depend on no database (30 December 2026: a file
+        written by a newer FalkorDBLite could not be opened by the one the diagnosis uses). It is also how the memory
+        goes from the file of the tests to a server. How many lines."""
+        n = 0
+        with gzip.open(path, "wt", encoding="utf-8") as f:
+            for label in PLAIN + tuple(LINKS):
+                query, start = LINKS.get(label, f"MATCH (n:{label}) RETURN n, ''"), 0
+                while True:
+                    rows = self._rows(f"{query} ORDER BY id(n) SKIP $s LIMIT $l", s=start, l=5 * BATCH)
+                    for node, to in rows:
+                        f.write(json.dumps([label, node.properties, to], ensure_ascii=False) + "\n")
+                    n += len(rows)
+                    start += len(rows)
+                    if len(rows) < 5 * BATCH:
+                        break
+        return n
+
+    @classmethod
+    def restore(cls, copy: str | Path, path: str | Path = "", *, today: str = "") -> EvidenceMemory:
+        """A memory made again from its neutral copy, in a new file or on the server: it must be empty."""
+        with gzip.open(copy, "rt", encoding="utf-8") as f:
+            scope = json.loads(f.readline())[1]["scope"]
+        memory = cls.open(path, scope=scope, today=today)
+        if memory._rows("MATCH (s:Source) RETURN count(s)")[0][0]:
+            raise Refused("this memory is not empty: a copy is restored only into a new one")
+        memory._run("MATCH (m:Memory) DELETE m")
+        link = {"Source": "MATCH (t:Study {id: r.to}) CREATE (n:Source) SET n = r.p CREATE (n)-[:OF]->(t)",
+                "Passage": "MATCH (t:Source {id: r.to}) CREATE (n:Passage) SET n = r.p CREATE (n)-[:IN]->(t)",
+                "Evidence": "MATCH (t:Passage {id: r.to}), (c:Claim {id: r.p.claim}) CREATE (n:Evidence) SET n = r.p "
+                            "CREATE (n)-[:FROM]->(t) CREATE (n)-[:ON]->(c)",
+                "Conclusion": "MATCH (c:Claim {id: r.p.claim}) CREATE (n:Conclusion) SET n = r.p CREATE (n)-[:ABOUT]->(c)"}
+
+        def put(label: str, rows: list[dict]) -> None:
+            memory._run("UNWIND $rows AS r " + link.get(label, f"CREATE (n:{label}) SET n = r.p"), rows=rows)
+
+        held: list[dict] = []
+        now = ""
+        with gzip.open(copy, "rt", encoding="utf-8") as f:
+            for line in f:
+                label, properties, to = json.loads(line)
+                if held and (label != now or len(held) >= BATCH):
+                    put(now, held)
+                    held = []
+                now = label
+                held.append({"p": properties, "to": to})
+        if held:
+            put(now, held)
+        return memory
 
     # -- what is read of it ----------------------------------------------------------------------------------------
 
@@ -599,15 +669,18 @@ def conclusion(evidence: list[dict[str, Any]], *, kind: str, disease: str) -> tu
     observed = sorted({m.get("observed_by") for m in read if m.get("observed_by")})
     if observed:
         out["observed_by"] = observed
-    doubts = disagreements(measures, directions)
+    doubts, notes = disagreements(measures, directions), []
     for e in standing:
-        if e["status"] in ("corrected", "concern"):
-            doubts.append(f"{e['source']} {'was corrected' if e['status'] == 'corrected' else 'is questioned'}: "
-                          f"{e['status_why']}")
+        if e["status"] == "concern":
+            doubts.append(f"{e['source']} is questioned: {e['status_why']}")
+        elif e["status"] == "corrected":        # most errata touch names and tables of authors: said, not a doubt
+            notes.append(f"{e['source']} was corrected: {e['status_why']}")
         elif e["status"] == "replaced":
             doubts.append(f"{e['source']} was replaced by {e['replaced_by']}, which has not said it")
     if doubts:
         out["doubts"] = sorted(set(doubts))
+    if notes:
+        out["notes"] = sorted(set(notes))
     return ("to_verify" if doubts else "in_force"), out
 
 

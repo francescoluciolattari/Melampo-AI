@@ -7,6 +7,8 @@
     python3 scripts/evidence_memory.py show   --db memory.db --disease "acute appendicitis" [--day 2026-12-01]
     python3 scripts/evidence_memory.py standing --db memory.db --knowledge current   leaves in measures.jsonl what stands
     python3 scripts/evidence_memory.py waiting --db memory.db --knowledge current    what was published since, and its cost
+    python3 scripts/evidence_memory.py dump   --db memory.db --copy memory.jsonl.gz  the neutral copy, of no database
+    python3 scripts/evidence_memory.py restore --db new.db --copy memory.jsonl.gz    from it (no --db: into the server)
     python3 scripts/evidence_memory.py close  --db memory.db --evidence ID --why "..." --by NAME --confirmed-by NAME
     python3 scripts/evidence_memory.py replaced --db memory.db --old PMID --new PMID --why "..." --by NAME --confirmed-by NAME
 
@@ -253,11 +255,12 @@ def waiting(knowledge: Path, get: Callable[[str, str], str]) -> list[dict]:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("command", choices=("trial", "learn", "check", "verify", "show", "standing", "waiting", "close",
-                                         "replaced", "same-study"))
+                                         "replaced", "same-study", "dump", "restore"))
     ap.add_argument("--db", default="")
     ap.add_argument("--private", action="store_true")
     ap.add_argument("--knowledge", type=Path)
     ap.add_argument("--curated", type=Path)
+    ap.add_argument("--copy", type=Path, help="the neutral copy (memory.jsonl.gz)")
     ap.add_argument("--curated-version", default=datetime.date.today().isoformat())
     for name in ("disease", "day", "evidence", "why", "by", "confirmed-by", "old", "new", "sources", "study"):
         ap.add_argument(f"--{name}", default="")
@@ -272,24 +275,35 @@ def main(argv: list[str]) -> int:
         for r in rows:
             print(f"| {r['disease']} | {r['since']} | {r['published']} | {r['usd_at_most']} |")
         return 0
+    if args.command == "restore":
+        memory = em.EvidenceMemory.restore(args.copy, args.db)
+        print(json.dumps(memory.counts()))
+        memory.close()
+        return 0
     memory = em.EvidenceMemory.open(args.db, scope="private" if args.private else "")
     try:
         if args.command == "learn":
-            print(json.dumps({**learn(memory, args.knowledge, args.curated, args.curated_version), **memory.counts()}))
+            renewed = memory.renew()
+            print(json.dumps({"computed_again": renewed, **learn(memory, args.knowledge, args.curated, args.curated_version), **memory.counts()}))
         elif args.command == "check":
             found = ss.check(memory.sources(), fetch)
             done = ss.apply(memory, found)
-            print(json.dumps({"asked": found.asked, "no_identifier": found.no_identifier,
+            print(json.dumps({"control": found.control, "asked": found.asked, "no_identifier": found.no_identifier,
                               "not_answered": len(found.not_answered), "changed": done}))
             for r in memory.revisions(200):
                 if r["by"] == em.REGISTERS and r["day"] == memory.today:
                     print(f"- {r['kind']}: {r['what'].get('source')} ({r['why']})")
+            if found.control not in ("seen", "not asked"):
+                print("the registers did not show an article known to be retracted: this check proves nothing")
+                return 1
         elif args.command == "verify":
             wrong = memory.verify()
             print(json.dumps({"conclusions_that_do_not_follow": len(wrong), "which": wrong[:20]}))
             return 1 if wrong else 0
         elif args.command == "show":
             print(memory.dossier(args.disease, day=args.day) or "nothing is held on it")
+        elif args.command == "dump":
+            print(memory.dump(args.copy), "lines")
         elif args.command == "standing":
             print(json.dumps(standing(memory, args.knowledge)))
         elif args.command == "close":

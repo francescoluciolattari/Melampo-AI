@@ -70,7 +70,7 @@ retrieval (the router computes it, nothing executes it) and training (DPO, LoRA:
 | Thesaurus | `reading/thesaurus.py` | working: written only from publications, versioned in the knowledge Release and graph |
 | Systematic review per disease | `scripts/disease_review.py`, workflows `disease-review`, `disease-review-update` | working, first runs: PRISMA layers, saturation as a parameter, judges that verify only, weights from measured accuracy, pooled frequency, direction |
 | Versioned knowledge | `scripts/knowledge_release.py`, `memory/disease_knowledge_graph.py` | working: a GitHub pre-release only when the content changes; FalkorDBLite file and FalkorDB graph |
-| Memory of the evidence | `memory/evidence_memory.py`, `memory/evidence_weight.py`, `memory/source_status.py`, `scripts/evidence_memory.py`, workflow `evidence-memory` | working on invented cases (22 of 22) and on the knowledge of today (269,822 pieces of evidence); the registers not yet asked for real; no real change of medicine tried yet |
+| Memory of the evidence | `memory/evidence_memory.py`, `memory/evidence_weight.py`, `memory/source_status.py`, `scripts/evidence_memory.py`, workflow `evidence-memory` | working on invented cases (22 of 22) and on the knowledge of today (269,822 pieces of evidence); the registers asked for real on 30 December 2026: 22,473 sources, 392 with an erratum, none retracted; no real change of medicine tried yet |
 | A book read once for every disease | `scripts/library_reading.py`, `reading/prompt.py` (`EVERY_DISEASE`) | built, **not measured**: its directive was never given to the interpreters |
 | Report router | `data/report_router.py` | working: the deterministic cues and the reader's local model together (on when the local server is configured; the router probe: 1.1% and 0.4% of the texts with an interpreter missed, against 20.4% with the cues alone); an external model is refused for patients' texts. The one procedure follows its choice (27 November 2026): a document only for the laboratory extractor is not read again by the interpreters, a row of a letter the extractor read enters the case once, and an attachment of no recognised kind goes to a person (put in by mistake, of another patient, not medical or not pertinent) and is not read into the case. Before it, each document's identifiers are compared with the patient's (`data/patient_check.py`, R22): another patient's document is kept out of the text, the laboratory rows, the images and both readers, with its question for a person |
 | Anatomical linker | `memory/anatomy_linker.py`, `memory/chunk_lattice.py` | working; abstains when unsure. In the one procedure it gives the site of a card afterwards, with its deterministic stages and the card's side (`reading/site.py`, 29 November 2026: on the linking sets 157/189, 70/87, 62/79 and 23/37 structures, none wrong, as the linker itself; before, 69%, 64%, 67% and 4%); it also gives the sites the clinical pipeline asks for (`read_sites`) |
@@ -406,6 +406,14 @@ downloads it, learns, asks PubMed and Crossref (Retraction Watch) what became of
 follows from its evidence, and saves it in the pre-release `evidence-memory`. The books have a memory of their own, private,
 in the private library's repository; an open memory refuses them. In deployment, a FalkorDB server of the controller with
 persistence, TLS and a replica: only the address changes. Never a patient.
+
+**What the first real run showed** (30 December 2026). The file it saved could not be opened by the diagnosis: the workflow had
+installed a newer FalkorDBLite (1.0.0) than the locked one (0.10.0), and the two write different formats. So the memory now
+has a **neutral copy** (`memory.jsonl.gz`, lines of JSON, history included): each run makes the database again from it, and
+the same copy takes the memory to a server. The version is the locked one everywhere, and a test holds it. The 392 errata had
+put 5,586 conclusions "to verify", most of them for an author's name: an erratum is now said beside the conclusion and is no
+doubt. No retraction was found; so that this is not a failure to look, an article known to be retracted is asked every time,
+and the run fails when it does not come out.
 
 **Corrected with it.** Several annotations of one manifestation gave the highest frequency ("1 of 1" and "0 of 7": 100%);
 now the patients are added up (2,956 of 249,557 manifestations changed; on the 61 published cases of the diseases it touches, right diagnosis in the first ten 27 before, 30 after, none lost). Two publications of one study were two

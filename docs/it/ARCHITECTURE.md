@@ -71,7 +71,7 @@ etichetta confermata).
 | Tesauro | `reading/thesaurus.py` | funziona: scritto solo dalle pubblicazioni, versionato nella Release e nel grafo della conoscenza |
 | Revisione sistematica per malattia | `scripts/disease_review.py`, workflow `disease-review`, `disease-review-update` | funziona, primi run: strati PRISMA, saturazione come parametro, giudici che verificano soltanto, pesi dall'accuratezza misurata, dalla frequenza aggregata, dalla direzione |
 | Conoscenza versionata | `scripts/knowledge_release.py`, `memory/disease_knowledge_graph.py` | funziona: una pre-release di GitHub solo quando il contenuto cambia; file FalkorDBLite e grafo FalkorDB |
-| Memoria delle prove | `memory/evidence_memory.py`, `memory/evidence_weight.py`, `memory/source_status.py`, `scripts/evidence_memory.py`, workflow `evidence-memory` | funziona su casi inventati (22 su 22) e sulla conoscenza di oggi (269.822 prove); i registri non ancora interrogati davvero; nessun cambiamento vero della medicina ancora provato |
+| Memoria delle prove | `memory/evidence_memory.py`, `memory/evidence_weight.py`, `memory/source_status.py`, `scripts/evidence_memory.py`, workflow `evidence-memory` | funziona su casi inventati (22 su 22) e sulla conoscenza di oggi (269.822 prove); i registri interrogati davvero il 30 dicembre 2026: 22.473 fonti, 392 con una correzione, nessuna ritrattata; nessun cambiamento vero della medicina ancora provato |
 | Un libro letto una volta per tutte le malattie | `scripts/library_reading.py`, `reading/prompt.py` (`EVERY_DISEASE`) | costruito, **non misurato**: la sua direttiva non è mai stata data agli interpreti |
 | Orchestratore dei referti | `data/report_router.py` | funziona: indizi deterministici e modello locale del lettore insieme (acceso quando il server locale è configurato; misura del router: 1,1% e 0,4% dei testi con un interprete mancato, contro il 20,4% dei soli indizi); un modello esterno è rifiutato per i testi dei pazienti. La procedura unica segue la sua scelta (27 novembre 2026): un documento solo per l'estrattore del laboratorio non è riletto dagli interpreti, una riga di una lettera già letta dall'estrattore entra nel caso una volta sola, e un allegato di nessun tipo riconosciuto va a una persona (inserito per errore, di un altro paziente, non medico o non pertinente) e non è letto nel caso. Prima, gli identificativi di ogni documento sono confrontati con quelli del paziente (`data/patient_check.py`, R22): il documento di un altro paziente resta fuori dal testo, dalle righe di laboratorio, dalle immagini e da entrambi i lettori, con la sua domanda per una persona |
 | Linker anatomico | `memory/anatomy_linker.py`, `memory/chunk_lattice.py` | funziona; si astiene quando non è sicuro. Nella procedura unica dà dopo la sede di una scheda, con i suoi stadi deterministici e il lato della scheda (`reading/site.py`, 29 novembre 2026: sugli insiemi di collegamento 157/189, 70/87, 62/79 e 23/37 strutture, nessuna errata, come il linker stesso; prima 69%, 64%, 67% e 4%); dà anche le sedi che chiede la pipeline clinica (`read_sites`) |
@@ -418,6 +418,14 @@ scarica, impara, chiede a PubMed e Crossref (Retraction Watch) che ne è delle s
 derivi dalle sue prove, e lo salva nella pre-release `evidence-memory`. I libri hanno una memoria propria, privata, nel
 repository della libreria privata; una memoria aperta li rifiuta. In deploy, un server FalkorDB del titolare con
 persistenza, TLS e replica: cambia solo l'indirizzo. Mai un paziente.
+
+**Che cosa ha mostrato la prima esecuzione vera** (30 dicembre 2026). Il file salvato non si apriva dalla diagnosi: il workflow
+aveva installato una FalkorDBLite più nuova (1.0.0) di quella fissata (0.10.0), e le due scrivono formati diversi. Ora la
+memoria ha una **copia neutra** (`memory.jsonl.gz`, righe JSON, storia compresa): ogni esecuzione ricostruisce il database da
+lì, e la stessa copia porta la memoria su un server. La versione è quella fissata ovunque, e un test la controlla. Le 392
+correzioni avevano messo «da verificare» 5.586 conclusioni, per lo più per il nome di un autore: ora una correzione si dice
+accanto alla conclusione e non è un dubbio. Nessuna ritrattazione trovata; perché questo non sia un mancato controllo, ogni
+volta si chiede anche di un articolo ritrattato di sicuro, e l'esecuzione fallisce se non risulta tale.
 
 **Corretto insieme.** Più annotazioni di una manifestazione davano la frequenza più alta («1 su 1» e «0 su 7»: 100%); ora i
 pazienti si sommano (cambiate 2.956 manifestazioni su 249.557; sui 61 casi pubblicati delle malattie toccate, diagnosi giusta nei primi dieci: 27 prima, 30 dopo, nessuna persa). Due pubblicazioni di uno stesso studio erano due conferme.

@@ -58,7 +58,7 @@ jobs:
         run: |
           sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-ita || \
             { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-ita; }
-          python3 -m pip install --quiet pyyaml falkordblite
+          python3 -m pip install --quiet pyyaml falkordblite==0.10.0
       - name: The books
         run: |
           mkdir -p data/private/pdfs
@@ -104,7 +104,9 @@ jobs:
             cat out/sources_check.md >> "$GITHUB_STEP_SUMMARY"
           fi
           python3 scripts/library_reading.py --estimate --folder data/private/pdfs | tee -a "$GITHUB_STEP_SUMMARY"
-          gh release download memoria --repo "$GITHUB_REPOSITORY" -D data/private -p memoria.db || echo "no memory yet"
+          gh release download memoria --repo "$GITHUB_REPOSITORY" -D data/private -p memoria.jsonl.gz \
+            && python3 scripts/evidence_memory.py restore --db data/private/memoria.db --copy data/private/memoria.jsonl.gz \
+            || echo "no memory yet"
       - name: What the last reading left
         if: github.event.inputs.mode == 'leggi'
         run: |
@@ -153,7 +155,8 @@ jobs:
           [ -s data/private/memoria.db ] || exit 0
           gh release view memoria --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create memoria \
             --repo "$GITHUB_REPOSITORY" --title "Memoria" --notes "La memoria di ciò che si è letto: privata."
-          gh release upload memoria data/private/memoria.db --repo "$GITHUB_REPOSITORY" --clobber
+          python3 scripts/evidence_memory.py dump --db data/private/memoria.db --copy data/private/memoria.jsonl.gz
+          gh release upload memoria data/private/memoria.db data/private/memoria.jsonl.gz --repo "$GITHUB_REPOSITORY" --clobber
       - uses: actions/upload-artifact@v4
         if: always()
         with:

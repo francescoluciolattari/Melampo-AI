@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python3 -m pip install --quiet pyyaml falkordblite
+      - run: python3 -m pip install --quiet pyyaml falkordblite==0.10.0
       - name: The memory on invented cases, each with what must come out
         run: |
           set -o pipefail
@@ -38,8 +38,13 @@ jobs:
         run: |
           set -e
           mkdir -p memory current
-          gh release download evidence-memory -D memory -p memory.db || echo "no memory yet: this is the first"
-          [ -f memory/memory.db ] && cp memory/memory.db memory/before.db
+          # the neutral copy is the memory; the database file is made from it, so no version of a database can lock it
+          if gh release download evidence-memory -D memory -p memory.jsonl.gz; then
+            cp memory/memory.jsonl.gz memory/before.jsonl.gz
+            python3 scripts/evidence_memory.py restore --db memory/memory.db --copy memory/memory.jsonl.gz
+          else
+            echo "No memory to go on from: this is the first." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           latest=$(gh release list --limit 200 --json tagName,createdAt \
             -q '[.[] | select(.tagName | startswith("knowledge-"))] | sort_by(.createdAt) | last | .tagName // ""')
           [ -n "$latest" ] && gh release download "$latest" -D current
@@ -68,6 +73,7 @@ jobs:
           set -e
           gh release view evidence-memory >/dev/null 2>&1 || gh release create evidence-memory --prerelease \
             --title "The memory of the evidence" --notes "One file of FalkorDBLite, with its whole history inside. Open sources only."
-          files=(memory/memory.db)
-          [ -f memory/before.db ] && files+=(memory/before.db)
+          python3 scripts/evidence_memory.py dump --db memory/memory.db --copy memory/memory.jsonl.gz
+          files=(memory/memory.db memory/memory.jsonl.gz)
+          [ -f memory/before.jsonl.gz ] && files+=(memory/before.jsonl.gz)
           gh release upload evidence-memory "${files[@]}" --clobber

@@ -105,7 +105,11 @@ def test_the_registers_say_what_became_of_a_source_and_silence_is_not_valid(open
         m.learn(trial.said(n, f"finding {n}", 5, 10, **more))
     crossref = json.dumps({"message": {"updated-by": [{"type": "expression_of_concern", "DOI": "10.1/y", "label": "Concern"}]}})
     m = opened("2026-02-01")
-    found = ss.check(m.sources(), lambda url, accept: PUBMED if "efetch" in url else crossref)
+    retracted = PUBMED.replace("<PMID>1</PMID>", f"<PMID>{ss.KNOWN_RETRACTED}</PMID>")
+    get = lambda url, accept: (retracted if url.endswith("=" + ss.KNOWN_RETRACTED) else PUBMED) if "efetch" in url else crossref  # noqa: E731
+    found = ss.check(m.sources(), get)
+    assert found.control == "seen"
+    assert ss.check(m.sources(), lambda url, accept: PUBMED).control.startswith("not seen")     # then nothing is proved
     assert {k: v.status for k, v in found.changed.items()} == {"1": "retracted", "2": "replaced", "10.1/x": "concern"}
     assert found.not_answered == ["4"] and found.no_identifier == 1 and found.changed["2"].by == "5"
     assert ss.apply(m, found) == {"retracted": 1, "replaced": 1, "concern": 1, "conclusions": 3}
@@ -194,3 +198,51 @@ def test_the_directive_of_the_other_readings_has_not_changed():
     every = reading_prompt("publication", [], EVERY_DISEASE)
     assert "- disease: the disease the text says it of" in every and '"disease": "..."' in every
     assert "- disease:" not in reading_prompt("publication", [], "gout") + reading_prompt("case", [])
+
+
+def test_the_memory_outlives_its_database(opened, tmp_path):
+    """The neutral copy: every version, every reason, every reading, in a memory made again elsewhere."""
+    _script("evidence_memory").trial(opened)
+    m = opened("2026-07-04")
+    before = (m.counts(), m.conclusions(), m.conclusions(day="2026-03-31"), m.revisions(), m.dossier("invented disease"))
+    lines = m.dump(tmp_path / "copy.jsonl.gz")
+    again = em.EvidenceMemory.restore(tmp_path / "copy.jsonl.gz", tmp_path / "again.db", today="2026-07-04")
+    try:
+        assert lines > 100 and again.verify() == [] and again.renew() == 0
+        assert (again.counts(), again.conclusions(), again.conclusions(day="2026-03-31"), again.revisions(),
+                again.dossier("invented disease")) == before
+        again.source_changed("B", "retracted", "fabricated")            # and it goes on living
+        assert again.verify() == []
+    finally:
+        again.close()
+    with pytest.raises(em.Refused, match="not empty"):
+        em.EvidenceMemory.restore(tmp_path / "copy.jsonl.gz", tmp_path / "again.db")
+
+
+def test_an_erratum_is_said_and_is_not_a_doubt(opened):
+    m = opened()
+    m.learn(_script("evidence_memory").said("A", "fever", 40, 100))
+    m.source_changed("A", "corrected", "an author's name")
+    [c] = m.conclusions()
+    assert c["state"] == "in_force" and c["record"]["notes"] == ["A was corrected: an author's name"]
+
+
+def test_when_the_method_changes_every_conclusion_is_computed_again(opened, monkeypatch):
+    m = opened()
+    m.learn(_script("evidence_memory").said("A", "fever", 40, 100))
+    assert m.renew() == 0
+    plain = em.conclusion
+    monkeypatch.setattr(em, "METHOD", "next")
+    monkeypatch.setattr(em, "conclusion", lambda *a, **k: (plain(*a, **k)[0], {**plain(*a, **k)[1], "new": 1}))
+    assert m.renew() == 1 and m.renew() == 0 and m.verify() == []
+
+
+def test_every_workflow_writes_with_the_database_the_diagnosis_reads_with():
+    """30 December 2026: the workflow installed the newest FalkorDBLite, whose files the locked one cannot open."""
+    import re
+
+    lock = re.search(r'name = "falkordblite"\nversion = "([^"]+)"', (ROOT / "uv.lock").read_text("utf-8")).group(1)
+    found = [(p.name, v) for p in [*(ROOT / ".github/workflows").glob("*.yml"),
+                                   ROOT / "data/reference/private_library/libreria.yml"]
+             for v in re.findall(r"pip install [^\n]*falkordblite(\S*)", p.read_text("utf-8"))]
+    assert len(found) == 4 and all(v == f"=={lock}" for _, v in found), found

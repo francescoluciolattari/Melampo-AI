@@ -18,6 +18,9 @@ from urllib.parse import quote
 EFETCH = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&retmode=xml&id="
 CROSSREF = "https://api.crossref.org/works/"
 AT_ONCE = 200
+# an article retracted for sure (Lancet 1998;351:637, retracted in 2010): asked every time beside the others. When it does
+# not come out retracted the registers are not being read, and "no retraction found" would be false (30 December 2026)
+KNOWN_RETRACTED = "9500320"
 # PubMed's kinds of notice, the gravest first: a source has the state of the gravest
 NOTICES = (("RetractionIn", "retracted"), ("RetractedandRepublishedIn", "retracted"), ("UpdateIn", "replaced"),
            ("ExpressionOfConcernIn", "concern"), ("PartialRetractionIn", "concern"),
@@ -40,6 +43,7 @@ class Found:
     changed: dict[str, Status] = field(default_factory=dict)    # source id -> its state
     asked: int = 0
     not_answered: list[str] = field(default_factory=list)
+    control: str = "not asked"  # the article known to be retracted: "seen", or what came out instead
     no_identifier: int = 0      # a book, a curated disease: nothing to ask
 
 
@@ -106,6 +110,9 @@ def check(sources: Iterable[dict[str, Any]], get: Callable[[str, str], str]) -> 
             out.asked += len(by_pmid[p])
             if got[p] is not None:
                 out.changed.update({s: got[p] for s in by_pmid[p]})
+    if pmids:
+        known = of_pubmed(get(EFETCH + KNOWN_RETRACTED, "application/xml")).get(KNOWN_RETRACTED)
+        out.control = "seen" if known is not None and known.status == "retracted" else f"not seen as retracted ({known})"
     for doi in sorted(by_doi):
         text = get(CROSSREF + quote(doi, safe="/"), "application/json")
         if not text:
