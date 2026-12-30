@@ -45,6 +45,9 @@ jobs:
           curl -sSL --fail -o symp.obo https://purl.obolibrary.org/obo/symp.obo
           python3 scripts/curated_profiles.py --mondo mondo.obo --hpo hp.obo --hpoa phenotype.hpoa --doid-owl doid.owl \
             --symp symp.obo --out curated
+      - name: The open books, from the archive of the National Library of Medicine
+        if: github.event.inputs.research == 'true'
+        run: python3 scripts/open_library.py statpearls genereviews
       - name: Try the sources
         env:
           DISEASES: ${{ github.event.inputs.diseases }}

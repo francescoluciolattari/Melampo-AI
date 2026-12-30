@@ -54,9 +54,22 @@ jobs:
           ls data/private/pdfs | wc -l
       - uses: actions/cache@v4      # what was already read of the books
         with:
-          path: data/private/library_cache
+          path: |
+            data/private/library_cache
+            data/private/library_memory.sqlite
           key: library-${{ github.run_id }}
           restore-keys: library-
+      - id: month
+        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4      # the open books, taken again every month
+        with:
+          path: data/private/litarch
+          key: litarch-${{ steps.month.outputs.month }}
+      - name: The open books, from the archive of the National Library of Medicine
+        run: |
+          for book in statpearls genereviews; do
+            [ -d "data/private/litarch/$book" ] || python3 scripts/open_library.py "$book"
+          done
       - name: The terminologies
         run: |
           set -e

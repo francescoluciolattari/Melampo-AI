@@ -68,6 +68,9 @@ jobs:
           path: previous
           run-id: ${{ github.event.inputs.resume_run }}
           github-token: ${{ github.token }}
+      - name: The open books, from the archive of the National Library of Medicine
+        if: github.event.inputs.research == 'true'
+        run: python3 scripts/open_library.py statpearls genereviews
       - name: Review
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

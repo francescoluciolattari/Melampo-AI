@@ -13,11 +13,11 @@ diagnoses (source_coverage.DIAGNOSES), the links each candidate source gives:
   doid.obo, the axioms from doid.owl through ``memory.symptom_sources.parse_doid_owl``.
 - **Monarch**: disease-to-phenotype associations of the MONDO concept (Monarch API v3).
 - **StatPearls** (NCBI Bookshelf, CC BY-NC-ND 4.0, research only: corrected 15 November 2026, it was written CC
-  BY 4.0): is there a chapter for the diagnosis, and does it describe imaging (its "Evaluation" with CT, MRI, ultrasound or radiography). The chapter's text is not kept. Corrected 14 November
-  2026: the first count took a page it could not read (a browser check, or no "Evaluation" heading) as a chapter
-  without imaging, and found 0/50. Now each chapter says whether its text was read (``text``: read, blocked,
-  no_evaluation_section, not_fetched), the printable page is tried before the plain one, and the imaging share is
-  counted only over the chapters whose text was read.
+  BY 4.0): is there a chapter for the diagnosis, and does it describe imaging (its "Evaluation" with CT, MRI,
+  ultrasound or radiography). The chapter's text is not kept. Each chapter says whether its text was read (``text``:
+  read, no_evaluation_section, not_fetched), and the imaging share is counted only over the chapters read (14 November
+  2026). Read from the archive of the National Library of Medicine (scripts/open_library.py), never from the pages of
+  the site, which it does not allow to automated processes (30 December 2026).
 
 SemMedDB (relations read from PubMed, under the UMLS licence) needs its own download: not counted here.
 """
@@ -25,6 +25,7 @@ SemMedDB (relations read from PubMed, under the UMLS licence) needs its own down
 from __future__ import annotations
 
 import argparse
+import functools
 import importlib.util
 import json
 import os
@@ -44,13 +45,10 @@ _spec.loader.exec_module(sc)
 
 UMLS = sc.UMLS
 MONARCH = "https://api-v3.monarchinitiative.org/v3/api/association"
-EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
-BOOKS = "https://www.ncbi.nlm.nih.gov/books"
+STATPEARLS = HERE.parent / "data" / "private" / "litarch" / "statpearls"
 # relations that link a disease to what is found in it (either direction's name)
 FINDING_LABELS = re.compile(r"finding|manifestation|morphology|symptom|sign|anatomic_site|finding_site|"
                             r"associated_with|pathological_process|clinical_course", re.IGNORECASE)
-BLOCKED = re.compile(r"checking your browser|captcha|access denied|unusual traffic", re.IGNORECASE)
-EVALUATION = re.compile(r">\s*Evaluation\s*<", re.IGNORECASE)
 IMAGING = re.compile(r"\b(CT|computed tomography|MRI|magnetic resonance|ultrasound|ultrasonograph\w*|"
                      r"radiograph\w*|x-ray|sonograph\w*|imaging)\b", re.IGNORECASE)
 
@@ -133,34 +131,33 @@ def monarch_phenotypes(fetch: Fetch, mondo: str) -> int:
     return int(got.get("total") or 0)
 
 
-def statpearls(fetch: Fetch, name: str) -> dict:
-    """The StatPearls chapter of the diagnosis, and whether it describes imaging."""
-    q = {"db": "books", "term": f'statpearls[book] AND "{name}"[title]', "retmode": "json", "retmax": 3}
-    got = fetch.json(f"{EUTILS}/esearch.fcgi?{urllib.parse.urlencode(q)}") or {}
-    ids = got.get("esearchresult", {}).get("idlist", [])
-    if not ids:
+def statpearls(names: list[str], folder: Path) -> dict:
+    """The StatPearls chapter of the diagnosis, and whether it describes imaging: from the archive of the National
+    Library of Medicine (scripts/open_library.py), never from its pages (30 December 2026)."""
+    sys.path.insert(0, str(HERE.parent / "src"))
+    from melampo.memory import disease_profiles as dp
+    from melampo.memory import library_files as lf
+    from melampo.memory import library_memory as lm
+
+    if not folder.is_dir():
+        return {"chapter": "", "text": "not_fetched", "imaging": False}
+    files = _titles(folder)
+    path = next((files[k] for k in map(dp.norm, names) if k in files), None)
+    if path is None:
         return {"chapter": "", "imaging": False}
-    summary = fetch.json(f"{EUTILS}/esummary.fcgi?db=books&retmode=json&id={ids[0]}") or {}
-    doc = summary.get("result", {}).get(ids[0], {})
-    nbk = doc.get("chapteraccessionid") or doc.get("accessionid") or ""
-    if not nbk:
-        return {"chapter": "", "imaging": False}
-    status, evaluation = "not_fetched", ""
-    for url in (f"{BOOKS}/{nbk}/?report=printable", f"{BOOKS}/{nbk}/"):
-        page = fetch.text(url)
-        if not page:
-            continue
-        if BLOCKED.search(page[:5000]) and "Evaluation" not in page:
-            status = "blocked"
-            continue
-        heading = EVALUATION.search(page)
-        if heading is None:
-            status = "no_evaluation_section"
-            continue
-        status, evaluation = "read", page[heading.end():heading.end() + 20000]
-        break
-    return {"chapter": nbk, "title": doc.get("title", ""), "text": status,
+    book = lf.read_book(path)
+    evaluation = " ".join(p.text for p in lm.passages_of(book)
+                          if "evaluation" in map(dp.norm, p.heading.split(" > ")))
+    return {"chapter": path.stem, "title": book.title, "text": "read" if evaluation else "no_evaluation_section",
             "imaging": bool(IMAGING.search(evaluation)), "imaging_mentions": len(IMAGING.findall(evaluation))}
+
+
+@functools.lru_cache(maxsize=2)
+def _titles(folder: Path) -> dict[str, Path]:
+    from melampo.memory import disease_profiles as dp
+    from melampo.memory import library_files as lf
+
+    return {dp.norm(lf.read_book(p).title): p for p in sorted(folder.glob("*.nxml"))}
 
 
 def count(fetch: Fetch, umls_key: str, mondo: Path, doid: Path, diagnoses=None, doid_owl: Path | None = None) -> dict:
@@ -187,7 +184,7 @@ def count(fetch: Fetch, umls_key: str, mondo: Path, doid: Path, diagnoses=None, 
             "nci_finding": sum(n for k, n in finding_like.items() if k.startswith("NCI:")),
             "doid": doids, "doid_symptoms": sum(doid_symptom_counts.get(d, 0) for d in doids),
             "mondo": mondo_ids, "monarch_phenotypes": sum(monarch_phenotypes(fetch, m) for m in mondo_ids),
-            "statpearls": statpearls(fetch, name),
+            "statpearls": statpearls([name, *(n for n, ids in mondo_by_name.items() if ids & set(mondo_ids))], STATPEARLS),
         })
 
     def share(test):

@@ -110,6 +110,8 @@ jobs:
           path: previous
           run-id: ${{ github.event.inputs.resume_run }}
           github-token: ${{ github.token }}
+      - name: The open books, from the archive of the National Library of Medicine
+        run: python3 scripts/open_library.py statpearls genereviews
       - name: Review, research partition
         timeout-minutes: 300
         env:

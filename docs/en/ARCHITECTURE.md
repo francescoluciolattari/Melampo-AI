@@ -324,15 +324,35 @@ or its mask, with no code to write:
 | Springer Nature, open access | a free key, `SPRINGER_API_KEY` | by the licence of each article |
 | Elsevier | a key and a subscriber's rights, `ELSEVIER_API_KEY`, `ELSEVIER_INSTTOKEN` | research only |
 
-In a book the disease is looked for in the headings (the PDF's bookmarks, the size and weight of its characters, the
-styles of a document), by its names in English and Italian (MONDO, Wikidata); the part under its heading is read, up to
-the next heading of the same level, its sections on the presentation, examination, laboratory and imaging first. The
-citation says the book and the pages of the file. What was read of a file is kept, by its fingerprint, in
-`data/private/library_cache`. A file that cannot be read says why (a password, DRM, no text, no headings).
+**Every word of a book is read (30 December 2026).** A disease was looked for in titles and headings only; but a treatise
+also speaks of it in the differential diagnosis of another disease, in the chapter of a symptom, in a table. Each file is
+now read once, whole, and kept passage by passage, with the headings it stands under and its pages, in **the memory of
+the library** (`memory/library_memory.py`: one SQLite file with a full-text index, `data/private/library_memory.sqlite`).
+A disease is found wherever one of its names is written, in English or Italian (MONDO, Wikidata). Of a book the
+interpreters read first the part under the disease's heading (the PDF's bookmarks, the size and weight of its characters,
+the styles of a document), then the other passages that name it, those that name it most first, up to the length of one
+text (24,000 characters); the citation says the book and the pages. An index and a list of references are not read.
+
+The memory is outside the models, on purpose. It lasts, it is the same for every interpreter and for the ones that will
+replace them, and each sentence keeps its book and its page. A model trained on the books would keep none of this, could
+write their sentences from memory, and would have to be trained again at every change of model. What the interpreters
+understand of the passages, verified by the judges, goes into the diseases' profiles: that is the second memory, the one
+Melampo reasons with. A passage already read is not paid again (`--resume`). A file that cannot be read says why (a
+password, DRM, no text).
+
+**StatPearls and GeneReviews from the official archive (corrected on 30 December 2026).** Their chapters were taken from
+the pages of NCBI Bookshelf, which does not allow it to programs. They are now read from the archive the National Library
+of Medicine offers for this (`scripts/open_library.py`), which holds the other open-access books too.
 
 **Trying a source costs nothing.** `scripts/sources_check.py` (workflow `sources-check`, the button of the mask) says
 what every source gives for a disease, or why it gives nothing, with no model; with `--common`, for the common diseases,
 the queue of their review and its cost.
+
+**What each source allows** was read on its own pages on 30 December 2026 and is written in the index, source by source:
+Cochrane, BMJ Best Practice, DynaMed, MSD Manual and NICE need a licence or a permission; UpToDate and Mayo Clinic forbid
+this use; Radiopaedia is not to be read automatically without its permission; the encyclopedia of MedlinePlus is A.D.A.M.'s; OpenEvidence is itself an artificial intelligence, not a
+source. The terms of Medscape, WebMD, Healthline and Verywell Health were not verified: nothing is read from them. This is
+a reading of the terms, not legal advice.
 
 **Books under copyright never enter this repository**, which is public: not even encrypted (18 November 2026's choice,
 changed), nor do the results of reading them, since anyone can download a public repository's artifacts. They live in a
@@ -344,7 +364,9 @@ be verified with a lawyer before the product.
 **Limits.** The connectors of Springer Nature, Elsevier and MedlinePlus and the NHS site were tested on answers built by
 hand, not yet on the live services. The book reader was tested on books built by hand and on eight real files (a scanned
 book among them), none of them a medical textbook: `sources-check` or the trial of the private library says, for each
-book, how many headings it found. For a book with neither bookmarks nor
+book, how many headings it found, and what reading all of it would cost. A passage that describes a disease without naming it
+is not found by its name: only an interpreter reading the whole book finds it. The archive of the National Library of
+Medicine was not downloaded yet: its reader was tested on chapters built by hand. For a book with neither bookmarks nor
 recognisable headings the pages of each disease are written in its `.yml` (`parts: {acute cholecystitis: 120-131}`). A
 scanned book takes about three seconds a page on one processor: 486 pages, 12 minutes on two.
 
@@ -358,7 +380,7 @@ Melampo will be a product, and what enters its knowledge must be usable in it; m
 | Europe PMC, CC0 / CC BY / CC BY-SA full texts | yes | yes |
 | Europe PMC, CC BY-NC / -NC-SA / -NC-ND full texts (PMC's non-commercial collection, BMJ's default CC BY-NC) | yes, marked research only | no |
 | PubMed abstracts (the publishers' copyright) | yes, marked research only | no |
-| StatPearls (CC BY-NC-ND) and GeneReviews (University of Washington: noncommercial research only, no modifications) on NCBI Bookshelf | yes, marked research only | no, without the publisher's licence |
+| StatPearls (CC BY-NC-ND) and GeneReviews (University of Washington: noncommercial research only, no modifications) from the archive of the National Library of Medicine | yes, marked research only | no, without the publisher's licence |
 | Textbooks (Harrison's, Kumar & Clark, Smith's, radiology) and subscription journals | only from PDFs the owner holds lawfully (``data/private/``, never committed, or the user's private repository, ``scripts/private_library.sh``), marked research only | only with the publisher's licence |
 
 How it works: ``disease_review.py --research`` reads the research-only sources of the index (``data/reference/

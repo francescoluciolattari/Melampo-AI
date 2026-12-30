@@ -91,12 +91,13 @@ sources:
   - physiology
   - pathology
   - clinical
-  how_to_reach: open to read; text mining only where the book's licence allows
+  how_to_reach: 'the archive of its open-access subset (NLM LitArch), which NCBI offers for automated reading: python3 scripts/open_library.py
+    statpearls. Never its pages: NCBI does not allow automated processes there (read on 30 December 2026).'
   added: '2026-11-08'
   added_by: claude
   profiles: true
   connector: ncbi_bookshelf
-  max_documents: 1
+  max_documents: 3
   research_only: true
   query: statpearls
 - id: genereviews
@@ -109,7 +110,8 @@ sources:
   status: available
   fields:
   - clinical
-  how_to_reach: NCBI Bookshelf, one chapter per disease; research partition only (18 December 2026)
+  how_to_reach: 'the archive of the National Library of Medicine, one chapter per disease: python3 scripts/open_library.py genereviews;
+    research partition only (18 December 2026)'
   added: '2026-12-18'
   added_by: claude
   profiles: true
@@ -157,7 +159,9 @@ sources:
   - reference_values
   - anatomy
   - pathology
-  note: edited like a wiki; where a guideline gives the value, the guideline replaces it
+  note: 'edited like a wiki; where a guideline gives the value, the guideline replaces it. Its terms (read on 30 December 2026):
+    not intended as a dataset for machine learning or artificial intelligence, no bulk or automated download; so its articles
+    are not read automatically without its written permission.'
   added: '2026-11-08'
   added_by: claude
 - id: ase-eacvi-chamber-quantification
@@ -284,8 +288,9 @@ sources:
   fields:
   - clinical
   - guidelines
-  how_to_reach: personal or institutional subscription on bmj.com; the open articles are reached through Europe
-    PMC
+  how_to_reach: 'the open articles are reached through Europe PMC, under their own licence. For the others BMJ allows
+    mining to who has lawful access and for non-commercial research only, and excludes artificial intelligence: a licence is
+    asked at bmjgroup.com/licensing (read on 30 December 2026).'
   added: '2026-11-08'
   added_by: claude
 - id: elsevier-sciencedirect
@@ -326,7 +331,8 @@ sources:
   - radiology
   - clinical
   how_to_reach: individual subscription on clinicalkey.com or institutional access; it contains Gray's Anatomy,
-    Robbins, Guyton and Hall, Netter, Grainger and Allison
+    Robbins, Guyton and Hall, Netter, Grainger and Allison. Elsevier's terms for personal subscriptions and e-books forbid
+    their use with an artificial intelligence tool (read on 30 December 2026); only a licence for this use opens it
   added: '2026-11-08'
   added_by: claude
 - id: rsna-journals
@@ -1490,4 +1496,189 @@ sources:
   note: a complete textbook on the common diseases of the adult; its PDF is put in a folder of the library like any other
     book
   added: '2026-12-29'
+  added_by: claude
+- id: cochrane-library
+  kind: reference_site
+  title: 'Cochrane Library (systematic reviews)'
+  publisher: 'Cochrane, Wiley'
+  url: https://www.cochranelibrary.com
+  access: subscription
+  licence: 'each review its own; many free to read twelve months after publication'
+  status: to_register
+  fields:
+  - clinical
+  how_to_reach: 'Mining for non-commercial research through Wiley''s text and data mining service, with its token and lawful access (read on 30 December 2026). The abstracts already come through PubMed, the open reviews through Europe PMC.'
+  note: 'The effect of treatments above all; the reviews of diagnostic tests give sensitivity and specificity.'
+  added: '2026-12-30'
+  added_by: claude
+- id: bmj-best-practice
+  kind: reference_site
+  title: 'BMJ Best Practice'
+  publisher: 'BMJ Publishing Group'
+  url: https://bestpractice.bmj.com
+  access: subscription
+  licence: 'subscription; BMJ''s policy excludes mining for artificial intelligence'
+  status: to_register
+  fields:
+  - clinical
+  how_to_reach: 'a licence for this use, asked at bmjgroup.com/licensing (read on 30 December 2026); the policy does not name Best Practice: to be asked'
+  added: '2026-12-30'
+  added_by: claude
+- id: dynamed
+  kind: reference_site
+  title: 'DynaMed'
+  publisher: 'EBSCO'
+  url: https://www.dynamed.com
+  access: subscription
+  licence: 'subscription, personal and non-commercial use'
+  status: to_register
+  fields:
+  - clinical
+  how_to_reach: 'its programming interface (MedsAPI) needs a subscription and an agreement with EBSCO for this use (read on 30 December 2026)'
+  added: '2026-12-30'
+  added_by: claude
+- id: uptodate
+  kind: reference_site
+  title: 'UpToDate'
+  publisher: 'Wolters Kluwer'
+  url: https://www.uptodate.com
+  access: subscription
+  licence: 'subscription; its terms forbid mining and use with artificial intelligence'
+  status: rejected
+  fields:
+  - clinical
+  how_to_reach: 'only an agreement with Wolters Kluwer would open it (read on 30 December 2026)'
+  added: '2026-12-30'
+  added_by: claude
+- id: msd-manuals
+  kind: reference_site
+  title: 'MSD Manual, Professional Edition'
+  publisher: 'Merck & Co.'
+  url: https://www.msdmanuals.com/professional
+  access: open
+  licence: 'all rights reserved; free to read'
+  status: to_register
+  fields:
+  - clinical
+  how_to_reach: 'a written permission, asked at msdmanualspermissions@msd.com (subject: Request for Permission to Use the MSD Manuals) (read on 30 December 2026)'
+  note: 'The first to ask for: a complete treatise, in Italian too, with a channel for requests.'
+  added: '2026-12-30'
+  added_by: claude
+- id: nice-guidance
+  kind: guideline
+  title: 'NICE guidance'
+  publisher: 'National Institute for Health and Care Excellence'
+  url: https://www.nice.org.uk/guidance
+  access: open
+  licence: 'NICE''s own; use with artificial intelligence by licence'
+  status: to_register
+  fields:
+  - clinical
+  how_to_reach: 'a written licence, with a fee outside the United Kingdom; the Clinical Knowledge Summaries and the BNF are not included (read on 30 December 2026)'
+  added: '2026-12-30'
+  added_by: claude
+- id: mayo-clinic
+  kind: reference_site
+  title: 'Mayo Clinic, diseases and conditions'
+  publisher: 'Mayo Foundation'
+  url: https://www.mayoclinic.org/diseases-conditions
+  access: open
+  licence: 'copyright; personal use'
+  status: rejected
+  fields:
+  - clinical
+  note: 'its terms forbid programs that take its pages (read on 30 December 2026)'
+  added: '2026-12-30'
+  added_by: claude
+- id: medlineplus-encyclopedia
+  kind: reference_site
+  title: 'MedlinePlus Medical Encyclopedia (A.D.A.M.)'
+  publisher: 'A.D.A.M., Ebix'
+  url: https://medlineplus.gov/encyclopedia.html
+  access: open
+  licence: 'copyright of A.D.A.M.'
+  status: rejected
+  fields:
+  - clinical
+  note: 'the only part of MedlinePlus, with the drug monographs and the images, that is not in the public domain (read on 30 December 2026); the health topics are read (medlineplus)'
+  added: '2026-12-30'
+  added_by: claude
+- id: openevidence
+  kind: reference_site
+  title: 'OpenEvidence'
+  publisher: 'OpenEvidence'
+  url: https://www.openevidence.com
+  access: free_registration
+  licence: 'its own terms'
+  status: rejected
+  fields:
+  - clinical
+  note: 'an artificial intelligence that answers from the literature, not a source: its sentences would enter the knowledge without a certain origin. The publications it cites are read where they are (PubMed, Europe PMC).'
+  added: '2026-12-30'
+  added_by: claude
+- id: medscape
+  kind: reference_site
+  title: 'Medscape'
+  publisher: 'WebMD'
+  url: https://www.medscape.com
+  access: free_registration
+  licence: 'copyright'
+  status: candidate
+  fields:
+  - clinical
+  note: 'its terms could not be opened on 30 December 2026: not verified; nothing is read from it'
+  added: '2026-12-30'
+  added_by: claude
+- id: webmd
+  kind: reference_site
+  title: 'WebMD'
+  publisher: 'WebMD'
+  url: https://www.webmd.com
+  access: open
+  licence: 'copyright'
+  status: rejected
+  fields:
+  - clinical
+  note: 'written for the public, not a primary source; its terms not verified. MedlinePlus covers the same need in the public domain'
+  added: '2026-12-30'
+  added_by: claude
+- id: healthline
+  kind: reference_site
+  title: 'Healthline'
+  publisher: 'Healthline Media'
+  url: https://www.healthline.com
+  access: open
+  licence: 'copyright'
+  status: rejected
+  fields:
+  - clinical
+  note: 'written for the public, not a primary source; its terms not verified. MedlinePlus covers the same need in the public domain'
+  added: '2026-12-30'
+  added_by: claude
+- id: verywell-health
+  kind: reference_site
+  title: 'Verywell Health'
+  publisher: 'People Inc.'
+  url: https://www.verywellhealth.com
+  access: open
+  licence: 'copyright'
+  status: rejected
+  fields:
+  - clinical
+  note: 'written for the public, not a primary source; its terms not verified. MedlinePlus covers the same need in the public domain'
+  added: '2026-12-30'
+  added_by: claude
+- id: nlm-litarch
+  kind: database
+  title: 'NLM LitArch, the open-access books of the National Library of Medicine'
+  publisher: 'U.S. National Library of Medicine'
+  url: https://www.ncbi.nlm.nih.gov/books/about/openaccess/
+  access: open
+  licence: 'book by book'
+  status: available
+  fields:
+  - clinical
+  how_to_reach: 'python3 scripts/open_library.py --list "internal medicine" lists its books; python3 scripts/open_library.py NBK... takes one. To read it: a source with the connector ncbi_bookshelf and its NBK number as query.'
+  note: 'The licence is inside each book: research only until it is read.'
+  added: '2026-12-30'
   added_by: claude

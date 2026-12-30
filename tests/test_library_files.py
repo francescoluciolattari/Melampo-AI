@@ -2,6 +2,7 @@
 the sites and the publishers by configuration; nothing skipped without saying why."""
 
 import importlib.util
+import os
 import json
 import shutil
 import sys
@@ -11,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from melampo.memory import library_files as lf
+from melampo.memory import library_memory as lm
 from melampo.memory import literature_connectors as lc
 from melampo.memory import sources_index as si
 
@@ -23,6 +25,7 @@ poppler = pytest.mark.skipif(not shutil.which("pdftohtml"), reason="poppler not 
 @pytest.fixture(autouse=True)
 def _cache(tmp_path, monkeypatch):
     monkeypatch.setattr(lf, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(lm, "MEMORY", tmp_path / "memory.sqlite")
     lf._MEMORY.clear()
 
 
@@ -220,14 +223,86 @@ def test_epub_word_html_and_text_are_read_by_their_headings(tmp_path):
     assert len(got.documents) == 4
 
 
-def test_what_was_read_is_kept_and_a_changed_file_is_read_again(tmp_path):
-    path = tmp_path / "n.md"
-    path.write_text("# A\ntext\n")
-    assert lf.read_book(path).text == "A\ntext" and len(list((tmp_path / "cache").iterdir())) == 1
+def test_what_was_read_is_kept_and_a_changed_file_is_read_again(tmp_path, monkeypatch):
+    path = _textbook(tmp_path / "n.pdf")
+    first = lf.read_book(path)
+    assert len(list((tmp_path / "cache").iterdir())) == 1
     lf._MEMORY.clear()
-    assert lf.read_book(path).lines[0].level == 1                       # from the cache
-    path.write_text("# B\nother text\n")
-    assert lf.read_book(path).text == "B\nother text"
+    monkeypatch.setattr(lf, "_READERS", {})                             # from the cache, not from the file
+    assert lf.read_book(path) == first
+    note = tmp_path / "f" / "n.md"
+    note.parent.mkdir()
+    note.write_text("# A\nGout is here.\n")
+    monkeypatch.setattr(lf, "_READERS", {".md": lf._plain})
+    memory = lm.LibraryMemory()
+    assert memory.keep(note.parent, [(note, "")]) == 1 and memory.keep(note.parent, [(note, "")]) == 0
+    note.touch()                                                        # copied again, not changed: not read again
+    os.utime(note, (1, 1))
+    assert memory.keep(note.parent, [(note, "")]) == 0
+    note.write_text("# B\nPodagra, or gout: gout again.\n")
+    assert memory.keep(note.parent, [(note, "")]) == 1
+    [p] = memory.find(["gout"], note.parent)
+    assert (p.heading, p.mentions) == ("B", 2)
+    memory.keep(note.parent, [])                                        # a file taken away is forgotten
+    assert memory.find(["gout"], note.parent) == [] and memory.documents(note.parent) == []
+
+
+def test_a_disease_is_found_where_no_title_names_it(tmp_path):
+    """30 December 2026: in the differential diagnosis of another disease, in the chapter of a symptom."""
+    (tmp_path / "manual.md").write_text(
+        "# Approach to abdominal pain\n## The right upper quadrant\nWhen the pain follows a fatty meal and fever is "
+        "present, think of acute cholecystitis; an inspiratory arrest speaks for acute cholecystitis.\n"
+        "# Peptic ulcer\n## Differential diagnosis\nIn acute cholecystitis the pain is more lateral.\n"
+        "# Gout\nA red toe.\n# Index\nAcute cholecystitis 12\n")
+    src = _source(connector="pdf_folder", profiles=True, path=str(tmp_path), licence="CC BY 4.0")
+    got = lc.read_sources("acute cholecystitis", ["acute cholecystitis"], si.SourcesIndex([src]))
+    [doc] = got.documents
+    assert doc.citation["title"] == "manual: the passages on acute cholecystitis"
+    assert [t for t, _ in doc.sections] == ["Approach to abdominal pain > The right upper quadrant (p. 1)",
+                                            "Peptic ulcer > Differential diagnosis (p. 1)"]     # not the index
+    assert "red toe" not in str(doc.sections)
+
+
+def _chapter(title, text, name="Clinical Features"):
+    return (f"<book-part-wrapper><book-part><book-part-meta><title-group><title>{title}</title></title-group><pub-date>"
+            f"<year>2024</year></pub-date></book-part-meta><body><sec><title>{name}</title><p>{text}</p></sec><sec>"
+            "<title>Treatment / Management</title><p>Surgery.</p></sec></body><back><ref-list><ref>x</ref></ref-list>"
+            "</back></book-part></book-part-wrapper>")
+
+
+def test_statpearls_is_read_from_the_archive_never_from_the_site(tmp_path, monkeypatch):
+    import io
+    import tarfile
+
+    library = _script("open_library")
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz") as tar:
+        for name, text in {"b/article-1.nxml": _chapter("Acute Cholecystitis", PAIN * 4),
+                           "b/../../article-2.nxml": _chapter("Peptic Ulcer", "Unlike acute cholecystitis, " + FEVER * 3),
+                           "b/image.jpg": "x"}.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(text.encode())
+            tar.addfile(info, io.BytesIO(text.encode()))
+    data.seek(0)
+    folder = tmp_path / "data/private/litarch/statpearls"
+    assert library.unpack(data, folder) == 2 and {p.name for p in folder.iterdir()} == {"article-1.nxml",
+                                                                                      "article-2.nxml"}
+    [book] = library.catalogue("File,Title,Publisher,Publication Date,Accession ID\n"
+                               "3d/12/statpearls_NBK430685.tar.gz,StatPearls,SP,2026,NBK430685\n")
+    assert (book["accession"], book["file"]) == ("NBK430685", "3d/12/statpearls_NBK430685.tar.gz")
+    src = _source(connector="ncbi_bookshelf", profiles=True, query="statpearls", research_only=True)
+    index = si.SourcesIndex([src])
+    monkeypatch.setattr(lc, "ROOT", tmp_path / "elsewhere")
+    assert "open_library.py statpearls" in lc.profile_sources(index, research=True)[1][0].reason
+    monkeypatch.setattr(lc, "ROOT", tmp_path)
+
+    def get(url, accept):
+        raise AssertionError("the site is never asked")
+
+    got = lc.read_sources("acute cholecystitis", ["acute cholecystitis"], index, research=True, get=get)
+    first, second = got.documents
+    assert first.citation["title"] == "Acute Cholecystitis" and first.citation["year"] == "2024"
+    assert [t for t, _ in first.sections] == ["Clinical Features"] and second.citation["book"] == "Peptic Ulcer"
 
 
 def test_a_site_is_a_source_by_configuration(tmp_path):

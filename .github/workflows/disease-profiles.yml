@@ -47,6 +47,9 @@ jobs:
             https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/phenotype.hpoa
           curl -sSL --fail -o doid.owl https://purl.obolibrary.org/obo/doid.owl
           curl -sSL --fail -o symp.obo https://purl.obolibrary.org/obo/symp.obo
+      - name: The open books, from the archive of the National Library of Medicine
+        if: github.event.inputs.research == 'true'
+        run: python3 scripts/open_library.py statpearls genereviews
       - name: Pilot
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

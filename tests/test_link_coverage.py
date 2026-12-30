@@ -68,25 +68,15 @@ def test_the_symptoms_of_the_disease_ontology_are_read_from_the_owl_file(tmp_pat
     assert by_name["influenza"] == {"DOID:8469"} and symptoms["DOID:8469"] == 2
 
 
-class _Pages:
-    def __init__(self, pages):
-        self.pages, self.calls = pages, 0
-
-    def json(self, url):
-        if "esearch" in url:
-            return {"esearchresult": {"idlist": ["9"]}}
-        return {"result": {"9": {"chapteraccessionid": "NBK1", "title": "Appendicitis"}}}
-
-    def text(self, url):
-        self.calls += 1
-        return self.pages.get("printable" if "printable" in url else "plain", "")
-
-
-def test_a_chapter_whose_text_was_not_read_is_never_counted_as_one_without_imaging():
-    blocked = lc.statpearls(_Pages({"printable": "<html>Checking your browser before accessing</html>"}), "x")
-    assert blocked["text"] == "blocked" and not blocked["imaging"]
-    page = "<h2>Etiology</h2>...<h2 id='e'>Evaluation</h2><p>CT of the abdomen is the test of choice</p>"
-    read = lc.statpearls(_Pages({"printable": page}), "x")
-    assert read["text"] == "read" and read["imaging"]
-    none = lc.statpearls(_Pages({"plain": "<h2>Etiology</h2> fever"}), "x")
-    assert none["text"] == "no_evaluation_section"
+def test_a_chapter_whose_text_was_not_read_is_never_counted_as_one_without_imaging(tmp_path):
+    assert lc.statpearls(["x"], tmp_path / "none")["text"] == "not_fetched"
+    chapter = ("<book-part-wrapper><book-part><book-part-meta><title-group><title>{}</title></title-group></book-part-meta>"
+               "<body><sec><title>{}</title><p>CT of the abdomen is the test of choice</p></sec></body></book-part>"
+               "</book-part-wrapper>")
+    (tmp_path / "article-1.nxml").write_text(chapter.format("Appendicitis", "Evaluation"))
+    (tmp_path / "article-2.nxml").write_text(chapter.format("Pneumonia", "Etiology"))
+    read = lc.statpearls(["acute appendicitis", "appendicitis"], tmp_path)
+    assert read["text"] == "read" and read["imaging"] and read["chapter"] == "article-1"
+    none = lc.statpearls(["pneumonia"], tmp_path)
+    assert none["text"] == "no_evaluation_section" and not none["imaging"]
+    assert lc.statpearls(["gout"], tmp_path)["chapter"] == ""

@@ -29,27 +29,37 @@ sys.path.insert(0, str(HERE.parent / "src"))
 sys.path.insert(0, str(HERE))
 
 from melampo.memory import disease_profiles as dp  # noqa: E402
-from melampo.memory import library_files as lf  # noqa: E402
 from melampo.memory import literature_connectors as lc  # noqa: E402
 from melampo.memory import sources_index as si  # noqa: E402
 
 COMMON = HERE.parent / "data" / "common_diseases_reference.tsv"
-TEXT_USD = 0.14         # a text read by the two interpreters and judged (34 texts for 4.75 USD, 19 December 2026)
+TEXT_USD = 0.14         # a text read by the two interpreters and judged (34 texts for 4.75 USD, 19 December 2026); a
+#                         text is at most dp.SECTION_CHARACTERS, a word about 6 characters
 
 
 def library(index: si.SourcesIndex) -> list[dict]:
-    """The files of every folder of the index: whether each can be read, and what a disease is looked for in."""
+    """The files of every folder of the index, each read once into the memory of the library: whether it can be read,
+    and what reading the whole of it would cost. An archive of many chapters is one line."""
     out = []
     for s in index.sources:
-        if s.connector != "pdf_folder":
+        if s.connector not in ("pdf_folder", "ncbi_bookshelf"):
             continue
-        for path, meta in lc.PdfFolder(s).files():
-            book = lf.read_book(path)
-            out.append({"source": s.id, "file": path.name, "title": meta["title"], "pages": book.pages,
-                        "words": book.words, "headings": book.headings, "scanned_pages": book.scanned,
-                        "unread_pages": book.unread, "problem": book.problem or (
-                            "no headings: write the pages of each disease in its .yml (parts:), or diseases: when it is on one only"
-                            if not book.headings else "")})
+        source = lc.CONNECTORS[s.connector](s)
+        files = source.files()
+        if not files:
+            continue
+        memory = source.memory(files)
+        rows = memory.documents(source.folder)
+        memory.close()
+        if s.connector == "ncbi_bookshelf":
+            rows = [{"file": f"{len(rows)} chapters", "title": s.title, "problem": "",
+                     **{k: sum(r[k] for r in rows) for k in ("pages", "words", "headings", "scanned", "unread")}}]
+        out += [{"source": s.id, "file": Path(r["file"]).name, "title": r["title"], "pages": r["pages"],
+                 "words": r["words"], "headings": r["headings"], "scanned_pages": r["scanned"],
+                 "unread_pages": r["unread"], "whole_usd": round(r["words"] * 6 / dp.SECTION_CHARACTERS * TEXT_USD, 2),
+                 "problem": r["problem"] or ("" if r["headings"] else
+                                             "no headings: read by its passages (or write parts: in its .yml)")}
+                for r in rows]
     return out
 
 
@@ -111,9 +121,9 @@ def known(curated: Path | None) -> dict[str, tuple[int, int]]:
 def markdown(found: list[dict], files: list[dict], research: bool) -> str:
     out = ["# What the sources give (no model, no cost)", ""]
     if files:
-        out += ["## The files of the library", "", "| File | Pages | Headings | Scanned | Problem |", "|---|---|---|---|---|"]
-        out += [f"| {f['title']} ({f['file']}) | {f['pages']} | {f['headings']} | {f['scanned_pages']} | "
-                f"{f['problem'] or 'none'} |" for f in files] + [""]
+        out += ["## The files of the library", "", "| File | Pages | Words | Headings | Scanned | Reading all of it, USD | Problem |", "|---|---|---|---|---|---|---|"]
+        out += [f"| {f['title']} ({f['file']}) | {f['pages']} | {f['words']} | {f['headings']} | {f['scanned_pages']} | "
+                f"about {f['whole_usd']} | {f['problem'] or 'none'} |" for f in files] + [""]
     if found:
         sources = sorted({s for r in found for s in r["per_source"]})
         out += [f"## The diseases ({'research and open' if research else 'open'} sources)", "",

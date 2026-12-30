@@ -7,7 +7,7 @@ with its page and, when it is a heading, its level; a disease is looked for in t
 part under that heading, up to the next heading of the same level, its sections on the presentation, the examination,
 the laboratory and the imaging first.
 
-Formats: PDF (its text and the size of its characters, through poppler; its bookmarks when it has them; a page without
+Formats: the archive of the National Library of Medicine (``.nxml``), PDF (its text and the size of its characters, through poppler; its bookmarks when it has them; a page without
 text is a scan, read by ``tesseract`` when it is installed), EPUB, Word (.docx), HTML, Markdown, plain text. A file
 that cannot be read says why (``Book.problem``): it is never skipped in silence.
 
@@ -37,9 +37,9 @@ from xml.etree import ElementTree as ET
 from . import disease_profiles as dp
 from .sources_index import ROOT
 
-FORMATS = (".pdf", ".epub", ".docx", ".html", ".htm", ".md", ".txt")
+FORMATS = (".pdf", ".epub", ".docx", ".html", ".htm", ".md", ".txt", ".nxml")
 CACHE = ROOT / "data" / "private" / "library_cache"
-VERSION = "2"                 # of the reading: a change reads the files again
+VERSION = "3"                 # of the reading: a change reads the files again
 LEAST = 200                   # characters under a heading: fewer are a table of contents or an index, not a text
 # the Italian headings beside ``dp.SECTION_WORDS`` and ``dp.SECTION_EXCLUDED`` (English)
 CLINICAL_IT = re.compile(r"\b(clinic[aoi]|sintom\w*|segn[io]|manifestazion\w*|presentazione|diagnos\w*|esam[ei]|"
@@ -75,6 +75,7 @@ class Book:
     scanned: int = 0          # pages read by recognition of the characters
     unread: int = 0           # pages without text that could not be recognised
     problem: str = ""         # why the file gives nothing
+    year: str = ""            # of its first publication, when the file says it
 
     @property
     def words(self) -> int:
@@ -134,7 +135,7 @@ def read_book(path: Path, cache: Path | None = None) -> Book:
             book = Book(path.stem, problem=f"cannot be read: {type(error).__name__}: {error}"[:200])
         if not book.problem and not book.lines:
             book.problem = "no text found"
-        if not book.problem:
+        if not book.problem and path.suffix.lower() == ".pdf":      # the others are read in no time
             kept.parent.mkdir(parents=True, exist_ok=True)
             data = {**asdict(book), "lines": [[x.page, x.text, x.level] for x in book.lines]}
             kept.write_bytes(gzip.compress(json.dumps(data, ensure_ascii=False).encode("utf-8")))
@@ -501,8 +502,39 @@ def _docx(path: Path) -> Book:
     return Book(path.stem, pages=1, lines=lines)
 
 
+def _nxml(path: Path) -> Book:
+    """A chapter or an article of the National Library of Medicine's archive (BITS, JATS): its sections with their
+    depth; not its references."""
+    root = ET.fromstring(path.read_bytes())
+
+    def words(e: ET.Element | None) -> str:
+        return " ".join("".join(e.itertext()).split()) if e is not None else ""
+
+    title = next((t for t in (words(root.find(x)) for x in (
+        ".//book-part-meta//title", ".//article-meta//article-title", ".//book-meta//book-title")) if t), path.stem)
+    years = [y for y in (d.findtext("year") or "" for d in root.iter() if d.tag in ("pub-date", "date"))
+             if re.fullmatch(r"(19|20)\d\d", y)]
+    lines: list[Line] = []
+
+    def walk(e: ET.Element, depth: int) -> None:
+        for child in e:
+            if child.tag == "sec":
+                walk(child, depth + 1)
+            elif child.tag == "title":
+                if depth and words(child):
+                    lines.append(Line(1, words(child), depth))
+            elif child.tag in ("p", "td", "th", "caption"):
+                if words(child):
+                    lines.append(Line(1, words(child)))
+            elif child.tag not in ("ref-list", "back", "front", "book-part-meta", "book-meta", "article-meta", "sec-meta"):
+                walk(child, depth)
+
+    walk(root, 0)
+    return Book(title, pages=1, lines=lines, year=min(years, default=""))
+
+
 _READERS: dict[str, Callable[[Path], Book]] = {".pdf": _pdf, ".epub": _epub, ".docx": _docx, ".html": _html,
-                                               ".htm": _html, ".md": _plain, ".txt": _plain}
+                                               ".htm": _html, ".md": _plain, ".txt": _plain, ".nxml": _nxml}
 
 
 # -- the part of a book on a disease ---------------------------------------------------------------------------------

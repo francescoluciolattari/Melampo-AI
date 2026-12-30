@@ -334,15 +334,36 @@ documento il cui titolo non nominava la malattia in inglese, anche quando l'indi
 | Springer Nature, accesso aperto | una chiave gratuita, `SPRINGER_API_KEY` | secondo la licenza di ogni articolo |
 | Elsevier | una chiave e i diritti di un abbonato, `ELSEVIER_API_KEY`, `ELSEVIER_INSTTOKEN` | solo ricerca |
 
-In un libro la malattia si cerca nei titoli (i segnalibri del PDF, la grandezza e il peso dei suoi caratteri, gli stili
-di un documento), con i suoi nomi in inglese e in italiano (MONDO, Wikidata); si legge la parte sotto il suo titolo, fino
-al titolo successivo dello stesso livello, prima le sezioni su presentazione, esame obiettivo, laboratorio e immagini. La
-citazione dice il libro e le pagine del file. Ciò che si è letto di un file resta, con la sua impronta, in
-`data/private/library_cache`. Un file che non si può leggere dice perché (password, DRM, nessun testo, nessun titolo).
+**Di un libro si legge ogni parola (30 dicembre 2026).** Una malattia si cercava solo nei titoli; ma un trattato ne parla
+anche nella diagnosi differenziale di un'altra, nel capitolo di un sintomo, in una tabella. Ora ogni file si legge una
+volta, per intero, e si conserva passaggio per passaggio, con i titoli sotto cui sta e le sue pagine, nella **memoria della
+libreria** (`memory/library_memory.py`: un solo file SQLite con un indice di tutto il testo,
+`data/private/library_memory.sqlite`). Una malattia si trova ovunque sia scritto uno dei suoi nomi, in inglese o in
+italiano (MONDO, Wikidata). Di un libro gli interpreti leggono prima la parte sotto il titolo della malattia (i segnalibri
+del PDF, la grandezza e il peso dei caratteri, gli stili di un documento), poi gli altri passaggi che la nominano, prima
+quelli che la nominano di più, fino alla lunghezza di un testo (24.000 caratteri); la citazione dice il libro e le pagine.
+Un indice analitico e una bibliografia non si leggono.
+
+La memoria sta fuori dai modelli, di proposito. Dura, è la stessa per ogni interprete e per quelli che li sostituiranno, e
+ogni frase conserva il suo libro e la sua pagina. Un modello addestrato sui libri non conserverebbe niente di questo,
+potrebbe riscriverne le frasi a memoria, e andrebbe riaddestrato a ogni cambio di modello. Ciò che gli interpreti
+capiscono dei passaggi, verificato dai giudici, entra nei profili delle malattie: è la seconda memoria, quella con cui
+Melampo ragiona. Un passaggio già letto non si paga di nuovo (`--resume`). Un file che non si può leggere dice perché
+(password, DRM, nessun testo).
+
+**StatPearls e GeneReviews dall'archivio ufficiale (corretto il 30 dicembre 2026).** I loro capitoli si prendevano dalle
+pagine di NCBI Bookshelf, che non lo consente ai programmi. Ora si leggono dall'archivio che la National Library of
+Medicine offre per questo (`scripts/open_library.py`), che contiene anche gli altri libri ad accesso aperto.
 
 **Provare una fonte non costa niente.** `scripts/sources_check.py` (workflow `sources-check`, il pulsante della maschera)
 dice che cosa dà ogni fonte per una malattia, o perché non dà niente, senza nessun modello; con `--common`, per le
 malattie comuni, la coda della loro revisione e il suo costo.
+
+**Che cosa consente ogni fonte** è stato letto sulle sue pagine il 30 dicembre 2026 ed è scritto nell'indice, fonte per
+fonte: Cochrane, BMJ Best Practice, DynaMed, Manuale MSD e NICE richiedono una licenza o un permesso; UpToDate e Mayo
+Clinic vietano quest'uso; Radiopaedia non si legge in automatico senza il suo permesso; l'enciclopedia di MedlinePlus è di A.D.A.M.; OpenEvidence è essa stessa un'intelligenza artificiale, non
+una fonte. Le condizioni di Medscape, WebMD, Healthline e Verywell Health non sono state verificate: non se ne legge
+niente. È una lettura delle condizioni, non un parere legale.
 
 **I libri sotto copyright non entrano mai in questo repository**, che è pubblico: nemmeno cifrati (la scelta del 18
 novembre 2026, cambiata), e nemmeno i risultati della loro lettura, perché chiunque può scaricare gli artifact di un
@@ -354,7 +375,9 @@ verificare con un legale prima del prodotto.
 **Limiti.** I connettori di Springer Nature, Elsevier e MedlinePlus e il sito NHS sono provati su risposte costruite a
 mano, non ancora sui servizi veri. Il lettore dei libri è provato su libri costruiti a mano e su otto file veri (tra cui
 un libro scansionato), nessuno dei quali è un trattato di medicina: `sources-check`, o la prova della libreria privata,
-dice per ogni libro quanti titoli ha trovato. Per un libro senza segnalibri né titoli riconoscibili le
+dice per ogni libro quanti titoli ha trovato e quanto costerebbe leggerlo tutto. Un passaggio che descrive una malattia senza
+nominarla non si trova dal nome: lo trova solo un interprete che legge il libro intero. L'archivio della National Library
+of Medicine non è ancora stato scaricato: il suo lettore è provato su capitoli costruiti a mano. Per un libro senza segnalibri né titoli riconoscibili le
 pagine di ogni malattia si scrivono nel suo `.yml` (`parts: {acute cholecystitis: 120-131}`). Un libro scansionato
 richiede circa tre secondi a pagina per processore: 486 pagine, 12 minuti su due.
 
@@ -369,7 +392,7 @@ ricerca.
 | Europe PMC, testi completi CC0 / CC BY / CC BY-SA | sì | sì |
 | Europe PMC, testi completi CC BY-NC / -NC-SA / -NC-ND (collezione non commerciale di PMC, CC BY-NC predefinita di BMJ) | sì, marcati solo ricerca | no |
 | Abstract di PubMed (copyright degli editori) | sì, marcati solo ricerca | no |
-| StatPearls (CC BY-NC-ND) e GeneReviews (Università di Washington: solo ricerca non commerciale, senza modifiche) su NCBI Bookshelf | sì, marcati solo ricerca | no, senza la licenza dell'editore |
+| StatPearls (CC BY-NC-ND) e GeneReviews (Università di Washington: solo ricerca non commerciale, senza modifiche) dall'archivio della National Library of Medicine | sì, marcati solo ricerca | no, senza la licenza dell'editore |
 | Libri di testo (Harrison's, Kumar & Clark, Smith's, radiologia) e riviste in abbonamento | solo dai PDF che Frank possiede legittimamente (``data/private/``, mai committati, oppure il repository privato dell'utente, ``scripts/private_library.sh``), marcati solo ricerca | solo con la licenza dell'editore |
 
 Come funziona: ``disease_review.py --research`` legge le fonti solo ricerca dell'indice (``data/reference/

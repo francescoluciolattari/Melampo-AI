@@ -19,7 +19,8 @@ The connectors:
 
 * ``europe_pmc_reviews``: open reviews and guidelines of Europe PMC (CC BY, CC0), their clinical sections;
 * ``pubmed_abstracts``: PubMed abstracts on the disease's presentation and diagnosis (research only);
-* ``ncbi_bookshelf``: the chapter of a Bookshelf book on the disease (StatPearls by default: research only);
+* ``ncbi_bookshelf``: a book of the National Library of Medicine's archive (StatPearls by default: research only), from
+  its archive, never from its pages;
 * ``documents``: the documents the index lists (``kind: document``) by PMCID, PMID, DOI or address, read for the
   diseases they name (``diseases:``) or whose title names them: a source added by its link;
 * ``pdf_folder``: the files of a folder (``path:``; PDF, EPUB, Word, HTML, text), a publication, a chapter or a whole
@@ -51,6 +52,7 @@ from typing import Any
 
 from . import disease_profiles as dp
 from . import library_files as lf
+from . import library_memory as lm
 from .sources_index import ROOT, Source, SourcesIndex
 
 EPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest"
@@ -222,38 +224,6 @@ def pubmed_articles(xml: str) -> list[tuple[str, str, str, str, str]]:
     return out
 
 
-class NcbiBookshelf(Connector):
-    """The chapter of a Bookshelf book (``query``: the book, StatPearls by default) whose title is the disease, its
-    sections on history, examination and evaluation."""
-
-    name = "ncbi_bookshelf"
-    # StatPearls' sections, and GeneReviews' (18 December 2026): its suggestive findings, clinical description,
-    # genotype-phenotype correlations and differential diagnosis
-    SECTIONS = ("History and Physical", "Evaluation", "Clinical Features", "Presentation", "Diagnosis",
-                "Suggestive Findings", "Clinical Description", "Clinical Characteristics",
-                "Genotype-Phenotype Correlations", "Differential Diagnosis")
-
-    def documents(self, disease: str, words: Iterable[str]) -> list[Document]:
-        book = self.source.query or "statpearls"
-        q = {"db": "books", "term": f'{book}[book] AND "{disease}"[title]', "retmode": "json",
-             "retmax": self.limit}
-        ids = _json(self.get(f"{EUTILS}/esearch.fcgi?{urllib.parse.urlencode(q)}", "application/json")).get(
-            "esearchresult", {}).get("idlist", [])
-        out = []
-        for uid in ids[: self.limit]:
-            doc = _json(self.get(f"{EUTILS}/esummary.fcgi?db=books&retmode=json&id={uid}", "application/json")).get(
-                "result", {}).get(uid, {})
-            nbk = doc.get("chapteraccessionid") or doc.get("accessionid") or ""
-            page = self.get(f"https://www.ncbi.nlm.nih.gov/books/{nbk}/?report=printable", "text/html") if nbk else ""
-            sections = dp.html_sections(page, self.SECTIONS)
-            if sections:
-                # the year of the chapter (its first posting), so that a bench can leave out what came after its case
-                year = (re.search(r"\d{4}", str(doc.get("pubdate") or doc.get("epubdate") or "")) or [""])[0]
-                out.append(Document(self.citation(id=nbk, title=doc.get("title", ""), licence=self.source.licence,
-                                                  source=self.source.title, year=year), sections))
-        return out
-
-
 def title_names(title: str, names: Iterable[str]) -> bool:
     """The title names the disease by one of its names, word for word (punctuation and case aside). 19 December
     2026: Europe PMC's TITLE:"Niemann-Pick disease type A" drops the one-letter word and returned four reviews of
@@ -372,8 +342,9 @@ class Documents(Connector):
 
 class PdfFolder(Connector):
     """The files of a folder and of the folders in it (``path:``; ``data/private/pdfs`` by default, never committed):
-    PDF, EPUB, Word, HTML, text. A file whose title or whose ``.yml`` names the disease is a document on it, read as
-    one; in any other -- a textbook -- the parts whose heading is the disease are read, each with its pages. A
+    PDF, EPUB, Word, HTML, text. Every file is kept whole in the memory of the library (``library_memory.py``). A file
+    whose title or whose ``.yml`` names the disease is a document on it, read as one; of any other -- a textbook -- the
+    parts whose heading is the disease are read, then every other passage that names it, each with its pages. A
     ``.yml`` beside the file (same name) gives its citation: title, identifier (PMID, DOI, ISBN and page), licence,
     year, diseases. Without it the file name is the title. For a book whose headings cannot be recognised, ``parts``
     says the pages of the file for each disease (``parts: {acute cholecystitis: 120-131}``)."""
@@ -387,6 +358,7 @@ class PdfFolder(Connector):
         return folder if folder.is_absolute() else ROOT / folder
 
     def files(self) -> list[tuple[Path, dict[str, Any]]]:
+        """The files with what their ``.yml`` says of them."""
         import yaml
 
         out = []
@@ -395,35 +367,101 @@ class PdfFolder(Connector):
                 continue
             beside = path.with_suffix(".yml")
             meta = yaml.safe_load(beside.read_text("utf-8")) if beside.exists() else {}
-            meta = meta if isinstance(meta, dict) else {}
-            out.append((path, {**meta, "title": str(meta.get("title") or path.stem.replace("_", " "))}))
+            out.append((path, meta if isinstance(meta, dict) else {}))
         return out
+
+    def memory(self, files: list[tuple[Path, dict[str, Any]]] | None = None) -> lm.LibraryMemory:
+        """The memory of the library, with this folder's files as they are now."""
+        memory = lm.LibraryMemory()
+        memory.keep(self.folder, [(p, str(m.get("title") or "" if p.suffix.lower() in (".nxml", ".epub", ".html", ".htm")
+                                       else m.get("title") or p.stem.replace("_", " ")))
+                                  for p, m in (files if files is not None else self.files())])
+        return memory
 
     def documents(self, disease: str, words: Iterable[str]) -> list[Document]:
         words = list(words)
+        files = self.files()
+        if not files:
+            return []
+        memory = self.memory(files)
+        try:
+            kept = {d["file"]: d for d in memory.documents(self.folder)}
+            found: dict[str, list[lm.Passage]] = {}
+            for p in memory.find([disease, *words], self.folder):
+                found.setdefault(p.file, []).append(p)
+        finally:
+            memory.close()
+
+        def on_it(item: tuple[Path, dict[str, Any]]) -> bool:
+            path, meta = item
+            return bool(meta.get("parts")) or about(words, kept[str(path)]["title"], meta.get("diseases") or [])
+
+        def rank(item: tuple[Path, dict[str, Any]]) -> tuple[bool, bool, int]:
+            here = found.get(str(item[0]), [])
+            return (not on_it(item), not any(lm.mentions(p.heading, words) for p in here), -sum(p.mentions for p in here))
+
+        # the documents on the disease, the books with a part on it, then those that speak of it elsewhere
+        chosen = sorted((x for x in files if str(x[0]) in found or on_it(x)), key=rank)
         out: list[Document] = []
-        for path, meta in self.files():
+        for path, meta in chosen:
             if len(out) >= self.limit:
                 break
-            title = meta["title"]
-            values = {"licence": str(meta.get("licence") or self.source.licence), "year": str(meta.get("year") or ""),
-                      "file": path.name, "about": disease}
-            ident = str(meta.get("identifier") or path.name)
-            book = lf.read_book(path)
-            given = lf.given_parts(book, words, meta.get("parts"))
-            parts = given or lf.parts_on(book, words)
-            if not given and about(words, title, meta.get("diseases") or []):
-                sections = lf.whole(book) or clinical_sections(book.text, title)
-                if sections:
-                    out.append(Document(self.citation(id=ident, title=title, **values), sections))
-                continue
-            for part in parts:
-                pages = str(part.first_page) if part.first_page == part.last_page else \
-                    f"{part.first_page}-{part.last_page}"
-                out.append(Document(self.citation(id=f"{ident}, p. {pages}" if book.pages > 1 else
-                                                  f"{ident}, {part.heading}", title=part.heading, book=title,
-                                                  pages=pages, **values), part.sections))
+            out += self.read(path, meta, kept[str(path)], found.get(str(path), []), disease, words)
         return out[: self.limit]
+
+    def read(self, path: Path, meta: dict[str, Any], kept: dict[str, Any], found: list[lm.Passage], disease: str,
+             words: list[str]) -> list[Document]:
+        """What a file says of a disease: all of it when it is a document on it; in a book, the parts under its
+        heading, then the other passages that name it."""
+        title = kept["title"]
+        values = {"licence": str(meta.get("licence") or self.source.licence), "file": path.name, "about": disease,
+                  "year": str(meta.get("year") or kept["year"] or "")}
+        ident = str(meta.get("identifier") or path.name)
+        book = lf.read_book(path)
+        given = lf.given_parts(book, words, meta.get("parts"))
+        if not given and about(words, title, meta.get("diseases") or []):
+            sections = lf.whole(book) or clinical_sections(book.text, title)
+            return [Document(self.citation(id=ident, title=title, **values), sections)] if sections else []
+        out, parts = [], given or lf.parts_on(book, words)
+        for part in parts:
+            pages = _pages(part.first_page, part.last_page)
+            out.append(Document(self.citation(id=f"{ident}, p. {pages}" if book.pages > 1 else f"{ident}, {part.heading}",
+                                              title=part.heading, book=title, pages=pages, **values), part.sections))
+        elsewhere, used = [], 0
+        for p in found:
+            if used >= dp.SECTION_CHARACTERS:
+                break
+            if any(p.first_page <= part.last_page and part.first_page <= p.last_page and (
+                    given or part.heading in p.heading) for part in parts):         # read with its part
+                continue
+            text = p.text[: dp.SECTION_CHARACTERS - used]
+            used += len(text)
+            elsewhere.append((p, text))
+        if elsewhere:
+            elsewhere.sort(key=lambda x: (x[0].first_page, x[0].last_page))
+            pages = ", ".join(dict.fromkeys(_pages(p.first_page, p.last_page) for p, _ in elsewhere))
+            out.append(Document(self.citation(
+                id=f"{ident}, p. {pages}" if book.pages > 1 else ident, title=f"{title}: the passages on {disease}",
+                book=title, pages=pages, **values),
+                [(f"{p.heading or title} (p. {_pages(p.first_page, p.last_page)})", text) for p, text in elsewhere]))
+        return out
+
+
+def _pages(first: int, last: int) -> str:
+    return str(first) if first == last else f"{first}-{last}"
+
+
+class NcbiBookshelf(PdfFolder):
+    """A book of the National Library of Medicine's archive (``query``: ``statpearls``, ``genereviews``, or the NBK
+    number of any other of its open-access subset), read from the archive the library offers for this
+    (``scripts/open_library.py``). Until 30 December 2026 its chapters were taken from the pages of the site, which
+    the library does not allow to automated processes (ncbi.nlm.nih.gov/books/about/copyright): corrected."""
+
+    name = "ncbi_bookshelf"
+
+    @property
+    def folder(self) -> Path:
+        return ROOT / "data" / "private" / "litarch" / (self.source.query or "statpearls").lower()
 
 
 class Website(Connector):
@@ -648,6 +686,9 @@ def profile_sources(index: SourcesIndex, research: bool = False) -> tuple[list[S
             skipped.append(Skipped(s.id, f"status {s.status}: {s.how_to_reach or 'not reachable now'}"))
         elif s.research_only and not research:
             skipped.append(Skipped(s.id, "research only: read with --research"))
+        elif s.connector == "ncbi_bookshelf" and not NcbiBookshelf(s).folder.is_dir():
+            skipped.append(Skipped(s.id, "its archive is not on this computer: python3 scripts/open_library.py "
+                                         f"{s.query or 'statpearls'}"))
         elif s.connector == "website" and not s.research_only and not dp.open_for_use(s.licence):
             skipped.append(Skipped(s.id, f"licence {s.licence or '(none)'} not open: mark it as research only"))
         elif (key := CONNECTORS[s.connector].key_name(s)) and not os.environ.get(key, "").strip():
