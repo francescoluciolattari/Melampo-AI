@@ -200,7 +200,13 @@ Il testo di un paziente va solo agli interpreti di questa macchina (`report_rout
 `local_only`; `read_text` rifiuta ogni altro); una pubblicazione può andare su OpenRouter. Lo stesso concetto si
 incontra nel grafo del caso e nel profilo: un reperto e una manifestazione con lo stesso concetto del tesauro si
 corrispondono come due con lo stesso codice HPO. Una scheda su cui gli interpreti non concordano entra nel grafo
-del caso come reperto affermato con incertezza (dubbio, mai deciso). Quando un interprete non dà una lettura
+del caso come reperto affermato con incertezza (dubbio, mai deciso). **Il dubbio vale per ciò di cui si dubita** (31
+dicembre 2026, decisione del proprietario, `clinical.case_graph_builder.DETAIL_DOUBTS`): quando entrambi leggono che il
+paziente ha il reperto, e differiscono sul lato, sul metodo con cui è stato visto, sul valore, sulla parte del referto o
+sul fatto che sia un problema, quel dettaglio resta vuoto e in dubbio e va a una persona, e il reperto conta per ciò che
+entrambi leggono uguale; prima non pesava nulla. Un dubbio sul fatto che il paziente lo abbia, su quando, su di chi sia,
+sulla sua interpretazione, un reperto letto da uno solo, una contraddizione, un titolo che contraddice entrambi: il
+reperto è in dubbio, come prima. Quando un interprete non dà una lettura
 (una risposta interrotta non è una lettura: non si conserva, e il riepilogo lo dice), di quel testo nulla è
 concordato né codificato, e in un tesauro entrano solo etichette che nominano almeno due interpreti (25 novembre
 2026, dopo il quinto run). Un campo che ogni scheda deve dare (categoria, specifico, metodo, parte; la natura di una pubblicazione) che una lettura
@@ -619,18 +625,22 @@ della conoscenza, e solo quando il contenuto è cambiato (la sua impronta): un p
 nessuna. Contiene `knowledge.db` (il grafo, pronto, in FalkorDBLite), i file da cui è costruito (profili, nomi,
 esami, punteggi, curve, le misure da cui si calcolano i pesi, il giorno di ogni revisione, i registri di letture e
 verdetti; i testi letti non si pubblicano: un abstract o un testo intero appartiene ai suoi autori), `changes.md`
-(che cosa è cambiato, patologia per patologia) e `version.json`. Ogni trimestre (e a mano) `disease-review-update` scarica
+(che cosa è cambiato, patologia per patologia) e `version.json`. `disease-review-update`, **per ora avviato solo a mano** (nota sotto), scarica
 l'ultima Release, rivede ogni patologia su ciò che è stato pubblicato dal giorno della sua ultima revisione, con lo
 stesso metodo, senza saturazione (si legge ogni testo nuovo), ricalcola i pesi su tutte le misure, vecchie e nuove,
 e crea una nuova Release se qualcosa è cambiato. Prende il posto dell'aggiornamento giornaliero della letteratura su
 `main`, spento lo stesso giorno (si può ancora lanciare a mano).
 
-**Nota (26 novembre 2026): trimestrale, per ora.** Per decisione del proprietario la spesa su OpenRouter resta
-entro 5 USD, quindi l'aggiornamento non gira più ogni lunedì (lo faceva con fino a 2 USD a settimana): gira il 1°
-gennaio, aprile, luglio e ottobre, e ogni volta che lo si lancia a mano ("Run workflow" o
-`gh workflow run disease-review-update.yml -f budget=...`). Un testo pubblicato dopo l'ultima revisione di una
-patologia aspetta il run successivo; non si perde nulla, perché ogni revisione riparte dal giorno in cui è finita
-l'ultima. Per tornare settimanale: il cron di `.github/workflows/disease-review-update.yml` di nuovo a `17 3 * * 1`.
+**⚠ Da riattivare: l'aggiornamento periodico della conoscenza (31 dicembre 2026).** Per decisione del proprietario
+`disease-review-update` parte solo a mano, per il momento: il credito su OpenRouter è poco, e ciò che spende lo avvia una
+persona. Girava ogni lunedì fino al 26 novembre 2026, poi ogni trimestre. **Finché è spento la conoscenza delle malattie
+non si rinnova da sola.** Che cosa continua, gratis, ogni lunedì: `evidence-memory` controlla che cosa è stato ritirato o
+sostituito e conta che cosa è uscito dopo l'ultima revisione di ogni malattia. Aspettando non si perde nulla: ogni
+revisione riparte dal giorno in cui è finita l'ultima, ma più si aspetta, più c'è da leggere e da pagare.
+**Che cosa fare quando c'è credito**: rimettere il controllo, ogni mese o ogni trimestre, togliendo il "#" da `schedule` e
+dal `cron` scelto in `.github/workflows/disease-review-update.yml` (sono scritti tutti e due lì), e togliere questo avviso
+qui e dove quel file indica. A mano, intanto: "Run workflow", oppure
+`gh workflow run disease-review-update.yml -f budget=...`.
 
 **Il grafo della conoscenza (22 novembre 2026).** La diagnosi legge la conoscenza come grafo
 (`memory/disease_knowledge_graph.py`): `(:KVersion)<-[:IN]-(:KDisease)-[:SHOWS {frequenza, sensibilità,

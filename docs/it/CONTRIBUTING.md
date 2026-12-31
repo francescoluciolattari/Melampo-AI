@@ -79,7 +79,7 @@ modelli a pagamento o scarica dati grandi.
 | `sample-reading` | la procedura unica sui referti di un campione pubblico (RaTE-NER Radiopaedia), con la conoscenza del lettore di Kintsch (input `knowledge`), dal referto `start` dell'estrazione; il suo output va alla maschera dell'output (dal 9 dicembre 2026) | manuale |
 | `disease-review` | la revisione sistematica delle malattie nominate, con la procedura unica di lettura; pubblica una Release della conoscenza quando il contenuto cambia (input `publish`) | manuale |
 | `evidence-memory` | la memoria delle prove: impara, chiede a PubMed e Crossref ritrattazioni e nuove edizioni, controlla ogni conclusione, conta ciò che è uscito dopo; nessun modello, nessuna chiave, nessun costo | ogni lunedì e a mano |
-| `disease-review-update` | la stessa, solo ciò che è uscito dopo l'ultima revisione di ogni malattia, dall'ultima Release | solo a mano dal 30 dicembre 2026: ciò che spende lo avvia una persona |
+| `disease-review-update` | la stessa, solo ciò che è uscito dopo l'ultima revisione di ogni malattia, dall'ultima Release | **solo a mano, per ora: DA RIATTIVARE**, ogni mese o ogni trimestre, quando c'è credito (ARCHITECTURE, "Da riattivare"; dal 30 dicembre 2026) |
 | `literature-reader-bench`, `reference-sources`, `sources-index`, `source-coverage`, `link-coverage` | i lettori della letteratura, la libreria dei riferimenti e l'indice delle fonti | manuale |
 | `disease-profiles`, `disease-frequencies`, `drug-sources` | i profili curati, le frequenze dei primi run, la cache locale dei farmaci | manuale |
 

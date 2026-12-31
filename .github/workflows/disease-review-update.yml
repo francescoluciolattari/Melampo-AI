@@ -5,10 +5,18 @@ name: disease-review-update
 # two readers, two judges); its weights are computed again on every measure, old and new; a new knowledge Release
 # is made only when the knowledge changed. No saturation is set for the update: every new text is read
 # (saturation 0). The budget stops it; the next run resumes. A push or a merge of code never runs this.
-# Only by hand (30 December 2026, the owner's decision: what spends is started by a person; it ran every quarter, and every
-# Monday before 26 November 2026). What there is to read, and its cost, is said every Monday, free, by evidence-memory.
+#
+# TO BE REACTIVATED: STARTED ONLY BY HAND, FOR NOW (30-31 December 2026, the owner's decision: what spends is started by a
+# person while the credit is short; it ran every quarter, and every Monday before 26 November 2026). While it is off
+# the knowledge of the diseases does NOT renew itself: evidence-memory says every Monday, free, what was published
+# since. When there is credit, put the check back, every month or every quarter: the two lines "schedule" and "cron" of
+# the choice made, without "#", under "on:"; and correct docs/*/ARCHITECTURE.md ("To be reactivated"), docs/*/CONTRIBUTING.md
+# (the table of the workflows), README.md, the summary of evidence-memory.yml and the map.
 
 on:
+  # schedule:
+  #   - cron: "17 3 1 * *"          # every month: the 1st, 03:17 UTC
+  #   - cron: "17 3 1 1,4,7,10 *"   # or every quarter: 1 January, April, July, October, 03:17 UTC
   workflow_dispatch:
     inputs:
       models:

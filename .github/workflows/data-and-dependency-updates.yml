@@ -21,7 +21,7 @@ on:
     # each no-op still costs a checkout of a 130 MB data set.
     - cron: "0 6 * * 1"
     # The daily literature refresh (05:00 UTC) was switched off on 22 November 2026 by the owner's choice: the
-    # literature of the diseases is now reviewed every week by disease-review-update, with sentences, judges and
+    # literature of the diseases is now reviewed by disease-review-update (only by hand for now: to be reactivated), with sentences, judges and
     # versioned profiles, as knowledge Releases; the index this job filled was not read by the diagnosis, and its
     # daily commit to main made every delivery diverge. The job can still be run by hand (check_literature).
   workflow_dispatch:

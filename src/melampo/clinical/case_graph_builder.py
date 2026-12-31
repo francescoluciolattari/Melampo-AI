@@ -106,14 +106,32 @@ def add_report(graph: cg.CaseGraph, document_id: str, text: str, reading: dict[s
     return out
 
 
+# What a finding is told with, not whether the patient has it (31 December 2026, the owner's decision): a doubt on one of
+# these stays on it -- the field is empty, the doubt is in the details and goes to a person -- and the finding counts
+# for what both interpreters read alike. Every other doubt is on the finding itself (its state, when, whose, its
+# interpretation, its being read by one alone, two statements that contradict each other, a defect of the text, a
+# heading that contradicts both: "suspected appendicitis" under QUESTION, read by both as found, is not a detail). A
+# doubt with a name not written here is on the finding: a new one is never taken for a detail by omission.
+DETAIL_DOUBTS = frozenset({"side", "observed_by", "value", "threshold", "part", "problem", "checked:side",
+                           "checked:value", "checked:threshold"})
+
+
+def doubts_the_finding(doubt: str) -> bool:
+    """Whether a card's doubt makes the finding itself uncertain. A field one interpreter did not give and the other
+    did (``_given_by_one``) is kept in the details since 26 November 2026."""
+    return not doubt.endswith("_given_by_one") and doubt not in DETAIL_DOUBTS
+
+
 def add_cards(graph: cg.CaseGraph, document_id: str, text: str, cards: Iterable[dict[str, Any]], *,
               title: str = "", date: str = "", modality: str = "", exam_areas: Any = None,
               kind: str = "note") -> tuple[list[cg.Finding], list[str]]:
     """One finding per card of the one procedure of reading (``melampo.reading``, 25 November 2026) that is a
     manifestation of the patient: its words the sentence's, its state the interpreters' agreed one, its concept
     the one given afterwards (HPO, or a concept of the thesaurus), its site the lexicon's class when there is one.
-    A card the interpreters did not agree on (a field read differently, a card read by one alone) is a finding
-    stated with uncertainty: principle of doubt, kept and never decided here. A family member's finding is not
+    A card the interpreters did not agree on, in what says whether the patient has it (``doubts_the_finding``) or
+    because one alone read it, is a finding stated with uncertainty: principle of doubt, kept and never decided here.
+    A doubt on a detail (the side, how it was observed, the value, the part of the report, whether it is a problem)
+    stays on the detail. A family member's finding is not
     the patient's: it is left out, and said. What the requester suspects (the question asked, ``part``
     indication, uncertain) is a hypothesized disease, in every text, the pathology report included; the diagnosis's items (TNM, grade, margins), the row of the library a measure was compared with
     and the image side stay in the finding's details (``reading.case_sides``, 27 November 2026); the measure
@@ -183,10 +201,7 @@ def add_cards(graph: cg.CaseGraph, document_id: str, text: str, cards: Iterable[
                                      end=start + len(quote) if start >= 0 else None),
             site=str(card.get("site_code") or ""), site_words=str(card.get("site") or ""),
             polarity=cg.NEGATED if state == "absent" else cg.AFFIRMED,
-            # a field one interpreter did not give and the other did is kept in the details, not a doubt of
-            # the finding (26 November 2026); every other doubt is
-            certainty="uncertain" if state == "uncertain" or [d for d in doubts if not d.endswith("_given_by_one")]
-            else "certain",
+            certainty="uncertain" if state == "uncertain" or any(map(doubts_the_finding, doubts)) else "certain",
             temporality=str(card.get("temporality") or ""), concept=found, date=date, details=details,
             problem=str(card.get("problem") or ""))
         if graph.facts().get(finding.finding_id) is None:

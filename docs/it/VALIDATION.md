@@ -837,6 +837,13 @@ passa si spegne nella diagnosi**: fino ad allora un campo chiuso vale come conco
 Con la ricerca sono stati tolti i suoi banchi (`focused-comparison-bench`, `root-model-bench`); i loro risultati restano
 sopra.
 
+**Il dubbio vale per ciò di cui si dubita (31 dicembre 2026, decisione del proprietario)**: un dubbio su un dettaglio
+(lato, metodo d'esame, valore, parte del referto, se è un problema) non toglie più peso a un reperto che entrambi gli
+interpreti leggono presente o assente. In uso, effetto NON misurato: negli 11 testi del 29 dicembre 8 dei 25 reperti con
+un codice HPO erano in dubbio, 5 dei quali solo per un dettaglio (di tutti gli 80 reperti, 41 e 14). `published-cases` ordina ogni caso anche come prima, sulla
+stessa lettura, senza altro costo (`doubt_on_the_detail_effect`); il criterio è lo stesso, fissato prima del run: con
+questa scelta la malattia documentata non deve scendere in più casi di quanti sale.
+
 ## 6. Limiti noti
 
 - Il codice di un reperto, misurato su corpora non visti (coding-bench, 24 dicembre 2026): 51 codici su 1.017

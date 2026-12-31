@@ -334,3 +334,32 @@ def test_a_measure_against_a_verified_row_becomes_the_manifestation_present_or_a
                  {"rep-1": "Milza nei limiti, diametro longitudinale 10 cm."})
     state = assess(spleno, normal)
     assert (state.state, state.basis) == (cg.ABSENT, cg.MEASURED)
+
+
+def _card_with(doubts, **fields):
+    return {"words": "Versamento pleurico", "name": "pleural effusion", "category": "manifestation", "specific": True,
+            "side": "right", "observed_by": "imaging", "state": "present", "temporality": "current",
+            "subject": "patient", "quote": "Versamento pleurico.", "part": "findings", "problem": "yes",
+            "concept": {"system": "HPO", "code": "HP:0002202"}, **fields, "doubts": doubts}
+
+
+@pytest.mark.parametrize("doubts, state", [
+    ([], cg.PRESENT), (["side"], cg.PRESENT), (["observed_by", "side"], cg.PRESENT), (["value", "threshold"], cg.PRESENT),
+    (["part"], cg.PRESENT), (["problem"], cg.PRESENT), (["checked:side"], cg.PRESENT), (["side_given_by_one"], cg.PRESENT),
+    (["state"], cg.DOUBTFUL), (["temporality"], cg.DOUBTFUL), (["subject"], cg.DOUBTFUL),
+    (["interpretation"], cg.DOUBTFUL), (["one_interpreter"], cg.DOUBTFUL), (["side", "interpretation"], cg.DOUBTFUL),
+    (["report_contradiction"], cg.DOUBTFUL), (["documents_contradiction"], cg.DOUBTFUL), (["text_defect"], cg.DOUBTFUL),
+    (["part_differs_from_heading"], cg.DOUBTFUL), (["a_doubt_of_tomorrow"], cg.DOUBTFUL)])
+def test_a_doubt_holds_for_what_is_in_doubt(doubts, state):
+    """31 December 2026, the owner's decision: a doubt on a detail stays on it, with the finding counted for what both
+    interpreters read alike; a doubt on whether the patient has it makes the finding uncertain, as before."""
+    from melampo.clinical.case_graph_builder import add_cards
+    from melampo.clinical.manifestation_state import assess
+
+    graph = cg.CaseGraph("c")
+    [finding], _ = add_cards(graph, "d", "Versamento pleurico.",
+                             [_card_with(doubts, **{d: None for d in doubts if d in ("side", "state", "observed_by")})])
+    assert assess(cg.Manifestation("m", "pleural effusion", cg.Concept("HPO", "HP:0002202")), graph).state == state
+    assert (finding.details or {}).get("doubts", []) == doubts            # the doubt is never lost
+    if "side" in doubts:
+        assert "side" not in finding.details                              # and the detail is not used

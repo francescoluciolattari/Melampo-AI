@@ -793,6 +793,13 @@ runs. `published-cases` ranks each case with and without it on the same reading,
 is turned off in the diagnosis**: until then a closed field counts as agreed, with both first readings beside it. With
 the search, its benches were removed (`focused-comparison-bench`, `root-model-bench`); their results stay above.
 
+**A doubt holds for what is in doubt (31 December 2026, the owner's decision)**: a doubt on a detail (side, how it was
+observed, value, part of the report, whether it is a problem) no longer takes the weight away from a finding both
+interpreters read as present or absent. In use, its effect NOT measured: in the 11 texts of 29 December 8 of the 25
+findings with an HPO code were in doubt, 5 of them only for a detail (of all 80 findings, 41 and 14). `published-cases` ranks each case also as before, on the
+same reading, at no further cost (`doubt_on_the_detail_effect`); the criterion is the same, fixed before the run: with
+it the documented disease must not fall in more cases than it rises.
+
 ## 6. Known limits
 
 - The code of a finding, measured on corpora not seen (coding-bench, 24 December 2026): 51 codes in 1,017

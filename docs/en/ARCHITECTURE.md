@@ -195,7 +195,12 @@ A patient's text goes only to the interpreters on this machine (`report_router.l
 `local_only`; `read_text` refuses any other); a publication may go to OpenRouter. The same concept meets in the
 graph of the case and in the profile: a finding and a manifestation with the same concept of the thesaurus match
 as two with the same HPO code. A card the interpreters did not agree on enters the graph of the case as a
-finding stated with uncertainty (doubtful, never decided). When an interpreter gives no reading (an answer cut
+finding stated with uncertainty (doubtful, never decided). **A doubt holds for what is in doubt** (31 December 2026,
+the owner's decision, `clinical.case_graph_builder.DETAIL_DOUBTS`): when both read that the patient has the finding, and
+differ on its side, on how it was observed, on its value, on the part of the report or on whether it is a problem, that
+detail stays empty and in doubt and goes to a person, and the finding counts for what both read alike; before, it
+weighed nothing. A doubt on whether the patient has it, on when, on whose it is, on its interpretation, a finding read
+by one alone, a contradiction, a heading that contradicts both: the finding is in doubt, as before. When an interpreter gives no reading (an answer cut
 off is not a reading: it is not kept, and the summary says so), nothing of that text is agreed or coded, and
 only labels that name at least two interpreters enter a thesaurus (25 November 2026, after the fifth run). A
 field every card must give (category, specific, method, part; a publication's nature) that one reading does not give and the other does
@@ -598,17 +603,21 @@ content changed (its hash): a push or a merge of code makes none. It holds `know
 FalkorDBLite), the files it is built from (profiles, names, exams, scores, curves, the measures the weights are
 computed from, the day of each review, the logs of readings and verdicts; the texts read are not published: an
 abstract or a full text belongs to its authors), `changes.md` (what changed, disease by disease) and
-`version.json`. Every quarter (and by hand) `disease-review-update` downloads the latest Release, reviews each disease again on
+`version.json`. `disease-review-update`, **started only by hand for now** (note below), downloads the latest Release, reviews each disease again on
 what was published from the day of its last review, by the same method, with no saturation (every new text is
 read), computes the weights again on every measure, old and new, and makes a new Release if anything changed. It
 takes the place of the daily literature refresh on `main`, switched off the same day (it can still be run by hand).
 
-**Note (26 November 2026): quarterly, for now.** By the owner's decision the spending on OpenRouter is kept
-within 5 USD, so the update no longer runs every Monday (it did with up to 2 USD a week): it runs on the 1st of
-January, April, July and October, and whenever it is started by hand ("Run workflow" or
-`gh workflow run disease-review-update.yml -f budget=...`). A text published since a disease's last review waits
-for the next run; nothing is lost, because each review starts from the day the last one ended. To make it
-weekly again: the cron of `.github/workflows/disease-review-update.yml` back to `17 3 * * 1`.
+**⚠ To be reactivated: the periodic update of the knowledge (31 December 2026).** By the owner's decision
+`disease-review-update` starts only by hand, for the moment: the credit on OpenRouter is short, and what spends is
+started by a person. It ran every Monday until 26 November 2026, then every quarter. **While it is off the knowledge of
+the diseases does not renew itself.** What does go on, free, every Monday: `evidence-memory` checks what was retracted or
+replaced and counts what was published since each disease's last review. Nothing is lost by waiting: each review starts
+from the day the last one ended, but the longer the wait, the more there is to read and to pay.
+**What to do when there is credit**: put the check back, every month or every quarter, by removing the "#" from
+`schedule` and from the chosen `cron` in `.github/workflows/disease-review-update.yml` (both are written there), and take
+this notice away here and where that file says. By hand, meanwhile: "Run workflow", or
+`gh workflow run disease-review-update.yml -f budget=...`.
 
 **The knowledge graph (22 November 2026).** The diagnosis reads the knowledge as a graph
 (`memory/disease_knowledge_graph.py`): `(:KVersion)<-[:IN]-(:KDisease)-[:SHOWS {frequency, sensitivity,

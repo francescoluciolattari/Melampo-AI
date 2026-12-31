@@ -282,6 +282,7 @@ def as_before_the_second_look(graph) -> int:
     again, a state it closed is emptied (a finding without a state is affirmed and uncertain), what one interpreter
     alone had found has no code, and two statements in contrast stand against each other."""
     from melampo.clinical import case_graph as cg
+    from melampo.clinical.case_graph_builder import doubts_the_finding
 
     changed = 0
     for f in graph.findings:
@@ -291,7 +292,7 @@ def as_before_the_second_look(graph) -> int:
             continue
         changed += 1
         details.pop("settled", None)
-        if closed:
+        if any(map(doubts_the_finding, closed)):
             f.certainty = "uncertain"
         if "state" in closed:
             f.polarity = cg.AFFIRMED
@@ -304,6 +305,24 @@ def rank_before_the_second_look(pipeline, disease_id: str, library) -> dict[str,
     got = _diagnosed_again(pipeline, as_before_the_second_look, disease_id, library)
     return {"findings_of_the_second_look": got["changed"], "rank_before_the_second_look": got["rank"],
             **({"before_the_second_look_failed": got["failed"]} if "failed" in got else {})}
+
+
+def as_when_a_detail_doubted_the_finding(graph) -> int:
+    """As before 31 December 2026: a doubt on a detail (``case_graph_builder.DETAIL_DOUBTS``) made the whole finding
+    uncertain, and it weighed nothing."""
+    changed = 0
+    for f in graph.findings:
+        doubts = [d for d in (f.details or {}).get("doubts") or [] if not d.endswith("_given_by_one")]
+        if doubts and f.certainty == "certain":
+            f.certainty = "uncertain"
+            changed += 1
+    return changed
+
+
+def rank_with_details_doubting(pipeline, disease_id: str, library) -> dict[str, Any]:
+    got = _diagnosed_again(pipeline, as_when_a_detail_doubted_the_finding, disease_id, library)
+    return {"findings_with_a_doubted_detail": got["changed"], "rank_with_details_doubting": got["rank"],
+            **({"with_details_doubting_failed": got["failed"]} if "failed" in got else {})}
 
 
 def step_effect(rows: list[dict[str, Any]], step: str = STEP_MEASURED, changed: str = "codes_of_the_step",
@@ -331,12 +350,14 @@ def step_effect(rows: list[dict[str, Any]], step: str = STEP_MEASURED, changed: 
 
 
 def effects(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """The two steps measured on the diagnosis at no further cost: the codes chosen among candidates, and the second
-    look. Fixed before the run: a step with which the documented disease falls in more cases than it rises leaves
+    """The steps measured on the diagnosis at no further cost: the codes chosen among candidates, the second look, and
+    a doubt that holds only for the detail it is on. Fixed before the run: a step with which the documented disease falls in more cases than it rises leaves
     the diagnosis."""
     return {"codes_step_effect": step_effect(rows),
             "second_look_effect": step_effect(rows, "second_look", "findings_of_the_second_look",
-                                              "rank_before_the_second_look")}
+                                              "rank_before_the_second_look"),
+            "doubt_on_the_detail_effect": step_effect(rows, "doubt_on_the_detail", "findings_with_a_doubted_detail",
+                                                      "rank_with_details_doubting")}
 
 
 def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
@@ -360,7 +381,8 @@ def evaluate(case, disease_id: str, library, pipeline) -> dict[str, Any]:
                                       "documented_met")}, "detail": detail,
             "second_look": result.get("second_look") or {},
             **rank_without(pipeline, STEP_MEASURED, disease_id, library),
-            **rank_before_the_second_look(pipeline, disease_id, library)}
+            **rank_before_the_second_look(pipeline, disease_id, library),
+            **rank_with_details_doubting(pipeline, disease_id, library)}
 
 
 def case_detail(graph: dict, disease_id: str, library, ranking: list, ancestors=None) -> dict[str, Any]:

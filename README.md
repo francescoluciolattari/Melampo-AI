@@ -12,6 +12,10 @@ structured differential diagnosis with its evidence, sending to a person every r
 
 > **Research software, not a medical device.** It must not be used to diagnose or treat patients.
 
+> **⚠ To be reactivated.** The periodic update of the knowledge of the diseases (`disease-review-update`) starts only by
+> hand, for now. When there is credit, put it back every month or every quarter: [how](docs/en/ARCHITECTURE.md), "To be
+> reactivated" ([it](docs/it/ARCHITECTURE.md), "Da riattivare").
+
 **Documentation:** [English](docs/en/README.md) · [Italiano](docs/it/README.md)
 
 | | English | Italiano |

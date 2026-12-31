@@ -127,3 +127,16 @@ def test_the_case_is_diagnosed_again_as_the_first_reading_had_left_it():
     rows = [{"status": "evaluated", "findings_of_the_second_look": 2, "rank_case_diagnosis": 3,
              "rank_before_the_second_look": 30}]
     assert pc.effects(rows)["second_look_effect"]["higher_with_it"] == 1
+
+
+def test_the_case_is_diagnosed_again_with_a_detail_doubting_the_finding():
+    graph = cg.CaseGraph("c", documents=[cg.Document("d1", "note")], findings=[
+        cg.Finding(f"d1#{i}", "d1", "x", cg.Provenance("d1", "x"), certainty=certainty, details={"doubts": doubts})
+        for i, (certainty, doubts) in enumerate([("certain", ["side"]), ("certain", ["side_given_by_one"]),
+                                                 ("uncertain", ["state"]), ("certain", [])])]
+        + [cg.Finding("d1#9", "d1", "x", cg.Provenance("d1", "x"), certainty="certain",
+                      details={"second_look": {"closed": ["side"], "left": []}})])
+    assert pc.as_when_a_detail_doubted_the_finding(graph) == 1
+    assert [f.certainty for f in graph.findings] == ["uncertain", "certain", "uncertain", "certain", "certain"]
+    pc.as_before_the_second_look(graph)                 # a side it closed had not doubted the finding
+    assert graph.findings[-1].certainty == "certain"
