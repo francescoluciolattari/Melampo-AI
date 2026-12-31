@@ -66,7 +66,7 @@ run: training (DPO, LoRA: no GPU, no confirmed labels).
 |---|---|---|
 | Document extraction | `data/document_processing.py` | working; without a parser it says `no_text_extracted` |
 | One procedure of reading | `reading/card.py`, `reading/prompt.py`, `reading/knowledge.py`, `reading/agreement.py`, `reading/checks.py`, `reading/reader.py` | working; **first run as development** (60 Radiopaedia reports, 10-12 December 2026), not yet measured by people: the default for the reports (`MELAMPO_REPORT_READER=one`) and the reader of the systematic review; the interpreters are given the Kintsch reader's knowledge and the reader checks the agreed cards; see "One procedure of reading" below |
-| Codes after agreement | `reading/normalize.py` | working: the thesaurus, HPO's own name or exact synonym, or the candidate every interpreter chooses in the sentence among HPO's phenotypic abnormalities (a case's finding: the most specific term it is a kind of, 13 Dec 2026); off until measured (29 Dec 2026): the state of the patient decided with the term, and a finding without a code looked up under other names; the site from the lexicon when its name is exactly one class |
+| Codes after agreement | `reading/normalize.py` | working: the thesaurus, HPO's own name or exact synonym, or the candidate every interpreter chooses in the sentence among HPO's phenotypic abnormalities (a case's finding: the most specific term it is a kind of, 13 Dec 2026); off until measured (29 Dec 2026): the state of the patient decided with the term, and a finding without a code looked up under other names; off until measured (31 Dec 2026, `reader.IN_DOCUMENT`): the whole document in the question, and a code given by a name asked too; the site from the lexicon when its name is exactly one class |
 | Thesaurus | `reading/thesaurus.py` | working: written only from publications, versioned in the knowledge Release and graph |
 | Systematic review per disease | `scripts/disease_review.py`, workflows `disease-review`, `disease-review-update` | working, first runs: PRISMA layers, saturation as a parameter, judges that verify only, weights from measured accuracy, pooled frequency, direction |
 | Versioned knowledge | `scripts/knowledge_release.py`, `memory/disease_knowledge_graph.py` | working: a GitHub pre-release only when the content changes; FalkorDBLite file and FalkorDB graph |
@@ -180,6 +180,18 @@ method, with which interpretation; the name is a label.
    (`clinical.manifestation_state`); otherwise a person gets one question with every sentence. No statement is ever
    changed or dropped. It matters because a finding in doubt weighs nothing in the ranking. A publication is not read
    again: its statements have their two judges.
+   **The reading told back** (`reading.told_back`, 31 December 2026, the owner's idea; built, OFF until measured): the
+   second look starts from a disagreement, and an error both make alike has none. When it is on, after the codes, each
+   agreed finding of a case is set out by the program as a form, one line for each filled field of its card and the term
+   it is filed under, copied as they are (no sentence is composed; no model writes it, so none adds an error or mends
+   one; every combination of the fields is written and read back in a test). Each interpreter first writes what the sentence
+   means in its own words, every abbreviation in full, and only then says whether the statement is the same: a sentence
+   copied would hide the error ("severe MI" given back as "severe MI"). The meanings of an abbreviation come from a
+   published inventory (`data/reference/clinical_abbreviations.tsv.gz`: 15,791 forms, American English), are chosen on
+   the rest of the document, and any other may be written. What the document states and no statement says is asked too.
+   A difference corrects nothing: a field is read again once by both, and closes only when both give again what was
+   there; a different thing, term or abbreviation is the doubt `told_back`; a missing finding enters only when both give
+   its card, otherwise it goes to a person. What it cannot see: an error both make again on the whole document.
 3. **Codes afterwards.** Only the agreed reading is coded (`reading.normalize`): its label in the thesaurus; HPO's
    own name or exact synonym; otherwise the candidates sharing content words are shown to every interpreter with
    the sentence, in one question for the whole text, and the reading is the candidate every one chooses; otherwise, from a publication, a new concept

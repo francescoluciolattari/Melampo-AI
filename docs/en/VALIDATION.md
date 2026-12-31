@@ -800,6 +800,34 @@ findings with an HPO code were in doubt, 5 of them only for a detail (of all 80 
 same reading, at no further cost (`doubt_on_the_detail_effect`); the criterion is the same, fixed before the run: with
 it the documented disease must not fall in more cases than it rises.
 
+**The reading told back (31 December 2026, the owner's idea)**, `reading/told_back.py`: built, OFF, not measured. It is for
+the error both interpreters make alike, which no disagreement shows. That it exists: two models that are both wrong gave
+the same wrong answer 60% of the time on one leaderboard (Kim et al., ICML 2025); of the 266 codes both
+chose alike 2 were wrong for both judges and 10 in doubt (24-25 December). **Criteria, fixed before any run** (`directives-bench`, mode *told-back*, on the readings of *form*,
+already paid): about one finding in three altered on purpose -- 24 altered, 38 as they were on the 11 texts of 29
+December, 8 findings left out -- of the altered, those at least one interpreter does not find the same, 95% lower bound over
+80%; false alarms among the others (an objection to a statement Gemma finds right), 95% upper bound under 20%: a false alarm
+is read again, at worst it is a doubt. **What a pass will not say**: an altered statement is an error the interpreters do not
+hold themselves. Apart, and too few for a criterion, there are the 7 codes both judges found wrong: 5 the program
+had given by the name alone ("weakness", a synonym of Asthenia), 2 both interpreters had chosen. Each is asked on its whole
+note, with the right ones of as many other notes (corrected on 31 December, before any run: they were asked on the sentence
+alone, and all called the interpreters'). Before it is turned on, its
+effect on the diagnosis is measured as for the second look. The inventory of abbreviations is American English: an Italian
+abbreviation it does not know is asked without a list.
+
+**The context in every question (31 December 2026, the owner: the context is always part of it, in the reading, in the
+interpretation and in the check)**, `reading/reader.py` (`IN_DOCUMENT`): built, OFF, not measured. An interpreter does not
+remember what it has read: each question stands alone. The first reading, the second look and the reading told back carry
+the whole document; two steps did not: the comparison of the two readings and the choice of the code carried the finding and
+its sentence, and a code given by a name (HPO's, or the thesaurus's label) was given by its letters, asked of no one. With the
+directive both steps carry the document, and a code given by a name is asked with the others: it changes only when both
+choose the same other term, so it is never lost (the directive `RISKY_SYNONYMS`, not passed, lost 7 of 18). It is not
+turned on unmeasured: HPO's exact names are today the surest step (6 in 751, doubts included), and the choice among
+candidates the least sure. **Criterion, fixed before any run** (`directives-bench`, mode *in-document*, on the first readings of *form*,
+already paid, with the whole case report in the questions and before the judges): more findings won than lost, exact sign
+test p < 0.05, and not more wrong statements than today; with fewer than 6 findings changed, "too few". Then its effect on
+the diagnosis, as for the second look.
+
 ## 6. Known limits
 
 - The code of a finding, measured on corpora not seen (coding-bench, 24 December 2026): 51 codes in 1,017

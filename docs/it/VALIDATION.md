@@ -844,6 +844,35 @@ un codice HPO erano in dubbio, 5 dei quali solo per un dettaglio (di tutti gli 8
 stessa lettura, senza altro costo (`doubt_on_the_detail_effect`); il criterio è lo stesso, fissato prima del run: con
 questa scelta la malattia documentata non deve scendere in più casi di quanti sale.
 
+**Il controllo a ritroso (31 dicembre 2026, idea del proprietario)**, `reading/told_back.py`: costruito, SPENTO, non
+misurato. Serve per l'errore che i due interpreti fanno uguale, che nessun disaccordo mostra. Che esista: su una classifica
+due modelli che sbagliavano entrambi davano la stessa risposta sbagliata nel 60% dei casi (Kim et al., ICML 2025); dei 266
+codici scelti uguali dai due, 2 erano sbagliati per entrambi i giudici e 10 in dubbio (24-25 dicembre). **Criteri, fissati prima di ogni run** (`directives-bench`,
+modo *told-back*, sulle letture di *form*, già pagate): circa un reperto su tre alterato apposta -- 24 alterati, 38 come
+erano sugli 11 testi del 29 dicembre, 8 reperti lasciati fuori --; degli alterati, quelli che almeno un interprete non trova
+uguali, limite inferiore al 95% sopra l'80%; falsi allarmi tra gli altri (un'obiezione a un'affermazione che Gemma trova
+giusta), limite superiore al 95% sotto il 20%: un falso allarme si rilegge, al peggio è un dubbio. **Che cosa un esito
+positivo non dirà**: un'affermazione alterata è un errore che gli interpreti non condividono. A parte, e troppo pochi per un
+criterio, ci sono i 7 codici che entrambi i giudici hanno trovato sbagliati: 5 li aveva dati il programma dal solo nome
+(«weakness», sinonimo di Asthenia), 2 li avevano scelti entrambi gli interpreti. Ognuno si chiede sulla sua nota intera, con
+quelli giusti di altrettante note (corretto il 31 dicembre, prima di ogni run: si chiedevano sulla sola frase, ed erano
+detti tutti degli interpreti). Prima di accenderlo si misura l'effetto sulla diagnosi,
+come per la rilettura. L'inventario delle sigle è in inglese americano: una sigla italiana che non conosce si chiede senza
+elenco.
+
+**Il contesto in ogni domanda (31 dicembre 2026, il proprietario: il contesto fa sempre parte della lettura,
+dell'interpretazione e del controllo)**, `reading/reader.py` (`IN_DOCUMENT`): costruito, SPENTO, non misurato. Un interprete
+non ricorda ciò che ha letto: ogni domanda sta da sola. La prima lettura, la rilettura e il controllo a ritroso portano il
+documento intero; due passi no: il confronto tra le due letture e la scelta del codice portavano il reperto e la sua frase, e
+un codice dato da un nome (di HPO, o un'etichetta del tesauro) era dato dalle lettere, senza chiederlo a nessuno. Con la
+direttiva i due passi portano il documento, e il codice dato da un nome si chiede con gli altri: cambia solo se entrambi
+scelgono lo stesso altro termine, quindi non si perde mai (la direttiva `RISKY_SYNONYMS`, non superata, ne perdeva 7 su
+18). Non si accende senza misura: i nomi esatti di HPO sono oggi il passo più sicuro (6 su 751, dubbi compresi), la scelta tra i
+candidati il meno sicuro. **Criterio, fissato prima di ogni run** (`directives-bench`, modo *in-document*, sulle prime letture di
+*form*, già pagate, con il caso intero nelle domande e davanti ai giudici): più reperti vinti che persi, test dei segni
+esatto p < 0,05, e affermazioni sbagliate non più di oggi; con meno di 6 reperti cambiati, «troppo pochi». Poi l'effetto
+sulla diagnosi, come per la rilettura.
+
 ## 6. Limiti noti
 
 - Il codice di un reperto, misurato su corpora non visti (coding-bench, 24 dicembre 2026): 51 codici su 1.017

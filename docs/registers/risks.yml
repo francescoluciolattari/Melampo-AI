@@ -505,3 +505,24 @@ risks:
           - tests/test_second_look.py::test_a_contradiction_or_two_explanations_go_to_a_person_and_change_nothing
     measured_by: not measured yet; the criteria are fixed (VALIDATION.md, the second look, 30 December 2026)
     status: partial
+  - id: R32
+    hazard: The two interpreters make the same error, agree on it, and nothing puts it in doubt
+    situation: The second look starts from a disagreement; two language models that are both wrong often give the same wrong answer (of 266 codes both chose alike 2 were wrong for both judges and 10 in doubt, 24-25 December 2026); and a code given by a name alone is given without the context (5 wrong in 751)
+    harm: A finding, a term or an abbreviation wrongly understood counts in the diagnosis as certain
+    severity: 4
+    probability: 3
+    controls:
+      - control: What was understood, set out by the program as a form that copies the fields of the card, is set by each interpreter against the whole document after it has explained the sentence in its own words, with the meanings of its abbreviations from a published inventory; a difference raised by one alone is read again or is a doubt, and corrects nothing (built, OFF until measured)
+        tests:
+          - tests/test_told_back.py::test_an_error_both_had_made_alike_becomes_a_doubt_and_no_correction
+          - tests/test_told_back.py::test_a_field_is_read_again_and_closes_only_on_what_was_there
+          - tests/test_told_back.py::test_an_abbreviation_read_in_two_ways_or_not_settled_is_a_doubt
+          - tests/test_told_back.py::test_a_finding_both_had_missed_enters_only_when_both_read_it
+          - tests/test_told_back.py::test_nothing_is_lost_or_changed_whatever_the_card_holds
+          - tests/test_told_back.py::test_it_is_off_until_measured_and_for_a_case_only
+      - control: The comparison of the two readings and the choice of the code are asked on the whole document, and a code given by a name alone is asked with the others; it changes only when both interpreters choose the same other term (built, OFF until measured)
+        tests:
+          - tests/test_codes_question.py::test_with_the_document_a_name_s_code_is_asked_too_and_never_lost
+          - tests/test_codes_question.py::test_every_question_carries_the_document_when_it_is_on_and_only_in_a_case
+    measured_by: not measured yet; the criteria are fixed (VALIDATION.md, the reading told back and the context in every question, 31 December 2026)
+    status: partial

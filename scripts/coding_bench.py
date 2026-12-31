@@ -80,7 +80,7 @@ def documents(folder: Path) -> list[dict]:
                     mentions.append({"words": cols[2].strip(), "gold": HP.findall(cols[3])[0].replace("_", ":"),
                                      "sentence": sentence(text, s, e) if text else cols[2].strip()})
             if mentions:
-                out.append({"corpus": path.stem, "id": str(doc.get("id", len(out))), "mentions": mentions})
+                out.append({"corpus": path.stem, "id": str(doc.get("id", len(out))), "mentions": mentions, "text": text})
     return out
 
 

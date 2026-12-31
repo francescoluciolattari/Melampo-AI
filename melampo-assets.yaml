@@ -700,6 +700,20 @@ assets:
       fit for clinical use. The paragraphs of the sources are a local copy (MELAMPO_REFERENCE_PASSAGES,
       scripts/reference_passages.py), never committed.
 
+  - id: clinical-abbreviations
+    kind: knowledge_source
+    manager: git
+    status: present
+    path: data/reference/clinical_abbreviations.tsv.gz
+    source: >-
+      Medical Abbreviation and Acronym Meta-Inventory v1.0.0, https://github.com/lisavirginia/clinical-abbreviations
+      (Grossman Liu et al., Scientific Data 8:149, 2021, doi:10.1038/s41597-021-00929-4)
+    licence: CC BY 4.0 (LICENSE.txt of the repository) -- attribution required; changed, see scripts/build_abbreviations.py
+    consumers: [reading/told_back.py]
+    notes: >-
+      15,791 forms, 29,511 meanings: those of the notes of patients or of at least two sources, one spelling each. American
+      English. A list to choose from in a document, never an answer (31 December 2026).
+
   # --- Fetched by the workflows at run time (13 December 2026) ------------------
   - id: uberon-full
     kind: ontology

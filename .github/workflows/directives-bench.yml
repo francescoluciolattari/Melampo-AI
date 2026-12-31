@@ -4,7 +4,10 @@ name: directives-bench
 # one at a time"): form (what a text denies written in one form, with the manual's section 8), then state (the HPO term
 # and whether the patient has it, decided together), then reserve (a finding left without a code looked up under other
 # names); state and reserve use the readings of form. second-look (30 December 2026): what the two read
-# differently, read again by both, on the texts form has read; only the second look is asked and paid. The texts are
+# differently, read again by both, on the texts form has read; only the second look is asked and paid.
+# told-back (31 December 2026): what was understood told back and set against the text, some of it altered on purpose, on
+# the readings of form and, each on its whole note, on the codes coding-bench had found wrong. in-document (31 December
+# 2026): the comparison of the readings and the codes asked on the whole case report. The texts are
 # public case reports, never committed. Estimate first (no key, no cost); a run stops before `budget` and is resumed by
 # the next one.
 
@@ -14,7 +17,7 @@ on:
       mode:
         description: "the directive measured, or its estimate (no cost)"
         type: choice
-        options: [form-estimate, form, state-estimate, state, reserve-estimate, reserve, second-look-estimate, second-look]
+        options: [form-estimate, form, state-estimate, state, reserve-estimate, reserve, second-look-estimate, second-look, told-back-estimate, told-back, in-document-estimate, in-document]
         default: form-estimate
       budget:
         description: "USD this run may spend (at most 5)"
@@ -61,6 +64,25 @@ jobs:
             gh run download "$id" -R "$GITHUB_REPOSITORY" -n directives-bench -D prev || continue
             if [ -s prev/questions.jsonl ]; then cp -r prev/. out/ && echo "resumed from run $id" && break; fi
           done
+      - name: The codes really wrong (coding-bench, 25 December 2026) and their notes
+        if: startsWith(github.event.inputs.mode, 'told-back')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -s out/coding_judged.jsonl ]; then
+            for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow coding-bench.yml --status completed \
+                          --limit 40 --json databaseId -q '.[].databaseId'); do
+              rm -rf judged && mkdir judged
+              gh run download "$id" -R "$GITHUB_REPOSITORY" -n coding-bench -D judged || continue
+              if [ -s judged/judged.jsonl ]; then cp judged/judged.jsonl out/coding_judged.jsonl && echo "from run $id" && break; fi
+            done
+          fi
+          for c in ID-68 GeneReviews; do        # public, never committed nor kept in the artifact
+            mkdir -p "corpora/$c"
+            curl -sSL --fail -o "corpora/$c/$c.json" \
+              "https://huggingface.co/datasets/yourui/hpo_anno/resolve/main/data/$c.json"
+          done
+          [ -s out/coding_judged.jsonl ] || echo "no judged codes left: the measure goes on without the real errors"
       - name: Measure
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -71,7 +93,8 @@ jobs:
           set -o pipefail
           cp sources.sha256 out/
           awk -v b="$BUDGET" 'BEGIN{exit !(b+0 <= 5)}' || { echo "budget over 5 USD: refused"; exit 1; }
-          uv run --no-sync python scripts/directives_bench.py "$MODE" --hpo hp.obo --uberon uberon.obo \
+          mkdir -p corpora
+          uv run --no-sync python scripts/directives_bench.py "$MODE" --corpora corpora --hpo hp.obo --uberon uberon.obo \
             --cases cases.jsonl --controls exam/Physical-Exam --out out --budget "$BUDGET" --texts "$TEXTS" \
             2>&1 | tee out/run.log
           cat "out/${MODE/-estimate/_estimate}.json" >> "$GITHUB_STEP_SUMMARY" || true

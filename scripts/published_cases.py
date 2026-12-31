@@ -472,7 +472,7 @@ def main(argv: list[str]) -> int:
         def chat(prompt: str) -> str:
             k = hashlib.sha1((names[reader] + "\n" + prompt).encode()).hexdigest()
             if k not in kept:
-                room = rs.READER_ROOM if prompt.startswith(("You read", "You and another reader")) else sr.QUESTION_ROOM
+                room = rs.READER_ROOM if prompt.startswith(("You read", "You and another reader", "What was understood")) else sr.QUESTION_ROOM
                 answer, finish = router.chat(names[reader], prompt, reasoning=True, max_tokens=room)
                 if finish != "stop":
                     raise RuntimeError(f"{reader}: {finish or 'no answer'}")

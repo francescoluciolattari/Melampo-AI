@@ -129,7 +129,7 @@ def run(notes: list[dict], router, readers: dict[str, str], out: Path, hpo=None,
             key = hashlib.sha1((readers[reader] + "\n" + prompt).encode()).hexdigest()
             if key in kept:
                 return kept[key]
-            room = reader_room if prompt.startswith(("You read", "You and another reader")) else QUESTION_ROOM
+            room = reader_room if prompt.startswith(("You read", "You and another reader", "What was understood")) else QUESTION_ROOM
             answer, finish = router.chat(readers[reader], prompt, reasoning=True, max_tokens=room)
             if finish == "error":       # the provider broke off: asked once more
                 answer, finish = router.chat(readers[reader], prompt, reasoning=True, max_tokens=room)

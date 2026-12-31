@@ -478,7 +478,7 @@ def card_questions(reading: dict | None) -> list[dict[str, Any]]:
                     continue            # asked once, with every sentence of the contrast
                 field_ = doubt.removesuffix("_given_by_one")
                 options: list[dict[str, Any]] = []
-                if doubt == "one_interpreter":
+                if doubt in ("one_interpreter", "told_back"):      # one alone read it; the reading told back differs
                     kind = "one_interpreter"
                     options.append({"code": "yes", "label_it": "Sì: la frase dice questo reperto, letto così"})
                 elif doubt.endswith("_contradiction"):
@@ -519,7 +519,7 @@ def _needs_adjudication(question: dict, code: str) -> bool:
 
 _NOT_OF_THE_FORM = ("alternatives", "readers", "labels", "doubts", "paired_by", "part_heading", "site_code", "image",
                     "reference", "pathology", "pathology_section", "readings", "read_by", "second_look", "settled",
-                    "contrast")
+                    "contrast", "told_back")
 
 
 def _confirmed_card(question: dict, answer: dict) -> dict | None:

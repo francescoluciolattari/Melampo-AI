@@ -12,6 +12,10 @@ the same code to three findings in four: codes that differ often mean the same t
    specific term it is a kind of (13 December 2026), and never writes the thesaurus;
    With ``TERM_AND_STATE`` (29 December 2026, off until measured) the same answer says, of a case's finding, whether
    the patient has what the term names;
+   With the whole document in the question (``every``, 31 December 2026, ``reader.IN_DOCUMENT``, off until measured) 1
+   and 2 too are put to the interpreters: a label or a name is matched by its letters, without the context
+   ("weakness", a synonym of Asthenia, where the note speaks of the muscles). What they gave stands among the
+   candidates and is changed only when every interpreter chooses the same other one: never lost;
 4. a case's finding still without a code is looked up under the names a clinician would use, and the interpreters
    choose again among the terms found (``SEARCH_NAMES``, off until measured);
 5. otherwise, from a publication, a new concept of the thesaurus; from a patient's document, no concept (the
@@ -202,31 +206,37 @@ def _add(thesaurus: Thesaurus, concept: Concept, card: dict, evidence: dict) -> 
 def normalize_all(cards: list[dict], context: str, hpo: HpoIndex, thesaurus: Thesaurus,
                   ask: Callable[[str, str], str] | None, readers: list[str], evidence: dict | None = None,
                   asked: list | None = None, together: bool | None = None, search: bool | None = None,
-                  manual: str = "") -> list[dict]:
+                  manual: str = "", every: bool = False) -> list[dict]:
     """The concept of each agreed card of one text: ``{"concept": id or "", "code": HPO id or "", "how": ...}``.
     The thesaurus and HPO's exact names first; the rest in one question per interpreter for the whole text. Only
     a publication's reading (``context == "publication"``) writes to the thesaurus. With ``together`` (None: as
     ``TERM_AND_STATE``) a code chosen in context has a ``state`` too, said of the term: the one both interpreters
     gave, "" when they differ (the term stays, its state is a doubt). With ``search`` (None: as ``SEARCH_NAMES``)
-    what is still without a code is looked up under other names (``how``: "found_by_name")."""
+    what is still without a code is looked up under other names (``how``: "found_by_name"). With ``every``, in a case,
+    a code given by a label or a name is asked too, and kept unless every interpreter chooses the same other term."""
     write = context == "publication"
     out: list[dict | None] = [None] * len(cards)
     pending: list[tuple[int, list[tuple[str, str, str]]]] = []
     for n, card in enumerate(cards):
         ev = {**(evidence or {}), "quote": card.get("quote", ""), "readers": readers}
         found = thesaurus.find(card)
+        options: list[tuple[str, str, str]] = []
+        code = "" if found is not None else hpo.find(card.get("name", ""))
         if found is not None:
             out[n] = {"concept": found.id, "code": found.code, "how": "thesaurus"}
-            continue
-        code = hpo.find(card.get("name", ""))
-        if code:
+            options.append((found.id, found.code, found.name + (f" ({found.code})" if found.code else "")))
+        elif code:
             concept = thesaurus.by_code(code) or Concept(code, hpo.terms.names.get(code, card.get("name", "")), code)
             if write:
                 _add(thesaurus, concept, card, {**ev, "how": "hpo_name"})
             out[n] = {"concept": concept.id, "code": code, "how": "hpo_name"}
+            options.append((concept.id, code, f"{hpo.terms.names.get(code, concept.name)} ({code})"))
+        if out[n] is not None and (write or not every):
             continue
-        options: list[tuple[str, str, str]] = []
+        given = {options[0][0], options[0][1]} - {""} if options else set()
         for concept in thesaurus.candidates(card):
+            if concept.id in given or concept.code in given:
+                continue
             options.append((concept.id, concept.code, concept.name + (f" ({concept.code})" if concept.code else "")))
         for term, name in hpo.candidates(card):
             if not any(o[1] == term for o in options):
@@ -364,12 +374,17 @@ class _Choice:
             if len(chosen) != 1 or None in chosen:
                 continue
             cid, code, shown = opts[chosen.pop() - 1]
+            before = self.out[n]
+            if before is not None and cid == before["concept"]:      # the code its name gave, confirmed in the document
+                before["in_the_document"] = True
+                continue
             concept = self.thesaurus.concepts.get(cid) or Concept(cid, shown.rsplit(" (", 1)[0], code)
             if self.write:
                 _add(self.thesaurus, concept, cards[n], {**(self.evidence or {}), "quote": cards[n].get("quote", ""),
                                                          "readers": readers, "how": how,
                                                          "answers": {r: answers[r].get(k) for r in readers}})
-            self.out[n] = {"concept": concept.id, "code": code, "how": how}
+            self.out[n] = {"concept": concept.id, "code": code, "how": how,
+                           **({"instead_of": before["code"] or before["concept"]} if before is not None else {})}
             if self.together:
                 said = {states[r].get(k, "") for r in readers}
                 self.out[n]["state"] = said.pop() if len(said) == 1 else ""

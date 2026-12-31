@@ -66,7 +66,7 @@ l'addestramento (DPO, LoRA: nessuna GPU, nessuna etichetta confermata).
 |---|---|---|
 | Estrazione dai documenti | `data/document_processing.py` | funziona; senza parser dice `no_text_extracted` |
 | Procedura unica di lettura | `reading/card.py`, `reading/prompt.py`, `reading/knowledge.py`, `reading/agreement.py`, `reading/checks.py`, `reading/reader.py` | funziona; **primo run come sviluppo** (60 referti di Radiopaedia, 10-12 dicembre 2026), non ancora misurata da persone: predefinita per i referti (`MELAMPO_REPORT_READER=one`) e lettore della revisione sistematica; gli interpreti ricevono la conoscenza del lettore di Kintsch e il lettore controlla le schede concordate; vedi "Una sola procedura di lettura" sotto |
-| Codici dopo l'accordo | `reading/normalize.py` | funziona: il tesauro, il nome proprio o il sinonimo esatto di HPO, o il candidato che ogni interprete sceglie nella frase tra le anomalie fenotipiche di HPO (il reperto di un caso: il termine più specifico di cui è un tipo, 13 dic 2026); spenti finché non sono misurati (29 dic 2026): lo stato del paziente deciso con il termine, e un reperto senza codice cercato con altri nomi; la sede dal lessico quando il suo nome è esattamente una classe |
+| Codici dopo l'accordo | `reading/normalize.py` | funziona: il tesauro, il nome proprio o il sinonimo esatto di HPO, o il candidato che ogni interprete sceglie nella frase tra le anomalie fenotipiche di HPO (il reperto di un caso: il termine più specifico di cui è un tipo, 13 dic 2026); spenti finché non sono misurati (29 dic 2026): lo stato del paziente deciso con il termine, e un reperto senza codice cercato con altri nomi; spento finché non è misurato (31 dic 2026, `reader.IN_DOCUMENT`): il documento intero nella domanda, e chiesto anche il codice dato da un nome; la sede dal lessico quando il suo nome è esattamente una classe |
 | Tesauro | `reading/thesaurus.py` | funziona: scritto solo dalle pubblicazioni, versionato nella Release e nel grafo della conoscenza |
 | Revisione sistematica per malattia | `scripts/disease_review.py`, workflow `disease-review`, `disease-review-update` | funziona, primi run: strati PRISMA, saturazione come parametro, giudici che verificano soltanto, pesi dall'accuratezza misurata, dalla frequenza aggregata, dalla direzione |
 | Conoscenza versionata | `scripts/knowledge_release.py`, `memory/disease_knowledge_graph.py` | funziona: una pre-release di GitHub solo quando il contenuto cambia; file FalkorDBLite e grafo FalkorDB |
@@ -183,6 +183,19 @@ con quale metodo, con quale interpretazione; il nome è un'etichetta.
    affermazioni non si oppongono più nella diagnosi (`clinical.manifestation_state`); altrimenti una persona riceve una
    domanda con tutte le frasi. Nessuna affermazione è mai cambiata o tolta. Conta perché un reperto in dubbio non pesa
    nulla nella classifica. Una pubblicazione non è riletta: le sue affermazioni hanno i loro due giudici.
+   **Il controllo a ritroso** (`reading.told_back`, 31 dicembre 2026, idea del proprietario; costruito, SPENTO finché non
+   è misurato): la rilettura parte da un disaccordo, e un errore che i due fanno uguale non ne ha. Quando è acceso, dopo i
+   codici, il programma dispone ogni reperto concordato di un caso in un modulo, una riga per ogni campo pieno della scheda
+   e per il termine con cui è archiviato, copiati come sono (nessuna frase da comporre; non lo scrive un modello, che
+   potrebbe aggiungere un errore o correggerne uno; un test scrive e rilegge ogni combinazione dei campi). Ogni interprete
+   scrive prima che cosa vuol dire la frase con parole sue, ogni sigla per esteso, e solo dopo dice se l'affermazione è
+   la stessa: una frase ricopiata nasconderebbe l'errore («IM severa» restituita come «IM severa»). I significati di una
+   sigla vengono da un inventario pubblicato (`data/reference/clinical_abbreviations.tsv.gz`: 15.791 forme, inglese
+   americano), si scelgono sul resto del documento, e se ne può scrivere un altro. Si chiede anche che cosa il documento
+   dice e nessuna affermazione riporta. Una differenza non corregge nulla: un campo è riletto una volta da entrambi, e si
+   chiude solo se entrambi ridanno ciò che c'era; una cosa, un termine o una sigla diversi sono il dubbio `told_back`; un
+   reperto mancante entra solo se entrambi ne danno la scheda, altrimenti va a una persona. Che cosa non può vedere: un
+   errore che i due rifanno sul documento intero.
 3. **I codici dopo.** Si codifica solo la lettura concordata (`reading.normalize`): la sua etichetta nel
    tesauro; il nome proprio o il sinonimo esatto di HPO; altrimenti i candidati che condividono parole di
    contenuto si mostrano a ciascun interprete con la frase, in una sola domanda per tutto il testo, e la lettura è

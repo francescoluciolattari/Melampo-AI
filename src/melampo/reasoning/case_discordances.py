@@ -43,6 +43,8 @@ def kind_of(reason: str) -> str:
         return "document"
     if reason == "doubt:reference_chosen_differently":
         return "reference"
+    if reason.startswith("told_back:"):     # a finding the document states and no card has (``reading.told_back``)
+        return "card"
     if reason.startswith("doubt:"):
         return "contradiction" if "_contradiction" in reason else "card"
     if reason.startswith("not read"):

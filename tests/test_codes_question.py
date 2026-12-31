@@ -311,3 +311,67 @@ def test_an_answer_cut_is_asked_again_and_the_controls_stand_among_the_items(tmp
     assert all(len(i["verdicts"]) == 2 for i in items)
     first = json.loads((tmp_path / "judge_answers.jsonl").read_text().splitlines()[1])["items"]
     assert any(k.startswith("0") for k in first) and any(k.startswith("f") for k in first)
+
+
+def test_with_the_document_a_name_s_code_is_asked_too_and_never_lost():
+    """31 December 2026, the owner: the context is part of the reading, of the interpretation and of the check."""
+    terms = dp.Terms.from_obo(OBO_WEAK.splitlines())
+    hpo, card = HpoIndex(terms), {"name": "weakness", "what": "weakness", "quote": "Hypotonia and weakness of the limbs."}
+    seen = []
+
+    def code(picks, every=True):
+        def ask(reader, prompt):
+            seen.append(prompt)
+            lines = [x.strip() for x in prompt.splitlines() if "(HP:" in x and x.startswith("   ")]
+            k = next((i for i, x in enumerate(lines, 1) if picks[reader] in x), None) if picks[reader] else None
+            return json.dumps([{"item": 1, "same": k}])
+        return normalize_all([dict(card)], "case", hpo, Thesaurus(), ask, ["a", "b"], every=every)[0]
+
+    assert code({"a": "Muscle", "b": "Muscle"}, every=False)["code"] == "HP:0025406" and not seen     # as today: not asked
+    got = code({"a": "Muscle weakness", "b": "Muscle weakness"})
+    assert (got["code"], got["how"], got["instead_of"]) == ("HP:0001324", "kind_of_in_context", "HP:0025406")
+    assert code({"a": "Asthenia", "b": "Asthenia"}) == {"concept": "HP:0025406", "code": "HP:0025406", "how": "hpo_name",
+                                                       "in_the_document": True}
+    for picks in ({"a": "Muscle weakness", "b": "Asthenia"}, {"a": "Muscle weakness", "b": ""}, {"a": "", "b": ""}):
+        assert code(picks)["code"] == "HP:0025406"          # one alone changes nothing, and nothing is lost
+
+
+def test_every_question_carries_the_document_when_it_is_on_and_only_in_a_case():
+    from melampo.reading import reader
+
+    assert reader.IN_DOCUMENT is False
+    text = "She has weakness. The muscles of the limbs do not move."
+    row = {"words": "x", "name": "weakness", "what": "weakness", "category": "manifestation", "specific": True,
+           "observed_by": "examination", "problem": "yes", "problem_why": "", "part": "findings", "temporality": "current",
+           "subject": "patient", "state": "present", "interpretation": "present", "quote": "She has weakness."}
+    for on, context in ((True, "case"), (None, "case"), (True, "publication")):
+        later = []
+
+        def chat(name):
+            def answer(prompt):
+                if prompt.startswith("You read"):
+                    return json.dumps([row, *([{**row, "name": "limb palsy"}] if name == "b" else [])])
+                later.append(prompt)
+                return "[]"
+            return answer
+
+        reader.read_text([("", text)], context, {n: chat(n) for n in "ab"}, public=True, second_look=False,
+                         hpo=HpoIndex(dp.Terms.from_obo(OBO_WEAK.splitlines())), in_document=on)
+        assert later and all((reader.DOCUMENT in p and "do not move" in p) == (on is True and context == "case") for p in later)
+
+
+OBO_WEAK = """[Term]
+id: HP:0000118
+name: Phenotypic abnormality
+
+[Term]
+id: HP:0025406
+name: Asthenia
+synonym: "Weakness" EXACT []
+is_a: HP:0000118
+
+[Term]
+id: HP:0001324
+name: Muscle weakness
+is_a: HP:0000118
+"""

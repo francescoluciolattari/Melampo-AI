@@ -378,7 +378,11 @@ class ReportReaders:
                      "language": language, "cards": cards, "format": got["format"],
                      "not_read_by": got["not_read"], "questions": len(got["asked"]), "status": got["status"],
                      "read_by_lab_table": by_lab, "parts_differ_from_headings": differ,
-                     "second_look": got.get("second_look") or {}}
+                     "second_look": got.get("second_look") or {}, "told_back": got.get("told_back") or {}}
+            # what both, telling back what was understood, found stated and not read, and did not then read alike
+            for lost in entry["told_back"].get("missing", []):
+                out["to_a_person"].append({"report": source_id, "reason": "told_back:missing", "mention": lost["name"],
+                                           "clause": lost["quote"]})
             out["texts"].append(entry)
             read.append((source_id, text, cards))
             for k in looked:

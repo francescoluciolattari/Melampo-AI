@@ -37,3 +37,11 @@ Not yet there, and why:
 - the attenuation of the liver (steatosis) and of other tissues: the table has no unit for Hounsfield units yet;
 - the cardiothoracic ratio and the pulmonary trunk: a ratio has no unit in the table, and the linker has no class
   for the pulmonary artery.
+
+## The abbreviations (31 December 2026)
+
+`clinical_abbreviations.tsv.gz`: a form and its meanings on each line, the most widely recorded first. From the Medical
+Abbreviation and Acronym Meta-Inventory (Grossman Liu L. et al., "A deep database of medical abbreviations and acronyms for
+natural language processing", Scientific Data 8:149, 2021, CC BY 4.0), changed by `scripts/build_abbreviations.py`: one
+spelling for each meaning, only the meanings of patients' notes or of at least two sources. `reading/told_back.py` shows them
+to the interpreters as what an abbreviation may mean; the document decides which.
